@@ -15,4 +15,4 @@ getmac==0.9.5
 # requirements. Raise it only together with the minimum HA version, so dependabot
 # ignores probatio (#841).
 probatio>=0.11.4
-packaging>=26.3
+packaging>=26.4
