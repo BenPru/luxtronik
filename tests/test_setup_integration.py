@@ -682,3 +682,57 @@ async def test_write_service_accepts_the_child_device_on_ha_2026_9(
         blocking=True,
     )
     assert write.await_count == 1
+
+
+async def test_empty_hot_water_device_is_removed_without_a_deprecated_lookup(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A heating-only unit drops its empty hot water device at setup.
+
+    The lookup goes through the real device registry, so a deprecated call
+    (`async_get_device`, removed in HA 2027.8) shows up in the log, or raises
+    where HA cannot attribute the calling frame.
+    """
+    _patch_client(
+        monkeypatch,
+        FakeLuxtronikClient(
+            host="192.168.1.100",
+            port=DEFAULT_PORT,
+            socket_timeout=10,
+            max_data_length=1024,
+            calculations={
+                **DEFAULT_CALCULATIONS,
+                # No DHW hours and the unwired-sensor reading: no hot water.
+                "ID_WEB_Zaehler_BetrZeitBW": 0,
+                "ID_WEB_Temperatur_TBW": 75.0,
+                # No solar either, so nothing is left on the hot water device.
+                "ID_WEB_Temperatur_TSS": 150.0,
+            },
+            parameters={**DEFAULT_PARAMETERS, "ID_BSTD_Solar": 0},
+            visibilities={**DEFAULT_VISIBILITIES, "ID_Visi_Solar": 0},
+        ),
+    )
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    dev_reg = dr.async_get(hass)
+    # The fake client's serial registers, rendered the way the coordinator
+    # builds its unique_id.
+    dhw_identifier = (DOMAIN, "20230101_0ff_domestic_water")
+    dev_reg.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={dhw_identifier}
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.runtime_data.device_identifiers(DeviceKey.domestic_water) == {
+        dhw_identifier
+    }
+    assert entry.runtime_data.has_domestic_water is False
+    assert entry.runtime_data.has_solar is False
+    assert (
+        dev_reg.async_get_device_by_identifier(dhw_identifier, entry.entry_id) is None
+    )
+    assert "async_get_device`, which is deprecated" not in caplog.text
