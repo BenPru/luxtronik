@@ -1628,11 +1628,11 @@
         "timer_schedule_all_day_unsupported": {
             "message": "\"{value}\" kann nicht geschrieben werden: bei dieser Wärmepumpe wurde noch nie ein gespeichertes \"24:00\" beobachtet, und \"00:00-00:00\" würde ein unbenutztes Zeitfenster statt des ganzen Tages bedeuten. Verwenden Sie \"00:00-23:59\", oder stellen Sie einmal \"24:00\" direkt am Regler ein, damit die Integration es übernehmen kann"
         },
-        "write_confirmation_mismatch": {
-            "message": "Die Luxtronik-Wärmepumpe hat die geschriebenen Werte nicht bestätigt: {details}"
-        },
         "temperature_out_of_range": {
             "message": "Warmwasser-Solltemperatur {temperature} °C kann nicht gesetzt werden: sie muss zwischen {min_temp} und {max_temp} °C liegen"
+        },
+        "write_confirmation_mismatch": {
+            "message": "Die Luxtronik-Wärmepumpe hat die geschriebenen Werte nicht bestätigt: {details}"
         },
         "write_confirmation_unavailable": {
             "message": "{parameters} wurde(n) an die Luxtronik-Wärmepumpe geschrieben, aber die bestätigende Aktualisierung ist fehlgeschlagen — das Ergebnis konnte nicht bestätigt werden"

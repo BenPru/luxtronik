@@ -1628,11 +1628,11 @@
         "timer_schedule_all_day_unsupported": {
             "message": "\"{value}\" kan niet worden geschreven: bij deze warmtepomp is nog nooit een opgeslagen \"24:00\" gezien, en \"00:00-00:00\" zou een ongebruikt venster betekenen in plaats van de hele dag. Gebruik \"00:00-23:59\", of stel eenmalig \"24:00\" in op de regelaar zelf zodat de integratie het kan overnemen"
         },
-        "write_confirmation_mismatch": {
-            "message": "De Luxtronik-warmtepomp heeft de geschreven waarde(n) niet bevestigd: {details}"
-        },
         "temperature_out_of_range": {
             "message": "Kan de warmwaterdoeltemperatuur niet op {temperature} °C zetten: deze moet tussen {min_temp} en {max_temp} °C liggen"
+        },
+        "write_confirmation_mismatch": {
+            "message": "De Luxtronik-warmtepomp heeft de geschreven waarde(n) niet bevestigd: {details}"
         },
         "write_confirmation_unavailable": {
             "message": "{parameters} is/zijn naar de Luxtronik-warmtepomp geschreven, maar de bevestigende vernieuwing is mislukt — het resultaat kon niet worden bevestigd"

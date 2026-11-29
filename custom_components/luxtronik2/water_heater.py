@@ -250,9 +250,10 @@ class LuxtronikWaterHeater(  # type: ignore  # pyright: ignore[reportIncompatibl
                 translation_domain=DOMAIN,
                 translation_key="temperature_out_of_range",
                 translation_placeholders={
-                    "temperature": str(temperature),
-                    "min_temp": str(self.min_temp),
-                    "max_temp": str(self.max_temp),
+                    # HA has converted to °C already; 160 °F is 71.11... °C.
+                    "temperature": f"{round(temperature, 1):g}",
+                    "min_temp": f"{self.min_temp:g}",
+                    "max_temp": f"{self.max_temp:g}",
                 },
             )
         self._pending_temperature = temperature

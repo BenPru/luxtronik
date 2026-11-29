@@ -190,6 +190,30 @@ class TestWaterHeaterSetTemperatureRange:
         coord.async_write.assert_not_called()
 
     @pytest.mark.asyncio
+    async def test_rejected_call_keeps_the_queued_value(self):
+        from homeassistant.exceptions import ServiceValidationError
+
+        entity, coord = _water_heater({"ID_Einst_BW_max": 0.0})
+        await entity.async_set_temperature(temperature=50.0)
+        with pytest.raises(ServiceValidationError):
+            await entity.async_set_temperature(temperature=0.0)
+        await entity._async_write_temperature()
+        coord.async_write.assert_called_once_with("ID_Einst_BWS_akt", 50.0)
+
+    @pytest.mark.asyncio
+    async def test_error_shows_rounded_values(self):
+        from homeassistant.exceptions import ServiceValidationError
+
+        entity, _ = _water_heater({"ID_Einst_BW_max": 0.0})
+        with pytest.raises(ServiceValidationError) as err:
+            await entity.async_set_temperature(temperature=71.11111111111111)
+        assert err.value.translation_placeholders == {
+            "temperature": "71.1",
+            "min_temp": "30",
+            "max_temp": "65",
+        }
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("temperature", [30.0, 52.5, 65.0])
     async def test_in_range_is_written(self, temperature):
         entity, coord = _water_heater({"ID_Einst_BW_max": 0.0})
