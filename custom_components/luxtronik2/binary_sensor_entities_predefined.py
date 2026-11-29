@@ -9,11 +9,13 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     # region Main heatpump
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.EVU_UNLOCKED,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LC.C0031_EVU_UNLOCKED,
         visibility=LV.V0121_EVU_LOCKED,
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.EVU2,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LC.C0185_EVU2,
     ),
     LuxtronikBinarySensorEntityDescription(

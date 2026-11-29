@@ -33,6 +33,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.luxtronik2.const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
+    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONFIG_ENTRY_VERSION,
     DEFAULT_PORT,
@@ -181,10 +182,14 @@ async def test_evu_device_action_recalculates_and_survives_entry_reload(
     assert restored.attributes[SA.EVU_DAYS] == expected_days
 
 
-async def test_evu_recalculation_by_device_skips_smart_grid_status(
+async def test_evu_recalculation_by_device_and_refused_on_smart_grid_status(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A device target also reaches Smart Grid Status, which must not fail the call."""
+    """The heat pump device target recalculates the EVU window.
+
+    Smart Grid Status, which has no recorder history to recalculate, lives on
+    the energy management device since #880; targeted directly it is refused.
+    """
     from datetime import UTC, datetime, timedelta
     from unittest.mock import MagicMock
 
@@ -218,11 +223,10 @@ async def test_evu_recalculation_by_device_skips_smart_grid_status(
     registry = er.async_get(hass)
     entity_id = f"sensor.{DOMAIN}_status"
     device_id = registry.async_get(entity_id).device_id
-    smart_grid_id = next(
-        e.entity_id
-        for e in er.async_entries_for_device(registry, device_id)
-        if e.translation_key == SensorKey.SMART_GRID_STATUS
+    smart_grid_id = registry.async_get_entity_id(
+        "sensor", DOMAIN, f"sensor.{DOMAIN}_{SensorKey.SMART_GRID_STATUS}"
     )
+    assert smart_grid_id is not None
     assert hass.states.get(smart_grid_id).state != "unavailable"
     start = datetime.now(UTC).replace(second=0, microsecond=0) - timedelta(days=1)
     history = [
@@ -498,6 +502,186 @@ async def test_write_service_device_id_resolves_through_device_registry(
         )
     assert exc_info.value.translation_key == "invalid_write_target"
     assert write.await_count == 2
+
+
+def _energy_client() -> FakeLuxtronikClient:
+    """A unit with Smart Grid on, so the energy management entities exist."""
+    return FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+        parameters={**DEFAULT_PARAMETERS, "ID_Einst_SmartGrid": "plus_minus"},
+        calculations={
+            **DEFAULT_CALCULATIONS,
+            "ID_WEB_EVUin": True,
+            "ID_WEB_HZIO_EVU2": False,
+        },
+    )
+
+
+async def _setup_energy_entry(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> MockConfigEntry:
+    _patch_client(monkeypatch, _energy_client())
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def _device(
+    hass: HomeAssistant, entry: MockConfigEntry, key: DeviceKey
+) -> dr.DeviceEntry | dr.ChildDeviceEntry:
+    registry = dr.async_get(hass)
+    (identifier,) = entry.runtime_data.device_identifiers(key)
+    if key in CHILD_DEVICE_KEYS:
+        device = registry.async_get_child_device_by_identifier(
+            identifier, entry.entry_id
+        )
+    else:
+        device = registry.async_get_device_by_identifier(identifier, entry.entry_id)
+    assert device is not None, key
+    return device
+
+
+async def test_energy_management_child_device_is_registered_under_the_heatpump(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The moved entities sit on a child device; the status sensor stays put."""
+    entry = await _setup_energy_entry(hass, monkeypatch)
+    heatpump = _device(hass, entry, DeviceKey.heatpump)
+    energy = _device(hass, entry, DeviceKey.energy_management)
+    ent_reg = er.async_get(hass)
+
+    assert isinstance(energy, dr.ChildDeviceEntry)
+    assert energy.parent_device_id == heatpump.id
+    for entity_id in (
+        f"binary_sensor.{DOMAIN}_{SensorKey.EVU2}",
+        f"sensor.{DOMAIN}_{SensorKey.SMART_GRID_STATUS}",
+        f"select.{DOMAIN}_{SensorKey.SMART_GRID_MODE}",
+    ):
+        entity = ent_reg.async_get(entity_id)
+        assert entity is not None, entity_id
+        assert entity.device_id == energy.id, entity_id
+    status = ent_reg.async_get(f"sensor.{DOMAIN}_status")
+    assert status is not None
+    assert status.device_id == heatpump.id
+
+
+async def test_existing_entity_moves_to_the_child_device_and_keeps_its_entity_id(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An upgrade re-links the registry entry; no migration, no new entity."""
+    _patch_client(monkeypatch, _energy_client())
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    # The fake client's serial registers, rendered the way the coordinator
+    # builds its unique_id.
+    serial = "20230101_0ff"
+    heatpump = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, f"{serial}_{DeviceKey.heatpump}")},
+    )
+    ent_reg = er.async_get(hass)
+    unique_id = f"binary_sensor.{DOMAIN}_{SensorKey.EVU2}"
+    before = ent_reg.async_get_or_create(
+        "binary_sensor",
+        DOMAIN,
+        unique_id,
+        config_entry=entry,
+        device_id=heatpump.id,
+        suggested_object_id="my_evu2",
+    )
+    assert before.entity_id == "binary_sensor.my_evu2"
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.runtime_data.unique_id == serial
+    energy = _device(hass, entry, DeviceKey.energy_management)
+    assert isinstance(energy, dr.ChildDeviceEntry)
+    after = ent_reg.async_get("binary_sensor.my_evu2")
+    assert after is not None
+    assert after.unique_id == unique_id
+    assert after.device_id == energy.id
+    assert [
+        e.entity_id
+        for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)
+        if e.unique_id == unique_id
+    ] == ["binary_sensor.my_evu2"]
+
+
+async def test_moved_entities_inherit_the_heatpump_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A child device takes its parent's area, so its entities stay in place."""
+    from homeassistant.helpers import area_registry as ar
+
+    entry = await _setup_energy_entry(hass, monkeypatch)
+    heatpump = _device(hass, entry, DeviceKey.heatpump)
+    area = ar.async_get(hass).async_create("Utility")
+    dr.async_get(hass).async_update_device(heatpump.id, area_id=area.id)
+
+    entity = er.async_get(hass).async_get(f"binary_sensor.{DOMAIN}_{SensorKey.EVU2}")
+    assert entity is not None
+    assert er.async_get_effective_area_id(hass, entity) == area.id
+
+
+async def test_write_service_accepts_the_energy_management_device_id(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A `write` targeted at the child device reaches its entry (#780)."""
+    entry = await _setup_energy_entry(hass, monkeypatch)
+    write = AsyncMock()
+    monkeypatch.setattr(entry.runtime_data, "async_write", write)
+    energy = _device(hass, entry, DeviceKey.energy_management)
+    assert isinstance(energy, dr.ChildDeviceEntry)
+
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_WRITE,
+        {
+            ATTR_PARAMETER: "ID_Einst_BWS_akt",
+            ATTR_VALUE: 42,
+            ATTR_DEVICE_ID: energy.id,
+        },
+        blocking=True,
+    )
+    assert write.await_count == 1
+
+
+async def test_write_service_accepts_the_child_device_on_ha_2026_9(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HA 2026.9's device helper returns (None, None) for any child device.
+
+    Child lookup in `async_get_device_and_config_entry_for_domain` only
+    arrived in 2026.10; our minimum is 2026.9, so the write service resolves
+    a child device itself.
+    """
+    entry = await _setup_energy_entry(hass, monkeypatch)
+    write = AsyncMock()
+    monkeypatch.setattr(entry.runtime_data, "async_write", write)
+    energy = _device(hass, entry, DeviceKey.energy_management)
+    monkeypatch.setattr(
+        dr,
+        "async_get_device_and_config_entry_for_domain",
+        lambda hass, device_id, *, domain: (None, None),
+    )
+
+    await hass.services.async_call(
+        DOMAIN,
+        SERVICE_WRITE,
+        {
+            ATTR_PARAMETER: "ID_Einst_BWS_akt",
+            ATTR_VALUE: 42,
+            ATTR_DEVICE_ID: energy.id,
+        },
+        blocking=True,
+    )
+    assert write.await_count == 1
 
 
 async def test_empty_hot_water_device_is_removed_without_a_deprecated_lookup(

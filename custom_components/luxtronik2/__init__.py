@@ -224,6 +224,17 @@ def setup_hass_services(hass: HomeAssistant, entry: LuxtronikConfigEntry):
     )
 
 
+def _child_device_entry(hass: HomeAssistant, device_id: str) -> ConfigEntry | None:
+    """Return our config entry owning the child device, if `device_id` is one."""
+    child = dr.async_get(hass).async_get(
+        device_id, include_main_devices=False, include_composite_devices=False
+    )
+    if child is None:
+        return None
+    entry = hass.config_entries.async_get_entry(child.config_entry_id)
+    return entry if entry is not None and entry.domain == DOMAIN else None
+
+
 def _resolve_write_target(
     hass: HomeAssistant, service_data: Mapping[str, Any]
 ) -> LuxtronikConfigEntry | None:
@@ -249,6 +260,10 @@ def _resolve_write_target(
         _, target_entry = dr.async_get_device_and_config_entry_for_domain(
             hass, device_id, domain=DOMAIN
         )
+        if target_entry is None:
+            # HA 2026.9 answers (None, None) for every child device (energy
+            # management); child lookup in the helper only came in 2026.10.
+            target_entry = _child_device_entry(hass, device_id)
         if target_entry is None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,

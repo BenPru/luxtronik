@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import json
+from pathlib import Path
 import re
 from unittest.mock import MagicMock
 
@@ -11,6 +13,7 @@ from luxtronik.parameters import Parameters
 from luxtronik.visibilities import Visibilities
 
 from custom_components.luxtronik2.const import (
+    CHILD_DEVICE_KEYS,
     CONF_UPDATE_INTERVAL,
     CONFIG_ENTRY_VERSION,
     DEFAULT_MAX_DATA_LENGTH,
@@ -73,6 +76,31 @@ class TestDeviceKey:
 
     def test_cooling(self):
         assert DeviceKey.cooling == "cooling"
+
+    def test_energy_management(self):
+        assert DeviceKey.energy_management == "energy_management"
+
+    def test_energy_management_is_the_only_child_device(self):
+        assert (DeviceKey.energy_management,) == CHILD_DEVICE_KEYS
+
+    def test_energy_management_device_name_in_every_language(self):
+        """Short labels, like the other device names (HP / Heat / DHW)."""
+        folder = (
+            Path(__file__).resolve().parent.parent
+            / "custom_components"
+            / "luxtronik2"
+            / "translations"
+        )
+        expected = {
+            "en": "Energy",
+            "de": "Energie",
+            "nl": "Energie",
+            "cs": "Energie",
+            "pl": "Energia",
+        }
+        for lang, name in expected.items():
+            translations = json.loads((folder / f"{lang}.json").read_text("utf-8"))
+            assert translations["device"]["energy_management"]["name"] == name, lang
 
 
 class TestLuxOperationMode:

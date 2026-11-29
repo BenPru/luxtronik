@@ -29,7 +29,10 @@ from custom_components.luxtronik2.date_entities_predefined import CALENDAR_ENTIT
 from custom_components.luxtronik2.model import LuxtronikEntityDescription
 from custom_components.luxtronik2.number_entities_predefined import NUMBER_SENSORS
 from custom_components.luxtronik2.sensor_entities_predefined import SENSORS
-from custom_components.luxtronik2.switch_entities_predefined import SWITCHES
+from custom_components.luxtronik2.switch_entities_predefined import (
+    EVU2_MANUAL_SWITCH,
+    SWITCHES,
+)
 
 
 def _is_luxtronik_description(item: object) -> bool:
@@ -453,3 +456,43 @@ class TestSilentMode:
                 schedule.luxtronik_key == LuxParameter.P1092_TIMER_PROGRAM_SILENT_MODE
             )
             assert schedule.entity_active == self._GATE
+
+
+class TestEnergyManagementDevice:
+    """Smart Grid, utility lock and power limitation share one device (#880)."""
+
+    @staticmethod
+    def _keys_on(device_key: DeviceKey) -> set[str]:
+        descriptions = [*_all_descriptions(), EVU2_MANUAL_SWITCH]
+        return {str(d.key) for d in descriptions if d.device_key == device_key}
+
+    def test_exactly_these_descriptions_sit_on_the_energy_management_device(self):
+        assert self._keys_on(DeviceKey.energy_management) == {
+            "smart_grid_mode",
+            "smart_grid_status",
+            "evu_unlocked",
+            "evu2",
+            "evu2_manual",
+            "electrical_power_limitation_switch",
+            "electrical_power_limitation_value",
+            "thermal_power_limitation_switch",
+            "thermal_power_limitation_heating",
+            "thermal_power_limitation_water",
+            "thermal_power_limitation_cooling",
+            "smart_grid_heating_reduction",
+            "smart_grid_heating_increase",
+            "smart_grid_dhw_increase",
+        }
+
+    def test_dhw_offset_still_needs_hot_water(self):
+        """It lost the hot water device's gate when it moved (#880)."""
+        gated = {
+            str(d.key): d.device_gate
+            for d in [*_all_descriptions(), EVU2_MANUAL_SWITCH]
+            if d.device_gate is not None
+        }
+        assert gated == {"smart_grid_dhw_increase": DeviceKey.domestic_water}
+
+    def test_pv_mode_selector_stays_on_the_heatpump(self):
+        """P0119 is the pool/PV register; pool and PV can't be told apart (#571)."""
+        assert "pv_mode_selector" in self._keys_on(DeviceKey.heatpump)
