@@ -1631,6 +1631,9 @@
         "write_confirmation_mismatch": {
             "message": "Die Luxtronik-Wärmepumpe hat die geschriebenen Werte nicht bestätigt: {details}"
         },
+        "temperature_out_of_range": {
+            "message": "Warmwasser-Solltemperatur {temperature} °C kann nicht gesetzt werden: sie muss zwischen {min_temp} und {max_temp} °C liegen"
+        },
         "write_confirmation_unavailable": {
             "message": "{parameters} wurde(n) an die Luxtronik-Wärmepumpe geschrieben, aber die bestätigende Aktualisierung ist fehlgeschlagen — das Ergebnis konnte nicht bestätigt werden"
         }

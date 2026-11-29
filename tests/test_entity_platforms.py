@@ -1524,7 +1524,7 @@ class TestLuxtronikWaterHeater:
             "custom_components.luxtronik2.water_heater.key_exists",
             return_value=False,
         ):
-            assert entity.max_temp == 60.0
+            assert entity.max_temp == 65.0
 
 
 # ===========================================================================

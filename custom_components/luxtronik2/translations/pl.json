@@ -1631,6 +1631,9 @@
         "write_confirmation_mismatch": {
             "message": "Pompa ciepła Luxtronik nie potwierdziła zapisanych wartości: {details}"
         },
+        "temperature_out_of_range": {
+            "message": "Nie można ustawić docelowej temperatury ciepłej wody na {temperature} °C: musi mieścić się w zakresie od {min_temp} do {max_temp} °C"
+        },
         "write_confirmation_unavailable": {
             "message": "Zapisano {parameters} do pompy ciepła Luxtronik, ale odświeżenie potwierdzające nie powiodło się — wyniku nie udało się potwierdzić"
         }

@@ -77,6 +77,8 @@ COOLING_COUNTER_MIN_SPACING: Final = timedelta(seconds=2)
 SECOND_TO_HOUR_FACTOR: Final = 1 / 3600
 
 DEFAULT_DHW_MIN_TEMPERATURE: Final = 30.0
+# DHW target ceiling when P0973 (BW max) is missing or unset (#900).
+DEFAULT_DHW_MAX_TEMPERATURE: Final = 65.0
 
 MAX_CAPTURED_LOG_RECORDS: Final = 1000
 # endregion Constants Main

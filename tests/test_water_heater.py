@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.components.water_heater import (
     STATE_ELECTRIC,
@@ -134,43 +134,65 @@ class TestWaterHeaterUnavailableKeys:
 
 
 # ===========================================================================
-# water_heater.py — max_temp (lines 177-182)
+# water_heater.py — max_temp and the set_temperature range guard
 # ===========================================================================
+
+
+def _water_heater(parameters):
+    from custom_components.luxtronik2.water_heater import LuxtronikWaterHeater
+
+    coord = _mock_coordinator(make_coordinator_data(parameters=parameters))
+    coord.async_write = AsyncMock(return_value=coord.data)
+    entity = LuxtronikWaterHeater(MagicMock(), _mock_entry(), coord, WATER_HEATERS[0])
+    _patch_entity(entity)
+    return entity, coord
 
 
 class TestWaterHeaterMaxTemp:
     def test_max_temp_from_data(self):
-        from custom_components.luxtronik2.water_heater import LuxtronikWaterHeater
+        entity, _ = _water_heater({"ID_Einst_BW_max": 65.0})
+        assert entity.max_temp == 65.0
 
-        data = make_coordinator_data(parameters={"ID_Einst_BW_max": 65.0})
-        coord = _mock_coordinator(data)
-        entry = _mock_entry()
-        hass = MagicMock()
-        entity = LuxtronikWaterHeater(hass, entry, coord, WATER_HEATERS[0])
-        _patch_entity(entity)
-        result = entity.max_temp
-        assert result == 65.0
+    def test_low_but_valid_max_temp_is_kept(self):
+        # A V1.90 LWC 407 in the corpus is configured to 46 °C.
+        entity, _ = _water_heater({"ID_Einst_BW_max": 46.0})
+        assert entity.max_temp == 46.0
+
+    def test_max_temp_zero_falls_back(self):
+        # #900: B1.52 reads P0973 as 0; the card then clamped +/- to 0 °C.
+        entity, _ = _water_heater({"ID_Einst_BW_max": 0.0})
+        assert entity.max_temp == 65.0
+
+    def test_max_temp_at_min_temp_falls_back(self):
+        entity, _ = _water_heater({"ID_Einst_BW_max": 30.0})
+        assert entity.max_temp == 65.0
 
     def test_max_temp_fallback_on_missing_key(self):
-        from custom_components.luxtronik2.water_heater import LuxtronikWaterHeater
-
-        data = make_coordinator_data(parameters={})
-        coord = _mock_coordinator(data)
-        entry = _mock_entry()
-        hass = MagicMock()
-        entity = LuxtronikWaterHeater(hass, entry, coord, WATER_HEATERS[0])
-        _patch_entity(entity)
-        result = entity.max_temp
-        assert result == 60.0
+        entity, _ = _water_heater({})
+        assert entity.max_temp == 65.0
 
     def test_max_temp_fallback_on_conversion_error(self):
-        from custom_components.luxtronik2.water_heater import LuxtronikWaterHeater
+        entity, _ = _water_heater({"ID_Einst_BW_max": "not_a_number"})
+        assert entity.max_temp == 65.0
 
-        data = make_coordinator_data(parameters={"ID_Einst_BW_max": "not_a_number"})
-        coord = _mock_coordinator(data)
-        entry = _mock_entry()
-        hass = MagicMock()
-        entity = LuxtronikWaterHeater(hass, entry, coord, WATER_HEATERS[0])
-        _patch_entity(entity)
-        result = entity.max_temp
-        assert result == 60.0
+
+class TestWaterHeaterSetTemperatureRange:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("temperature", [0.0, 29.5, 65.5])
+    async def test_out_of_range_is_rejected_before_any_write(self, temperature):
+        from homeassistant.exceptions import ServiceValidationError
+
+        entity, coord = _water_heater({"ID_Einst_BW_max": 0.0})
+        with pytest.raises(ServiceValidationError) as err:
+            await entity.async_set_temperature(temperature=temperature)
+        assert err.value.translation_key == "temperature_out_of_range"
+        await entity._async_write_temperature()  # what the debouncer would call
+        coord.async_write.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("temperature", [30.0, 52.5, 65.0])
+    async def test_in_range_is_written(self, temperature):
+        entity, coord = _water_heater({"ID_Einst_BW_max": 0.0})
+        await entity.async_set_temperature(temperature=temperature)
+        await entity._async_write_temperature()
+        coord.async_write.assert_called_once_with("ID_Einst_BWS_akt", temperature)

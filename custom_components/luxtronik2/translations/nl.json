@@ -1631,6 +1631,9 @@
         "write_confirmation_mismatch": {
             "message": "De Luxtronik-warmtepomp heeft de geschreven waarde(n) niet bevestigd: {details}"
         },
+        "temperature_out_of_range": {
+            "message": "Kan de warmwaterdoeltemperatuur niet op {temperature} °C zetten: deze moet tussen {min_temp} en {max_temp} °C liggen"
+        },
         "write_confirmation_unavailable": {
             "message": "{parameters} is/zijn naar de Luxtronik-warmtepomp geschreven, maar de bevestigende vernieuwing is mislukt — het resultaat kon niet worden bevestigd"
         }

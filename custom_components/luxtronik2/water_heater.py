@@ -17,7 +17,7 @@ from homeassistant.components.water_heater import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from packaging.version import Version
@@ -27,7 +27,9 @@ from .base import LuxtronikEntity, LuxtronikTemperatureEntity
 from .common import get_sensor_data, key_exists
 from .const import (
     CONF_HA_SENSOR_PREFIX,
+    DEFAULT_DHW_MAX_TEMPERATURE,
     DEFAULT_DHW_MIN_TEMPERATURE,
+    DOMAIN,
     LOGGER,
     DeviceKey,
     LuxCalculation as LC,
@@ -172,16 +174,23 @@ class LuxtronikWaterHeater(  # type: ignore  # pyright: ignore[reportIncompatibl
 
     @property
     def max_temp(self) -> float:
-        """Return the maximum temperature allowed."""
+        """Return the maximum temperature allowed.
+
+        P0973 (BW max) is the controller's configured ceiling, but some
+        firmware returns the register unset as 0 (B1.52, #900). A ceiling at
+        or below min_temp is never real, and handing it to HA made the card
+        clamp every +/- step to 0 °C, so it falls back like a missing key.
+        """
         try:
             if key_exists(self.coordinator.data, LP.P0973_MAX_DHW_TEMPERATURE):
-                value = get_sensor_data(
-                    self.coordinator.data, LP.P0973_MAX_DHW_TEMPERATURE
+                value = float(
+                    get_sensor_data(self.coordinator.data, LP.P0973_MAX_DHW_TEMPERATURE)
                 )
-                return float(value)
+                if value > self.min_temp:
+                    return value
         except (TypeError, ValueError):
-            return 60.0  # fallback on conversion error
-        return 60.0  # fallback when key missing
+            pass
+        return DEFAULT_DHW_MAX_TEMPERATURE
 
     @property
     def hvac_action(self) -> HVACAction | str | None:
@@ -230,7 +239,23 @@ class LuxtronikWaterHeater(  # type: ignore  # pyright: ignore[reportIncompatibl
     async def async_set_temperature(self, **kwargs: Any) -> None:
         # Up front: the debounced write has no caller left to surface it to.
         self.coordinator.raise_if_write_blocked()
-        self._pending_temperature = kwargs.get(ATTR_TEMPERATURE)
+        temperature = kwargs.get(ATTR_TEMPERATURE)
+        # Unlike climate, HA's water_heater does not range-check
+        # set_temperature, and the controller stores whatever it is sent
+        # (#900 wrote 0 °C). Reject here: the debounced write cannot.
+        if temperature is not None and not (
+            self.min_temp <= temperature <= self.max_temp
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="temperature_out_of_range",
+                translation_placeholders={
+                    "temperature": str(temperature),
+                    "min_temp": str(self.min_temp),
+                    "max_temp": str(self.max_temp),
+                },
+            )
+        self._pending_temperature = temperature
         await self._debouncer_set_temp.async_call()
 
     async def _async_write_temperature(self) -> None:
