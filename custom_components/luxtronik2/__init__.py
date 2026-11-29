@@ -825,9 +825,10 @@ async def _async_remove_undetected_solar_entities(
     if coordinator.has_domestic_water:
         return
     dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(
-        identifiers=coordinator.device_identifiers(DeviceKey.domestic_water)
-    )
+    # `async_get_device(identifiers=...)` is deprecated since HA 2026.9 and
+    # removed in 2027.8; identifiers are only unique within a config entry.
+    (identifier,) = coordinator.device_identifiers(DeviceKey.domestic_water)
+    device = dev_reg.async_get_device_by_identifier(identifier, config_entry.entry_id)
     if device is None:
         return
     if not async_entries_for_device(ent_reg, device.id, include_disabled_entities=True):
