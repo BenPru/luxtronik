@@ -191,6 +191,13 @@ class DeviceKey(StrEnum):
     domestic_water = "domestic_water"
     cooling = "cooling"
     ventilation = "ventilation"
+    energy_management = "energy_management"
+
+
+# Logical parts of the heat pump registered as HA child devices
+# (`parent_device_id`), so they inherit its area. The other sub-devices are
+# full devices linked by `via_device_id`.
+CHILD_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (DeviceKey.energy_management,)
 
 
 MIN_TIME_BETWEEN_UPDATES: Final = timedelta(seconds=10)

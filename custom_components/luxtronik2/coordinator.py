@@ -29,6 +29,7 @@ from homeassistant.helpers import (
     issue_registry as ir,
     restore_state,
 )
+from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -42,6 +43,7 @@ from .common import (
     normalize_sensor_value,
 )
 from .const import (
+    CHILD_DEVICE_KEYS,
     CONF_CALCULATIONS,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
@@ -166,7 +168,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         self._lock = asyncio.Lock()
         self.client = client
         self._config = config
-        self.device_infos = dict[DeviceKey, DeviceInfo]()
+        self.device_infos = dict[DeviceKey, DeviceInfo | ChildDeviceInfo]()
         # Deadline for the DHW transition hold; see _update_dhw_transition_hold().
         self._dhw_hold_until: datetime | None = None
         # Last valid cooling counter reading; see _update_cooling_counter().
@@ -705,7 +707,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     def get_device(
         self,
         key: DeviceKey = DeviceKey.heatpump,
-    ) -> DeviceInfo:
+    ) -> DeviceInfo | ChildDeviceInfo:
         if key not in self.device_infos:
             self._create_device_infos(self.hass, self._config)
         device_info = self.device_infos.get(key)
@@ -739,7 +741,9 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         # Built as one map and assigned in a single step: `__init__` prunes the
         # device registry against `device_infos`, so a half-filled map would
         # read as "these devices are gone".
-        device_infos = {DeviceKey.heatpump: heatpump}
+        device_infos: dict[DeviceKey, DeviceInfo | ChildDeviceInfo] = {
+            DeviceKey.heatpump: heatpump
+        }
         for key in (
             DeviceKey.heating,
             DeviceKey.domestic_water,
@@ -747,6 +751,13 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             DeviceKey.ventilation,
         ):
             device_infos[key] = self._build_device_info(key, host, heatpump_device_id)
+        if heatpump_device_id is not None:
+            # A child device needs its parent's registry id; without a config
+            # entry there is none, and nothing would register it anyway.
+            for key in CHILD_DEVICE_KEYS:
+                device_infos[key] = self._build_child_device_info(
+                    key, heatpump_device_id
+                )
         self.device_infos = device_infos
 
     @callback
@@ -828,6 +839,23 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             hw_version=None,
             manufacturer=self.manufacturer,
             **optional,
+        )
+
+    def _build_child_device_info(
+        self, key: DeviceKey, parent_device_id: str
+    ) -> ChildDeviceInfo:
+        """Build a child device: a logical part of the heat pump.
+
+        HA gives a child device the parent's area, and so its entities. It
+        carries no manufacturer, model or firmware of its own. Built in one
+        keyword call for the same TypedDict/dataclass reason as
+        `_build_device_info`.
+        """
+        return ChildDeviceInfo(
+            identifiers=self.device_identifiers(key),
+            name=str(key.value),
+            translation_key=key.value,
+            parent_device_id=parent_device_id,
         )
 
     def _is_version_not_compatible(
@@ -1157,6 +1185,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             return self._detect_solar_present()
         if not self.device_key_active(description.device_key):
             return False
+        if description.device_gate is not None and not self.device_key_active(
+            description.device_gate
+        ):
+            return False
         if not description.entity_active:
             return True
         if self.get_value(description.luxtronik_key) is None:
@@ -1189,6 +1221,9 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             return self.has_cooling
         if device_key == DeviceKey.ventilation:
             return self.has_ventilation
+        if device_key == DeviceKey.energy_management:
+            # Every entity on it keeps its own gate.
+            return True
         raise NotImplementedError
 
     @property

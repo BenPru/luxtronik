@@ -176,7 +176,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
     ),
     LuxtronikSelectEntityDescription(
         key=SK.SMART_GRID_MODE,
-        device_key=DeviceKey.heatpump,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LuxParameter.P1030_SMART_GRID_SWITCH,
         entity_category=EntityCategory.CONFIG,
         options=smart_grid_mode_options,

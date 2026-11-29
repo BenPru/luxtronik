@@ -89,6 +89,11 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
 
     icon_by_state: dict[StateType | date | datetime | Decimal, str] | None = None
     device_key: DeviceKey = DeviceKey.heatpump
+    # Another device that must also be present, for an entity whose own
+    # device has no gate of its own: the Smart Grid DHW offset sits on energy
+    # management but only exists with hot water. Checked through
+    # `device_key_active`, like `device_key`.
+    device_gate: DeviceKey | None = None
     luxtronik_key: LuxParameter | LuxCalculation = LuxParameter.UNSET
     translation_key: str | None = None
     translation_key_name: str | None = None

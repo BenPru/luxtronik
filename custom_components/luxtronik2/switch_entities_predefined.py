@@ -36,6 +36,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
     ),
     LuxtronikSwitchDescription(
         key=SensorKey.ELECTRICAL_POWER_LIMITATION_SWITCH,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1158_POWER_LIMIT_SWITCH,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -43,6 +44,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
     ),
     LuxtronikSwitchDescription(
         key=SensorKey.THERMAL_POWER_LIMITATION_SWITCH,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1175_THERMAL_POWER_LIMIT_SWITCH,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -139,6 +141,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
 # is on - which is also why it can be enabled by default.
 EVU2_MANUAL_SWITCH = LuxtronikSwitchDescription(
     key=SensorKey.EVU2_MANUAL,
+    device_key=DeviceKey.energy_management,
     entity_category=EntityCategory.CONFIG,
     entity_registry_enabled_default=True,
 )

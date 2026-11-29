@@ -124,6 +124,7 @@ SENSORS_STATUS: list[descr] = [
     ),
     descr(
         key=SensorKey.SMART_GRID_STATUS,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LC.UNSET,  # Calculated from EVU and EVU2 inputs
         device_class=SensorDeviceClass.ENUM,
         options=[e.value for e in LuxSmartGridStatus],

@@ -316,6 +316,11 @@ class TestDeviceKeyActive:
         coord = _make_coordinator()
         assert coord.device_key_active(DeviceKey.heatpump) is True
 
+    def test_energy_management_always_active(self):
+        """Each entity on it keeps its own gate; the device adds none."""
+        coord = _make_coordinator()
+        assert coord.device_key_active(DeviceKey.energy_management) is True
+
     def test_heating_active(self):
         coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitHz": 100})
         assert coord.device_key_active(DeviceKey.heating) is True
@@ -1393,6 +1398,44 @@ class TestFormulaInOperator:
 
 def _number(key: SensorKey):
     return next(d for d in NUMBER_SENSORS if d.key == key)
+
+
+class TestDeviceGate:
+    """`device_gate` makes an entity also need another device to be present.
+
+    An entity whose own device has no gate (energy management) can still
+    depend on one that does, e.g. the Smart Grid DHW offset on hot water.
+    """
+
+    @staticmethod
+    def _description(**kwargs: Any) -> LuxtronikEntityDescription:
+        return LuxtronikEntityDescription(
+            key=SensorKey.SMART_GRID_DHW_INCREASE,
+            luxtronik_key=LP.P1122_SMART_GRID_DHW_INCREASE,
+            device_key=DeviceKey.energy_management,
+            **kwargs,
+        )
+
+    @staticmethod
+    def _coordinator(*, dhw: bool) -> LuxtronikCoordinator:
+        # 75.0 is the unwired-DHW-sensor reading of a heating-only unit.
+        return _make_coordinator(
+            calculations={
+                "ID_WEB_Zaehler_BetrZeitBW": 100 if dhw else 0,
+                "ID_WEB_Temperatur_TBW": 48.0 if dhw else 75.0,
+            },
+            parameters={"SMART_GRID_DHW_INCREASE": 2.0},
+        )
+
+    def test_gated_entity_needs_the_gate_device(self):
+        description = self._description(device_gate=DeviceKey.domestic_water)
+        assert self._coordinator(dhw=True).entity_active(description) is True
+        assert self._coordinator(dhw=False).entity_active(description) is False
+
+    def test_no_gate_by_default(self):
+        description = self._description()
+        assert description.device_gate is None
+        assert self._coordinator(dhw=False).entity_active(description) is True
 
 
 class TestDeclaredActiveGates:
@@ -2994,6 +3037,65 @@ class TestDhwTransitionHold:
             self._data(LuxOperationMode.no_request, recirculation=True)
         )
         assert coord._dhw_hold_until == deadline
+
+
+class TestEnergyManagementChildDevice:
+    """Energy management is a HA child device of the heat pump (#880)."""
+
+    async def test_child_device_is_parented_by_the_heatpump_registry_id(
+        self, hass: HomeAssistant
+    ) -> None:
+        """`parent_device_id` makes HA register it as a child, inheriting the area."""
+        coord, entry = TestCoordinatorSubDeviceParenting._coordinator_with_entry(hass)
+
+        info = coord.get_device(DeviceKey.energy_management)
+
+        heatpump = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, f"{coord.unique_id}_{DeviceKey.heatpump}".lower()),
+            entry.entry_id,
+        )
+        assert heatpump is not None
+        assert info["parent_device_id"] == heatpump.id
+        assert info["identifiers"] == coord.device_identifiers(
+            DeviceKey.energy_management
+        )
+        assert info["translation_key"] == "energy_management"
+        assert "via_device_id" not in info
+        # A child device carries no manufacturer/model of its own.
+        assert "manufacturer" not in info
+
+    async def test_child_device_is_kept_in_device_infos(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Setup prunes registry devices that are not in `device_infos`."""
+        coord, _entry = TestCoordinatorSubDeviceParenting._coordinator_with_entry(hass)
+
+        coord.get_device(DeviceKey.heating)
+
+        assert DeviceKey.energy_management in coord.device_infos
+
+    async def test_no_child_device_without_a_config_entry(
+        self, hass: HomeAssistant
+    ) -> None:
+        """The config-flow probe has no parent id, so no child info is built."""
+        coord = _make_coordinator(
+            hass=hass,
+            calculations={
+                "ID_WEB_SoftStand": "V3.90.1",
+                "ID_WEB_Code_WP_akt": "LWP 10",
+            },
+            parameters={
+                "ID_WP_SerienNummer_DATUM": 20230101,
+                "ID_WP_SerienNummer_HEX": 255,
+            },
+        )
+        assert coord.config_entry is None
+
+        coord.get_device(DeviceKey.heating)
+        assert DeviceKey.energy_management not in coord.device_infos
+
+        info = coord.get_device(DeviceKey.energy_management)
+        assert "parent_device_id" not in info
 
 
 class TestCoordinatorSubDeviceParenting:

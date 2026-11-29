@@ -1520,6 +1520,9 @@
         },
         "ventilation": {
             "name": "Vent"
+        },
+        "energy_management": {
+            "name": "Energy"
         }
     },
     "config": {

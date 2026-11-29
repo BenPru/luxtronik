@@ -110,6 +110,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     LuxtronikNumberDescription(
         key=SensorKey.ELECTRICAL_POWER_LIMITATION_VALUE,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1159_POWER_LIMIT_VALUE,
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
@@ -121,6 +122,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     LuxtronikNumberDescription(
         key=SensorKey.THERMAL_POWER_LIMIT_HEATING,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1176_THERMAL_POWER_LIMIT_HEATING,
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
@@ -134,6 +136,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     LuxtronikNumberDescription(
         key=SensorKey.THERMAL_POWER_LIMIT_WATER,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1177_THERMAL_POWER_LIMIT_WATER,
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
@@ -147,6 +150,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     LuxtronikNumberDescription(
         key=SensorKey.THERMAL_POWER_LIMIT_COOLING,
+        device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1179_THERMAL_POWER_LIMIT_COOLING,
         device_class=NumberDeviceClass.POWER,
         mode=NumberMode.BOX,
@@ -468,7 +472,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_HEATING_REDUCTION,
         luxtronik_key=LP.P1120_SMART_GRID_HEATING_REDUCTION,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.energy_management,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         native_min_value=-25.0,
@@ -486,7 +490,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_HEATING_INCREASE,
         luxtronik_key=LP.P1121_SMART_GRID_HEATING_INCREASE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.energy_management,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         native_min_value=0.5,
@@ -602,7 +606,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_DHW_INCREASE,
         luxtronik_key=LP.P1122_SMART_GRID_DHW_INCREASE,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.energy_management,
+        device_gate=DeviceKey.domestic_water,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         native_min_value=0.5,

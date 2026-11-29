@@ -404,7 +404,7 @@ class TestSmartGridModeSelector:
     def test_options_are_the_menu_entries(self):
         description = self._description()
         assert description.luxtronik_key == LuxParameter.P1030_SMART_GRID_SWITCH
-        assert description.device_key is DeviceKey.heatpump
+        assert description.device_key is DeviceKey.energy_management
         assert description.options == ["off", "plus_minus", "sg_1_0", "sg_1_1"]
         # No raw_option_map: the SmartGridMode datatype does the conversion,
         # so the option name is what gets read back and written.

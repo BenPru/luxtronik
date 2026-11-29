@@ -1520,6 +1520,9 @@
         },
         "ventilation": {
             "name": "Větrání"
+        },
+        "energy_management": {
+            "name": "Energie"
         }
     },
     "config": {
