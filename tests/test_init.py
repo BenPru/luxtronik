@@ -1761,7 +1761,9 @@ class TestRemoveUndetectedSolarEntities:
             uid if uid in registered else None
         )
         dev_reg = MagicMock()
-        dev_reg.async_get_device.return_value = MagicMock(id="dhw_device_id")
+        dev_reg.async_get_device_by_identifier.return_value = MagicMock(
+            id="dhw_device_id"
+        )
         return ent_reg, dev_reg, list(remaining_on_device)
 
     async def _run(self, coord, ent_reg, dev_reg, remaining):
@@ -1842,7 +1844,9 @@ class TestRemoveUndetectedSolarEntities:
 
         entries_for_device = await self._run(coord, ent_reg, dev_reg, remaining)
 
-        dev_reg.async_get_device.assert_called_once_with(identifiers={(DOMAIN, "dhw")})
+        dev_reg.async_get_device_by_identifier.assert_called_once_with(
+            (DOMAIN, "dhw"), "test_entry_id"
+        )
         entries_for_device.assert_called_once_with(
             ent_reg, "dhw_device_id", include_disabled_entities=True
         )
@@ -1878,14 +1882,14 @@ class TestRemoveUndetectedSolarEntities:
 
         await self._run(coord, ent_reg, dev_reg, remaining)
 
-        dev_reg.async_get_device.assert_not_called()
+        dev_reg.async_get_device_by_identifier.assert_not_called()
         dev_reg.async_remove_device.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_tolerates_an_unregistered_dhw_device(self):
         coord = self._coordinator(has_solar=False, has_domestic_water=False)
         ent_reg, dev_reg, remaining = self._registries(set())
-        dev_reg.async_get_device.return_value = None
+        dev_reg.async_get_device_by_identifier.return_value = None
 
         entries_for_device = await self._run(coord, ent_reg, dev_reg, remaining)
 
