@@ -14,6 +14,7 @@ from homeassistant.const import (
 from packaging.version import Version
 
 from .const import (
+    DEFAULT_DHW_MAX_TEMPERATURE,
     DEFAULT_DHW_MIN_TEMPERATURE,
     DeviceKey,
     LuxCalculation as LC,
@@ -510,7 +511,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=DEFAULT_DHW_MIN_TEMPERATURE,
-        native_max_value=65.0,
+        native_max_value=DEFAULT_DHW_MAX_TEMPERATURE,
         native_step=0.5,
         max_firmware_version_minor=Version("88.2"),
     ),
@@ -527,7 +528,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=DEFAULT_DHW_MIN_TEMPERATURE,
-        native_max_value=65.0,
+        native_max_value=DEFAULT_DHW_MAX_TEMPERATURE,
         native_step=0.5,
         min_firmware_version_minor=Version("88.3"),
     ),

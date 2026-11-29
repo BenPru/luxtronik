@@ -1631,6 +1631,9 @@
         "timer_schedule_all_day_unsupported": {
             "message": "Nie można zapisać \"{value}\": w tej pompie ciepła nie zaobserwowano dotąd zapisanej wartości \"24:00\", a \"00:00-00:00\" oznaczałoby nieużywane okno zamiast całego dnia. Użyj \"00:00-23:59\" albo ustaw raz \"24:00\" bezpośrednio na sterowniku, aby integracja mogła to przejąć"
         },
+        "temperature_out_of_range": {
+            "message": "Nie można ustawić docelowej temperatury ciepłej wody na {temperature} °C: musi mieścić się w zakresie od {min_temp} do {max_temp} °C"
+        },
         "write_confirmation_mismatch": {
             "message": "Pompa ciepła Luxtronik nie potwierdziła zapisanych wartości: {details}"
         },
