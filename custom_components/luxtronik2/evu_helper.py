@@ -22,7 +22,7 @@ class LuxtronikEVUTracker:
         self._evu_days: list[int] = []
         self._active_slot: int | None = None
         self._slot_day: date | None = None
-        self._daily_starts = 0
+        self._used_slots: list[int] = []
         self._resuming = False
         self._warned_extra_windows = False
 
@@ -51,8 +51,9 @@ class LuxtronikEVUTracker:
                 self._evu_days.append(weekday)
             if self._slot_day != now.date():
                 self._slot_day = now.date()
-                self._daily_starts = 0
-            if self._daily_starts >= 2:
+                self._used_slots = []
+            slot = self._pick_slot(time_now)
+            if slot is None:
                 # A unit with three lockouts a day would otherwise warn daily.
                 if not self._warned_extra_windows:
                     LOGGER.warning(
@@ -62,13 +63,13 @@ class LuxtronikEVUTracker:
                 self._last_state = current_value
                 self._active_slot = None
                 return
-            first_slot = self._daily_starts == 0
-            self._daily_starts = 1 if first_slot else 2
-            self._active_slot = 0 if first_slot else 1
-            if first_slot:
+            self._used_slots.append(slot)
+            self._active_slot = slot
+            if slot == 0:
                 self._evu_first_start = time_now
             else:
                 self._evu_second_start = time_now
+            self._order_daily_windows()
 
         elif current_value != evu and self._last_state == evu:
             if self._active_slot == 0:
@@ -78,6 +79,49 @@ class LuxtronikEVUTracker:
             self._active_slot = None
 
         self._last_state = current_value
+
+    def _pick_slot(self, start: time) -> int | None:
+        """Slot for a new start, or None once both were used today.
+
+        While learning, the day's starts fill the slots in order. Once both
+        starts are known, the closest one wins, so a day that misses a window
+        does not overwrite the other slot with it.
+        """
+        free = [slot for slot in (0, 1) if slot not in self._used_slots]
+        first, second = self._evu_first_start, self._evu_second_start
+        if not free or first is None or second is None:
+            return free[0] if free else None
+        learned = (first, second)
+
+        def distance(slot: int) -> int:
+            gap = abs(
+                start.hour * 60
+                + start.minute
+                - learned[slot].hour * 60
+                - learned[slot].minute
+            )
+            return min(gap, 1440 - gap)
+
+        return min(free, key=distance)
+
+    def _order_daily_windows(self) -> None:
+        """Keep the first window the earlier one once a day filled both slots.
+
+        The closest-start rule can give a moved schedule's earlier window the
+        second slot; without this, first and second would stay swapped.
+        """
+        first, second = self._evu_first_start, self._evu_second_start
+        if len(self._used_slots) < 2 or first is None or second is None:
+            return
+        if first <= second:
+            return
+        self._evu_first_start, self._evu_second_start = second, first
+        self._evu_first_end, self._evu_second_end = (
+            self._evu_second_end,
+            self._evu_first_end,
+        )
+        if self._active_slot is not None:
+            self._active_slot = 1 - self._active_slot
 
     def resume(self, current_value: str | None) -> None:
         """Resume without inventing a transition during downtime or a history query."""
@@ -143,7 +187,7 @@ class LuxtronikEVUTracker:
             "last_state": self._last_state,
             "active_slot": self._active_slot,
             "slot_day": self._slot_day.isoformat() if self._slot_day else None,
-            "daily_starts": self._daily_starts,
+            "used_slots": list(self._used_slots),
         }
 
     def restore(self, data: Mapping[str, Any]) -> None:
@@ -151,16 +195,18 @@ class LuxtronikEVUTracker:
         self.restore_attributes(data.get("attributes", {}))
         self._last_state = data.get("last_state")
         self._active_slot = data.get("active_slot")
-        self._daily_starts = data.get("daily_starts", 0)
+        self._used_slots = [
+            slot for slot in data.get("used_slots") or [] if slot in (0, 1)
+        ]
         try:
             self._slot_day = (
                 date.fromisoformat(data["slot_day"]) if data.get("slot_day") else None
             )
         except (TypeError, ValueError):
-            # Without a valid day the per-day count is meaningless; start afresh.
+            # Without a valid day the day's used slots mean nothing; start afresh.
             LOGGER.warning("Ignoring invalid restored EVU day: %r", data["slot_day"])
             self._slot_day = None
-            self._daily_starts = 0
+            self._used_slots = []
         self._resuming = True
 
     def get_attributes(self) -> dict[str, str]:
