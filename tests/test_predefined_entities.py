@@ -136,8 +136,21 @@ class TestEfficiencyPump:
             assert number.entity_category == "config"
             assert number.entity_registry_enabled_default is False
 
-    def test_no_read_only_sensor_on_the_registers(self):
-        assert not [d for d in SENSORS if d.luxtronik_key in self._REGISTERS]
+    def test_voltage_and_percentage_gates_are_exclusive(self):
+        for register in self._REGISTERS:
+            gates = sorted(
+                d.entity_active[0][1]
+                for d in NUMBER_SENSORS
+                if d.luxtronik_key == register
+            )
+            assert gates == ["<= 100", "> 100"]
+
+    def test_no_percentage_sensor_beside_the_numbers(self):
+        keys = {
+            SensorKey.EFFICIENCY_PUMP_NOMINAL_PERCENTAGE,
+            SensorKey.EFFICIENCY_PUMP_MINIMAL_PERCENTAGE,
+        }
+        assert not [d for d in SENSORS if d.key in keys]
 
 
 class TestSensorPredefined:

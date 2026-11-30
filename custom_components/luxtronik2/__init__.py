@@ -685,6 +685,34 @@ async def _async_remove_withdrawn_ventilation_schedule_entities(
             )
 
 
+async def _async_remove_efficiency_pump_percentage_sensors(
+    hass: HomeAssistant, config_entry: ConfigEntry
+) -> None:
+    """Drop the short-lived series-3 efficiency pump percentage sensors.
+
+    Pre-release 2026.11.30 replaced the P867/P868 percentage numbers with
+    read-only sensors under the same keys. They are numbers again (#904), so
+    the sensor registry entries would linger as "no longer provided". No unit
+    gets the sensors any more, so this is unconditional, like the SmartGrid
+    switch above.
+    """
+    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
+    ent_reg = async_get(hass)
+    for key in (
+        SK.EFFICIENCY_PUMP_NOMINAL_PERCENTAGE,
+        SK.EFFICIENCY_PUMP_MINIMAL_PERCENTAGE,
+    ):
+        unique_id = f"{P.SENSOR}.{prefix}_{key}"
+        entity_id = ent_reg.async_get_entity_id(P.SENSOR, DOMAIN, unique_id)
+        if entity_id is not None:
+            ent_reg.async_remove(entity_id)
+            LOGGER.info(
+                "Removed %s - replaced by the efficiency pump percentage "
+                "number entity again (disabled by default, see #904)",
+                entity_id,
+            )
+
+
 async def _async_remove_replaced_sensor(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -763,33 +791,6 @@ _SOLAR_VISIBILITIES = (
     LV.V0039_SOLAR_BUFFER,
     LV.V0250_SOLAR,
 )
-
-
-async def _async_remove_efficiency_pump_percentage_sensors(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> None:
-    """Drop the short-lived series-3 efficiency pump percentage sensors.
-
-    Pre-release 2026.11.30 replaced the P867/P868 percentage numbers with
-    read-only sensors under the same keys. They are numbers again (#904), so
-    the sensor registry entries would linger as "no longer provided". No unit
-    gets the sensors any more, so this is unconditional, like the SmartGrid
-    switch above.
-    """
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    ent_reg = async_get(hass)
-    for key in (
-        SK.EFFICIENCY_PUMP_NOMINAL_PERCENTAGE,
-        SK.EFFICIENCY_PUMP_MINIMAL_PERCENTAGE,
-    ):
-        unique_id = f"{P.SENSOR}.{prefix}_{key}"
-        entity_id = ent_reg.async_get_entity_id(P.SENSOR, DOMAIN, unique_id)
-        if entity_id is not None:
-            ent_reg.async_remove(entity_id)
-            LOGGER.info(
-                "Removed %s - it is a number entity again",
-                entity_id,
-            )
 
 
 async def _async_remove_undetected_solar_entities(
