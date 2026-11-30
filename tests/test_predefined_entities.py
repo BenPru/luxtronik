@@ -112,10 +112,10 @@ class TestSwitchPredefined:
 
 
 class TestEfficiencyPump:
-    """P867/P868 are a 3.5-10 V installer setting on series 1/2 (> 100) but a
-    value the controller rewrites itself every ~2 h on series 3 (<= 100), so
-    only the voltage form is writable; the percentage form is a read-only
-    diagnostic sensor.
+    """P867/P868 hold a 3.5-10 V installer setting on series 1/2 (> 100) and a
+    percentage on series 3 (<= 100). Both forms are writable numbers. The
+    percentage form is disabled by default: it sets the pump flow, and on some
+    series-3 units the controller rewrites P867 itself every ~2 h (#904).
     """
 
     _REGISTERS = (
@@ -123,20 +123,21 @@ class TestEfficiencyPump:
         LuxParameter.P0868_EFFICIENCY_PUMP_MINIMAL,
     )
 
-    def test_only_the_voltage_form_is_writable(self):
-        numbers = [d for d in NUMBER_SENSORS if d.luxtronik_key in self._REGISTERS]
+    def test_percentage_form_is_a_config_number_disabled_by_default(self):
+        numbers = [
+            d
+            for d in NUMBER_SENSORS
+            if d.luxtronik_key in self._REGISTERS
+            and d.entity_active == ((d.luxtronik_key, "<= 100"),)
+        ]
         assert {d.luxtronik_key for d in numbers} == set(self._REGISTERS)
         for number in numbers:
-            assert number.entity_active == ((number.luxtronik_key, "> 100"),)
+            assert number.native_unit_of_measurement == "%"
+            assert number.entity_category == "config"
+            assert number.entity_registry_enabled_default is False
 
-    def test_percentage_form_is_a_read_only_diagnostic_sensor(self):
-        sensors = [d for d in SENSORS if d.luxtronik_key in self._REGISTERS]
-        assert {d.luxtronik_key for d in sensors} == set(self._REGISTERS)
-        for sensor in sensors:
-            assert sensor.entity_active == ((sensor.luxtronik_key, "<= 100"),)
-            assert sensor.native_unit_of_measurement == "%"
-            assert sensor.entity_category == "diagnostic"
-            assert sensor.entity_registry_enabled_default is False
+    def test_no_read_only_sensor_on_the_registers(self):
+        assert not [d for d in SENSORS if d.luxtronik_key in self._REGISTERS]
 
 
 class TestSensorPredefined:
