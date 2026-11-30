@@ -1715,6 +1715,155 @@ class TestRemoveUnconfiguredMixingCircuitEntities:
 
 
 # ===========================================================================
+# _async_remove_unsupported_entities
+# ===========================================================================
+
+# The leftovers reported on an LD7 (V2.89.0), whose parameter block ends at
+# 1156 (#880). The entity ids are the unique ids.
+_POWER_LIMIT_UNIQUE_IDS = {
+    "number.luxtronik2_electrical_power_limitation_value",
+    "switch.luxtronik2_electrical_power_limitation_switch",
+    "switch.luxtronik2_thermal_power_limitation_switch",
+    "number.luxtronik2_thermal_power_limitation_heating",
+    "number.luxtronik2_thermal_power_limitation_water",
+    "number.luxtronik2_thermal_power_limitation_cooling",
+}
+_SILENT_MODE_UNIQUE_ID = "switch.luxtronik2_silent_mode"
+_KEPT_UNIQUE_ID = "switch.luxtronik2_heating"
+
+
+class TestRemoveUnsupportedEntities:
+    """Entities a heat pump can never have go from the registry (#880).
+
+    Before 2026.08.11 the power and thermal output limitation entities were
+    created on every unit, also where the controller's parameter block ends
+    before their registers; Silent Mode is air-inverter only. Their entries
+    would sit on "unavailable" for good.
+    """
+
+    _POWER_LIMIT_PARAMETERS = (
+        "POWER_LIMIT_SWITCH",
+        "ELECTRICAL_POWER_LIMIT_VALUE",
+        "THERMAL_POWER_LIMIT_SWITCH",
+        "THERMAL_POWER_LIMIT_HEATING",
+        "THERMAL_POWER_LIMIT_WATER",
+        "THERMAL_POWER_LIMIT_COOLING",
+    )
+
+    @pytest.fixture(autouse=True)
+    def _tiny_upstream_range(self, monkeypatch):
+        # FakeSensorGroup indexes by insertion order: with upstream ending at
+        # index 1, the power limitation registers added after it are the only
+        # ones a short block can leave out.
+        monkeypatch.setattr(
+            "custom_components.luxtronik2.common.UPSTREAM_MAX_DEFINED_INDEX",
+            {"parameters": 1, "calculations": 1, "visibilities": 1},
+        )
+
+    @classmethod
+    def _coordinator(cls, model, *, short_block=True, record_count=True):
+        parameters = {
+            "ID_Ba_Hz_akt": "Automatic",
+            "SILENT_MODE": "off",
+            **dict.fromkeys(cls._POWER_LIMIT_PARAMETERS, 0),
+        }
+        calculations = {} if model is None else {"ID_WEB_Code_WP_akt": model}
+        count = 2 if short_block else len(parameters)
+        hass = MagicMock()
+        client = MagicMock()
+        data = make_coordinator_data(
+            parameters=parameters,
+            calculations=calculations,
+            parameters_parsed_count=count if record_count else None,
+        )
+        client.parameters = data.parameters
+        client.calculations = data.calculations
+        client.visibilities = data.visibilities
+        with patch("homeassistant.helpers.frame.report_usage"):
+            coord = LuxtronikCoordinator(
+                hass=hass,
+                client=client,
+                config={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+            )
+        coord.data = data
+        return coord
+
+    @staticmethod
+    async def _removed(coord, registered) -> set[str]:
+        from custom_components.luxtronik2 import _async_remove_unsupported_entities
+
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch("custom_components.luxtronik2.async_get", return_value=ent_reg):
+            await _async_remove_unsupported_entities(MagicMock(), _mock_entry(), coord)
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    _REGISTERED = _POWER_LIMIT_UNIQUE_IDS | {_SILENT_MODE_UNIQUE_ID, _KEPT_UNIQUE_ID}
+
+    @pytest.mark.asyncio
+    async def test_removes_the_reported_ld7_leftovers(self):
+        coord = self._coordinator("LD7")
+        assert await self._removed(coord, self._REGISTERED) == (
+            _POWER_LIMIT_UNIQUE_IDS | {_SILENT_MODE_UNIQUE_ID}
+        )
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_on_a_full_block_air_inverter(self):
+        coord = self._coordinator("LP8V", short_block=False)
+        assert await self._removed(coord, self._REGISTERED) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_without_evidence(self):
+        # Removing drops the user's name, area and labels: an unknown block
+        # length or model is no reason to.
+        coord = self._coordinator(None, record_count=False)
+        assert await self._removed(coord, self._REGISTERED) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_a_key_whose_other_description_is_in_the_block(self):
+        # Two descriptions of one key (the dhw_target_temperature shape): one
+        # past the block, one inside it. The entity may still come from the
+        # second, so its entry stays.
+        from custom_components.luxtronik2.const import LuxParameter as LP
+        from custom_components.luxtronik2.model import LuxtronikSwitchDescription
+
+        coord = self._coordinator("LD7")
+        split = [
+            LuxtronikSwitchDescription(
+                key=SK.HEATING, luxtronik_key=LP.P1158_POWER_LIMIT_SWITCH
+            ),
+            LuxtronikSwitchDescription(
+                key=SK.HEATING, luxtronik_key=LP.P0003_MODE_HEATING
+            ),
+        ]
+        with patch("custom_components.luxtronik2.SWITCHES", split):
+            assert await self._removed(coord, {_KEPT_UNIQUE_ID}) == set()
+            del split[1]
+            assert await self._removed(coord, {_KEPT_UNIQUE_ID}) == {_KEPT_UNIQUE_ID}
+
+    @pytest.mark.asyncio
+    async def test_logs_why(self, caplog):
+        coord = self._coordinator("LD7")
+        caplog.clear()
+        with caplog.at_level("INFO", logger="custom_components.luxtronik2"):
+            await self._removed(
+                coord,
+                {
+                    _SILENT_MODE_UNIQUE_ID,
+                    "switch.luxtronik2_thermal_power_limitation_switch",
+                },
+            )
+        assert sorted(r.getMessage() for r in caplog.records) == [
+            f"Removed {_SILENT_MODE_UNIQUE_ID} - this heat pump model does not "
+            "support it",
+            "Removed switch.luxtronik2_thermal_power_limitation_switch - this "
+            "controller does not provide its register",
+        ]
+
+
+# ===========================================================================
 # _async_remove_undetected_solar_entities
 # ===========================================================================
 
@@ -1983,11 +2132,12 @@ class TestRemoveReplacedCompressorFrequency:
         ent_reg.async_remove.assert_not_called()
 
 
-class TestRemoveReplacedFanSpeed:
+class TestRemoveUnsupportedFanSpeed:
     """2026.11.18 created the rpm fan sensor on every air inverter. On an LD9V
     the register is the fan's control signal in volts, which now has its own
-    sensor, so the rpm entity is removed there (#874). Every other air
-    inverter keeps `fan_speed` - the key both rpm descriptions share."""
+    sensor, so the rpm entity is removed there (#874): both `fan_speed`
+    descriptions fail their model condition. Every other air inverter keeps
+    it, because one of the two still holds - the cleanup decides per key."""
 
     _UNIQUE_ID = "sensor.luxtronik2_fan_speed"
 
@@ -2003,10 +2153,10 @@ class TestRemoveReplacedFanSpeed:
         ],
     )
     @pytest.mark.asyncio
-    async def test_removes_only_where_the_control_signal_replaces_it(
+    async def test_removes_only_where_no_fan_speed_description_applies(
         self, model, removed
     ):
-        from custom_components.luxtronik2 import _async_remove_replaced_fan_speed
+        from custom_components.luxtronik2 import _async_remove_unsupported_entities
         from tests.test_coordinator import _make_coordinator
 
         coord = _make_coordinator(
@@ -2023,7 +2173,7 @@ class TestRemoveReplacedFanSpeed:
         )
 
         with patch("custom_components.luxtronik2.async_get", return_value=ent_reg):
-            await _async_remove_replaced_fan_speed(MagicMock(), _mock_entry(), coord)
+            await _async_remove_unsupported_entities(MagicMock(), _mock_entry(), coord)
 
         if removed:
             ent_reg.async_remove.assert_called_once_with("sensor.heat_pump_fan_speed")

@@ -1211,6 +1211,17 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 return False
         return True
 
+    def gate_condition_fails(self, key: LP | LC | LV, formula: str) -> bool:
+        """Does one `entity_active` condition read, and read False?
+
+        A register the controller did not return, or a formula that does not
+        parse, does not count: only a decided "no" is evidence.
+        """
+        value = self.get_value(key)
+        if value is None:
+            return False
+        return self._evaluate_visibility_formula(value, formula) is False
+
     def device_key_active(self, device_key: DeviceKey) -> bool:
         """Is device key activated."""
         if device_key in (DeviceKey.heatpump, DeviceKey.heating):
