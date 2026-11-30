@@ -3,7 +3,7 @@
 # region Imports
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -31,7 +31,7 @@ from homeassistant.helpers.entity_registry import (
 
 from . import log_capture  # noqa: F401 - attaches the diagnostics log-capture handler
 from .binary_sensor_entities_predefined import BINARY_SENSORS
-from .common import normalize_write_value
+from .common import normalize_write_value, register_beyond_block
 from .const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
@@ -50,14 +50,17 @@ from .const import (
     SERVICE_WRITE_SCHEMA,
     WRITABLE_PARAMETER_PREFIXES,
     DeviceKey,
+    LuxCalculation as LC,
     LuxParameter as LP,
     LuxVisibility as LV,
     SensorKey as SK,
 )
 from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
+from .model import LuxtronikEntityDescription
 from .number_entities_predefined import NUMBER_SENSORS
 from .select_entities_predefined import SELECT_ENTITIES
 from .sensor_entities_predefined import SENSORS
+from .switch_entities_predefined import SWITCHES
 
 # endregion Imports
 
@@ -136,8 +139,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     await _async_remove_efficiency_pump_percentage_sensors(hass, entry)
     await _async_remove_undetected_solar_entities(hass, entry, coordinator)
     await _async_remove_unconfigured_mixing_circuit_entities(hass, entry, coordinator)
+    await _async_remove_unsupported_entities(hass, entry, coordinator)
     await _async_remove_replaced_compressor_frequency(hass, entry, coordinator)
-    await _async_remove_replaced_fan_speed(hass, entry, coordinator)
 
     entry.async_on_unload(entry.add_update_listener(update_listener))
 
@@ -766,26 +769,6 @@ async def _async_remove_replaced_compressor_frequency(
     )
 
 
-async def _async_remove_replaced_fan_speed(
-    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
-) -> None:
-    """Drop the rpm fan sensor where the control-signal one replaces it (#874).
-
-    2026.11.18 created "Fan speed" (rpm, disabled by default) on every air
-    inverter. On an LD9V the register holds the fan's control signal in volts,
-    which now has a sensor of its own.
-    """
-    await _async_remove_replaced_sensor(
-        hass,
-        config_entry,
-        coordinator,
-        SK.FAN_SPEED,
-        SK.FAN_CONTROL_SIGNAL,
-        "this heat pump reports its fan as a control signal in volts, "
-        "see the new Fan control signal sensor",
-    )
-
-
 _SOLAR_VISIBILITIES = (
     LV.V0038_SOLAR_COLLECTOR,
     LV.V0039_SOLAR_BUFFER,
@@ -904,6 +887,73 @@ async def _async_remove_unconfigured_mixing_circuit_entities(
                     "Removed %s - its mixing circuit is not configured",
                     entity_id,
                 )
+
+
+def _unsupported_reason(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> str | None:
+    """Why this heat pump can never have the entity, or None if it might."""
+    if register_beyond_block(coordinator.data, description.luxtronik_key):
+        return "this controller does not provide its register"
+    if any(
+        key == LC.C0078_MODEL_CODE and coordinator.gate_condition_fails(key, formula)
+        for key, formula in description.entity_active
+    ):
+        return "this heat pump model does not support it"
+    return None
+
+
+async def _async_remove_unsupported_entities(
+    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
+) -> None:
+    """Drop entities this heat pump can never have (#880).
+
+    Before 2026.08.11 every unit got the power and thermal output limitation
+    entities, whose registers (P1158 and up) a controller with a shorter
+    parameter block never sends; on those they sit on "unavailable" for good.
+    The model-gated ones (Silent Mode on anything but an air inverter) are the
+    same once the model rules them out. Neither can change while the
+    integration runs - the block length is the firmware's and the model is
+    the hardware's - so unlike a configuration gate there is nothing to come
+    back to.
+
+    Removing is destructive (it drops the user's name, area and labels), so it
+    only acts on positive evidence: a recorded block that ends before the
+    register, or a model code that was read and rules the entity out. A unit
+    whose block length or model is unknown keeps everything.
+
+    A model condition is trusted as written: a model missing from a list such
+    as AIR_INVERTER_MODELS (LW V4, code 84, is unclassified) loses those
+    entries here, and a later correction of the list brings the entities back
+    without the user's customisations. The gate already keeps them off such
+    a unit, so what is lost is only an entry that was "unavailable" anyway.
+    """
+    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
+    ent_reg = async_get(hass)
+    platforms: tuple[tuple[P, Sequence[LuxtronikEntityDescription]], ...] = (
+        (P.BINARY_SENSOR, BINARY_SENSORS),
+        (P.NUMBER, NUMBER_SENSORS),
+        (P.SELECT, SELECT_ENTITIES),
+        (P.SENSOR, SENSORS),
+        (P.SWITCH, SWITCHES),
+    )
+    for platform, descriptions in platforms:
+        # A key can have several descriptions with exclusive model gates
+        # (fan_speed): its entity only goes when none of them can apply.
+        reasons: dict[str, list[str | None]] = {}
+        for description in descriptions:
+            reasons.setdefault(description.key, []).append(
+                _unsupported_reason(coordinator, description)
+            )
+        for key, key_reasons in reasons.items():
+            if None in key_reasons:
+                continue
+            # Mirrors the entity_id/unique_id the platforms assign.
+            unique_id = f"{platform}.{prefix}_{key}"
+            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
+            if entity_id is not None:
+                ent_reg.async_remove(entity_id)
+                LOGGER.info("Removed %s - %s", entity_id, key_reasons[0])
 
 
 async def _fix_select_entity_unique_ids(

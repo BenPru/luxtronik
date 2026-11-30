@@ -15,6 +15,7 @@ from custom_components.luxtronik2.common import (
     normalize_sensor_value,
     normalize_write_value,
     read_smart_grid_inputs,
+    register_beyond_block,
     smart_grid_enabled,
     smart_grid_mode,
     smart_grid_status,
@@ -159,6 +160,42 @@ class TestRegisterPresence:
         )
         assert key_exists(data, "calculations.upstream_a") is True
         assert key_exists(data, "calculations.added_b") is False
+
+
+class TestRegisterBeyondBlock:
+    """Positive evidence only: the registry cleanup deletes on a True (#880)."""
+
+    def test_register_past_the_block_is_beyond(self, tiny_upstream_range):
+        data = make_coordinator_data(
+            parameters={"upstream_a": 1, "added_b": 2, "added_c": None},
+            parameters_parsed_count=2,
+        )
+        assert register_beyond_block(data, "parameters.added_c") is True
+        assert register_beyond_block(data, "parameters.added_b") is False
+
+    def test_upstream_range_is_never_beyond(self):
+        data = make_coordinator_data(
+            parameters={"a": 1, "b": 2}, parameters_parsed_count=0
+        )
+        assert register_beyond_block(data, "parameters.b") is False
+
+    def test_without_recorded_count_nothing_is_beyond(self, tiny_upstream_range):
+        data = make_coordinator_data(parameters={"a": 1, "b": 2})
+        assert register_beyond_block(data, "parameters.b") is False
+
+    def test_unknown_or_malformed_key_is_not_beyond(self, tiny_upstream_range):
+        data = make_coordinator_data(parameters={"a": 1}, parameters_parsed_count=0)
+        assert register_beyond_block(data, "parameters.not_defined") is False
+        assert register_beyond_block(data, LC.UNSET) is False
+        assert register_beyond_block(data, "no_group") is False
+        assert register_beyond_block(data, "other.a") is False
+
+    def test_lookup_error_is_not_beyond(self):
+        data = MagicMock()
+        type(data).parameters = property(
+            lambda _self: (_ for _ in ()).throw(RuntimeError("boom"))
+        )
+        assert register_beyond_block(data, "parameters.a") is False
 
 
 # ===========================================================================

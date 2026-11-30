@@ -284,6 +284,25 @@ class TestVisibilityGates:
         ]
         assert offenders == []
 
+    def test_no_solar_description_declares_a_gate(self):
+        """`entity_active` decides a solar description by solar detection
+        alone and never reads its declared conditions. The setup cleanup
+        reads them (a failing model condition removes the registry entry,
+        #880), so a solar description with one would be created on every
+        solar unit and have its entry deleted at each setup.
+        """
+        solar = {
+            LuxVisibility.V0038_SOLAR_COLLECTOR,
+            LuxVisibility.V0039_SOLAR_BUFFER,
+            LuxVisibility.V0250_SOLAR,
+        }
+        offenders = [
+            (type(descr).__name__, descr.key)
+            for descr in _all_descriptions()
+            if descr.visibility in solar and descr.entity_active
+        ]
+        assert offenders == []
+
     def test_no_declared_gate_breaks_on_a_decoded_value(self):
         """A gate register may decode to a name.
 

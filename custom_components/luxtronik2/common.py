@@ -79,44 +79,73 @@ def _register_returned(group_data: Any, group: str, index: int) -> bool:
     return True
 
 
+def _locate_register(
+    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC | LV
+) -> tuple[Any, str, int] | None:
+    """Find a key's block, group and index in the library's definitions."""
+    if luxtronik_key == LC.UNSET:
+        return None
+    key_str = str(luxtronik_key)
+    if not key_str or "." not in key_str or "{" in key_str:
+        return None
+
+    group, sensor_id = key_str.split(".", 1)
+    LOGGER.debug(
+        "Checking key existence: %s (group: %s, sensor_id: %s)",
+        key_str,
+        group,
+        sensor_id,
+    )
+
+    if group == CONF_PARAMETERS:
+        group_data = coordinator.parameters
+        items = group_data.parameters.items()
+    elif group == CONF_CALCULATIONS:
+        group_data = coordinator.calculations
+        items = group_data.calculations.items()
+    elif group == CONF_VISIBILITIES:
+        group_data = coordinator.visibilities
+        items = group_data.visibilities.items()
+    else:
+        return None
+
+    index = next((i for i, item in items if item.name == sensor_id), None)
+    if index is None:
+        return None
+    return group_data, group, index
+
+
 def key_exists(
     coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC | LV
 ) -> bool:
     """Check if the given Luxtronik key exists in the coordinator's data by matching item.name."""
     try:
-        if luxtronik_key == LC.UNSET:
+        located = _locate_register(coordinator, luxtronik_key)
+        if located is None:
             return False
-        key_str = str(luxtronik_key)
-        if not key_str or "." not in key_str or "{" in key_str:
-            return False
-
-        group, sensor_id = key_str.split(".", 1)
-        LOGGER.debug(
-            "Checking key existence: %s (group: %s, sensor_id: %s)",
-            key_str,
-            group,
-            sensor_id,
-        )
-
-        if group == CONF_PARAMETERS:
-            group_data = coordinator.parameters
-            items = group_data.parameters.items()
-        elif group == CONF_CALCULATIONS:
-            group_data = coordinator.calculations
-            items = group_data.calculations.items()
-        elif group == CONF_VISIBILITIES:
-            group_data = coordinator.visibilities
-            items = group_data.visibilities.items()
-        else:
-            return False
-
-        index = next((i for i, item in items if item.name == sensor_id), None)
-        if index is None:
-            return False
-        return _register_returned(group_data, group, index)
+        return _register_returned(*located)
     except Exception as e:
         LOGGER.error("Error checking key existence: %s", e)
         return False
+
+
+def register_beyond_block(
+    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC | LV
+) -> bool:
+    """Is this register defined, but past the end of the block the controller sent?
+
+    Positive evidence only, unlike `not key_exists(...)`: an unknown key, a
+    data object without a recorded block length, or a register inside
+    upstream's definition range all answer False. That makes it safe to act
+    on destructively - the registry cleanup removes an entity's entry on it.
+    """
+    try:
+        located = _locate_register(coordinator, luxtronik_key)
+    except Exception:  # pylint: disable=broad-except
+        return False
+    # `_register_returned` only answers False on that evidence: past
+    # upstream's range, with a recorded block length the index lies beyond.
+    return located is not None and not _register_returned(*located)
 
 
 def get_sensor_data(

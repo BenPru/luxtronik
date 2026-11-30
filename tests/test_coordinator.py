@@ -1354,6 +1354,30 @@ class TestEntityActive:
 # ===========================================================================
 
 
+class TestGateConditionFails:
+    """Only a condition that was read and evaluated to False counts (#880)."""
+
+    def test_read_and_false(self):
+        coord = _make_coordinator_direct()
+        coord.get_value = MagicMock(return_value="LD7")
+        assert coord.gate_condition_fails(LC.C0078_MODEL_CODE, "in LP8V,LD9V") is True
+
+    def test_read_and_true(self):
+        coord = _make_coordinator_direct()
+        coord.get_value = MagicMock(return_value="LP8V")
+        assert coord.gate_condition_fails(LC.C0078_MODEL_CODE, "in LP8V,LD9V") is False
+
+    def test_register_not_returned(self):
+        coord = _make_coordinator_direct()
+        coord.get_value = MagicMock(return_value=None)
+        assert coord.gate_condition_fails(LC.C0078_MODEL_CODE, "in LP8V") is False
+
+    def test_unparsable_formula(self):
+        coord = _make_coordinator_direct()
+        coord.get_value = MagicMock(return_value=3)
+        assert coord.gate_condition_fails(LC.C0078_MODEL_CODE, "~~ 3") is False
+
+
 class TestFormulaInOperator:
     """`in a,b,...` is `==` against each item, with the same coercions."""
 
