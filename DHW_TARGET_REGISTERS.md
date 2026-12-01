@@ -346,7 +346,10 @@ the value export, which is very likely where C0018 comes from.
 So the switch to a P0105-based target happened on series 3 somewhere in
 (3.89.3, 3.92.0]. That matches Event 2: ~90.1 rests on a 3.90.1 report in
 #280, and the corpus shows it on 3.92.x dumps only. No 3.90.x or 3.91.x image
-was analysed. Series 1 and 2 never switched: their newest release is 90.0.
+was analysed. Series 1 and 2 had not switched by 90.0. V1.90.1 and V2.90.1
+(build 12845, December 2026) fix the 90.0 write defect
+([#908](https://github.com/BenPru/luxtronik/pull/908)). Their DHW target
+function has not been analysed, so whether they switched is open.
 "The series 3 switch" in this document means this boundary.
 
 **Deckung WP in code** (V2.88.3 DHW handler, same shape in 90.0): during a run
@@ -386,8 +389,11 @@ things are still worth checking when the chance comes:
   reads back but C0018 and the panel keep the old value, the write was stored
   but not applied ([#761](https://github.com/BenPru/luxtronik/issues/761),
   [#785](https://github.com/BenPru/luxtronik/issues/785)). No register question
-  can be answered on such a unit. The known remedy is a downgrade to the
-  pre-.90 release of the same series.
+  can be answered on such a unit. The integration blocks its own writes on
+  90.0, but the panel, app and web interface can still write. The remedy is
+  the fixed release of the same series (V1.90.1 or V2.90.1,
+  [#908](https://github.com/BenPru/luxtronik/pull/908)), or else a downgrade
+  to the pre-.90 release of the same series.
 - **On V3.88.x or 3.89.x, does a P0105 write seed P0002?** This is observed on
   V1.88.3 and V3.90.0, not yet on 3.88/3.89. Ask for the firmware version and a
   dump, a P0105 write via `luxtronik2.write` to a clearly different value, and
@@ -397,6 +403,9 @@ things are still worth checking when the chance comes:
 
 Also worth knowing: the corpus contains **no V1.x or V2.x dump at minor ≥ 90.1**
 at all. If a report arrives from one, it is the first of its kind — capture it.
+Since V1.90.1 and V2.90.1 shipped, such units will appear. Their writes take
+effect, so a P0105 write test on them can answer the
+[series 1 and 2 question](#the-controller-target-sensor-850-2026-10-31) below.
 
 ## #793: how "Deckung WP" moves (2026-09-15)
 
@@ -468,7 +477,9 @@ only (`min_firmware_version_minor`), for these reasons:
   confirm or move it.
 - **Series 1 and 2 at 90.1 or later** get the sensor too, by the series-agnostic
   minor rule. The corpus has no such dump yet; if a V1.90.1+ or V2.90.1+ unit
-  shows C0018 still mirroring P0002, the gate needs a series condition.
+  shows C0018 still mirroring P0002, the gate needs a series condition. These
+  units are writable since [#908](https://github.com/BenPru/luxtronik/pull/908),
+  so it can now be tested: a dump with P0002 and P0105 apart settles it.
 - **Series 4** (V4.81.3) is excluded by the minor comparison; nothing is known
   about C0018 there.
 
@@ -508,5 +519,6 @@ What follows from this:
 - [#793](https://github.com/BenPru/luxtronik/issues/793) — V1.81, P0002 "decreasing by itself"; the Deckung-WP mechanics above.
 - [#850](https://github.com/BenPru/luxtronik/issues/850) — V3.92.3, C0018 requested as a sensor; the 90.1 gate and the Smart Home Interface finding above.
 - [#785](https://github.com/BenPru/luxtronik/issues/785) — V1.90.0 WZS: the measurement that moved the `number` gate, its reinterpretation as the 90.0 write defect, and the V1.88.3 propagation and Deckung WP runs.
+- [#761](https://github.com/BenPru/luxtronik/issues/761) / [#908](https://github.com/BenPru/luxtronik/pull/908) — the 90.0 write defect (writes reboot the controller or are not applied), fixed in V1.90.1 and V2.90.1; the integration blocks writes on 90.0 only.
 - [Bankaifan/ha-luxtronik-shi firmware analysis](https://github.com/Bankaifan/ha-luxtronik-shi/blob/main/docs/firmware-3.92.3-shi-full-analysis.md) — independent disassembly of V3.92.3, used for the 3.92 DHW control.
 - [#517](https://github.com/BenPru/luxtronik/issues/517) — unrelated to the thresholds: the `firmware_version_minor` crash on two-part versions introduced alongside `fecdf38`, since fixed.
