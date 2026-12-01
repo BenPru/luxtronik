@@ -113,8 +113,9 @@ WRITE_CONFIRM_MAX_DELAY = 1.0
 # held back by the debouncer's 10 s cooldown.
 WRITE_FOLLOWUP_DELAY = 4.0
 
-# Firmware series (major) whose V<n>.90.x releases crash the whole controller
-# on any write over port 8889 (issue #831); the integration goes read-only.
+# Firmware series (major) whose V<n>.90.0 release crashes the whole controller
+# on any write over port 8889 that changes a value (issue #831); the
+# integration goes read-only there. V<n>.90.1 fixes it.
 READONLY_FIRMWARE_SERIES: Final[frozenset[int]] = frozenset({1, 2})
 # The investigation and confirmed downgrades, and the first public report.
 READONLY_FIRMWARE_LEARN_MORE_URL: Final = (
@@ -442,10 +443,18 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
 
     @property
     def write_blocked(self) -> bool:
-        """True on firmware V1.90.x / V2.90.x, where any write crashes the controller (#831)."""
+        """True on firmware V1.90.0 / V2.90.0, where writes crash the controller (#831).
+
+        On those releases the network thread holds its client-list lock while
+        it waits for the control thread to store the value, and the control
+        thread needs that lock to flag the change to network clients: a
+        deadlock the watchdog ends with a reboot. V1.90.1 and V2.90.1 make that
+        flag a lock-free counter, so only x.90.0 is blocked. Build suffixes
+        such as "V2.90.0-12815" still parse to 90.0.
+        """
         return (
             self.firmware_series in READONLY_FIRMWARE_SERIES
-            and self.firmware_version_minor.major == 90
+            and self.firmware_version_minor == Version("90.0")
         )
 
     def raise_if_write_blocked(self) -> None:
@@ -468,9 +477,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
 
         Raised while blocked - again when the firmware string changes, so
         the text names the running version - and removed when the block
-        lifts: a firmware downgrade, the remedy for #831, happens while HA
-        runs. The config flow's temporary coordinator has no entry and
-        nothing would ever remove its issue, so it raises none.
+        lifts: a firmware update to x.90.1 or a downgrade, the remedies for
+        #831, happens while HA runs. The config flow's temporary coordinator
+        has no entry and nothing would ever remove its issue, so it raises
+        none.
         """
         blocked = self.write_blocked
         firmware = self.firmware_version

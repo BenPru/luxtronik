@@ -1,4 +1,4 @@
-"""Read-only mode on firmware V1.90.x / V2.90.x (issue #831)."""
+"""Read-only mode on firmware V1.90.0 / V2.90.0 (issue #831)."""
 
 from __future__ import annotations
 
@@ -71,10 +71,15 @@ async def _setup(hass: HomeAssistant, monkeypatch, firmware: str):
     ("firmware", "blocked"),
     [
         ("V1.90.0", True),
-        ("V1.90.3", True),
-        ("V2.90.1", True),
+        ("V2.90.0", True),
         ("2.90", True),
+        ("V1.90", True),
         ("V2.90.0-12815", True),
+        # x.90.1 makes the change notification lock-free: writes are safe.
+        ("V1.90.1", False),
+        ("V2.90.1", False),
+        ("V1.90.3", False),
+        ("V2.90.2", False),
         ("V1.89.9", False),
         ("V1.91.0", False),
         ("V2.88.3", False),
@@ -90,7 +95,7 @@ async def test_write_blocked_by_firmware(
     assert entry.runtime_data.write_blocked is blocked
 
 
-@pytest.mark.parametrize("firmware", ["V1.90.2", "V2.90.0"])
+@pytest.mark.parametrize("firmware", ["V1.90.0", "V2.90.0"])
 async def test_coordinator_write_is_blocked_and_never_reaches_client(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, firmware: str
 ) -> None:
@@ -109,7 +114,7 @@ async def test_coordinator_write_is_blocked_and_never_reaches_client(
 async def test_write_service_is_blocked(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _, client = await _setup(hass, monkeypatch, "V2.90.1")
+    _, client = await _setup(hass, monkeypatch, "V2.90.0")
 
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
@@ -169,7 +174,7 @@ async def test_entity_setter_raises_and_keeps_state(
     data: dict | None,
 ) -> None:
     """Each setter raises up front: no write, and no state the device never got."""
-    _, client = await _setup(hass, monkeypatch, "V1.90.1")
+    _, client = await _setup(hass, monkeypatch, "V1.90.0")
     before = hass.states.get(entity_id)
     assert before is not None
     # Values HA's own validation accepts, so the call reaches the entity.
@@ -199,7 +204,7 @@ async def test_repair_issue_and_warning_when_blocked(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.WARNING)
-    entry, _ = await _setup(hass, monkeypatch, "V1.90.1")
+    entry, _ = await _setup(hass, monkeypatch, "V1.90.0")
 
     issue = ir.async_get(hass).async_get_issue(
         DOMAIN, f"readonly_firmware_{entry.entry_id}"
@@ -207,7 +212,7 @@ async def test_repair_issue_and_warning_when_blocked(
     assert issue is not None
     assert issue.severity is ir.IssueSeverity.WARNING
     assert issue.translation_placeholders == {
-        "firmware": "V1.90.1",
+        "firmware": "V1.90.0",
         "forum_url": READONLY_FIRMWARE_FORUM_URL,
     }
     assert issue.learn_more_url == READONLY_FIRMWARE_LEARN_MORE_URL
@@ -238,15 +243,16 @@ async def test_writes_and_no_issue_on_safe_firmware(
     assert client.write_calls == 1
 
 
-async def test_issue_cleared_when_firmware_is_downgraded(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("remedy", ["V1.88.3", "V1.90.1"])
+async def test_issue_cleared_when_firmware_is_downgraded_or_fixed(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, remedy: str
 ) -> None:
     """The remedy for #831 happens while HA runs; writes and Repairs follow it."""
     entry, client = await _setup(hass, monkeypatch, "V1.90.0")
     coordinator = entry.runtime_data
     assert _issue(hass, entry) is not None
 
-    client.calculations.set("ID_WEB_SoftStand", "V1.88.3")
+    client.calculations.set("ID_WEB_SoftStand", remedy)
     await coordinator.async_refresh()
 
     assert _issue(hass, entry) is None
@@ -264,15 +270,15 @@ async def test_issue_follows_a_blocked_to_blocked_update(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The repair text names the firmware actually running."""
-    entry, client = await _setup(hass, monkeypatch, "V1.90.0")
+    entry, client = await _setup(hass, monkeypatch, "V2.90.0")
 
-    client.calculations.set("ID_WEB_SoftStand", "V1.90.1")
+    client.calculations.set("ID_WEB_SoftStand", "V2.90.0-12815")
     await entry.runtime_data.async_refresh()
 
     issue = _issue(hass, entry)
     assert issue is not None
     assert issue.translation_placeholders is not None
-    assert issue.translation_placeholders["firmware"] == "V1.90.1"
+    assert issue.translation_placeholders["firmware"] == "V2.90.0-12815"
 
 
 async def test_config_flow_coordinator_raises_no_issue(
