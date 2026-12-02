@@ -1888,13 +1888,17 @@ def _fan_descriptions() -> list[LuxtronikSensorDescription]:
     return [d for d in SENSORS if d.luxtronik_key == LC.C0184_FAN_SPEED]
 
 
-def _fan_rpm(*, enabled: bool) -> LuxtronikSensorDescription:
-    return next(
+def _fan_rpm_descriptions(*, enabled: bool) -> list[LuxtronikSensorDescription]:
+    return [
         d
         for d in _fan_descriptions()
         if d.key == SensorKey.FAN_SPEED
         and (d.entity_registry_enabled_default is None) is enabled
-    )
+    ]
+
+
+def _fan_rpm(*, enabled: bool) -> LuxtronikSensorDescription:
+    return _fan_rpm_descriptions(enabled=enabled)[0]
 
 
 def _fan_control_signal() -> LuxtronikSensorDescription:
@@ -1907,18 +1911,18 @@ class TestFanSpeed:
     0.1 V, so the model decides. Which unit gets which is tested in
     test_coordinator; here only the declarations."""
 
-    def test_there_are_three_fan_sensors(self):
-        assert len(_fan_descriptions()) == 3
+    def test_there_are_four_fan_descriptions(self):
+        assert len(_fan_descriptions()) == 4
 
     @pytest.mark.parametrize("enabled", [True, False])
     def test_rpm_without_conversion(self, enabled):
-        description = _fan_rpm(enabled=enabled)
-        assert description.state_class == SensorStateClass.MEASUREMENT
-        assert description.rpm_above is None
-        assert description.factor is None
-        assert description.device_class is None
-        assert description.native_unit_of_measurement == "rpm"
-        assert description.native_precision == 0
+        for description in _fan_rpm_descriptions(enabled=enabled):
+            assert description.state_class == SensorStateClass.MEASUREMENT
+            assert description.rpm_above is None
+            assert description.factor is None
+            assert description.device_class is None
+            assert description.native_unit_of_measurement == "rpm"
+            assert description.native_precision == 0
 
     def test_confirmed_models_are_enabled(self):
         """rpm confirmed on the display of an LP11V (taken for its LP*V
@@ -1928,14 +1932,23 @@ class TestFanSpeed:
         )
 
     def test_other_air_inverters_start_disabled(self):
-        assert _fan_rpm(enabled=False).entity_registry_enabled_default is False
-        assert _fan_rpm(enabled=False).entity_active == (
-            (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
-            (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
+        """Listed air inverters by model alone, so an idle start (C0238 = 0)
+        still creates it (#913); unlisted ones when C0238 marks an inverter
+        and P0975 an air source."""
+        listed, unlisted = _fan_rpm_descriptions(enabled=False)
+        for description in (listed, unlisted):
+            assert description.entity_registry_enabled_default is False
+        assert listed.entity_active == (
+            (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
             (
                 LC.C0078_MODEL_CODE,
                 "not_in 85,87,88,89,90,LW SEC 2,LP5V,LP8V,LP11V,LP16V,77,LD9V",
             ),
+        )
+        assert unlisted.entity_active == (
+            (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
+            (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
+            (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         )
 
 

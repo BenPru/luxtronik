@@ -780,6 +780,12 @@ class TestEntityActive:
             ("LP8V", {"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 100}, 0, True, False),
             # A raw code matches too; the list holds code and name.
             (88, {"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 0}, 2, False, True),
+            # LW 8 (#913) idle drops C0238 to 0 like the LP8V; the LW 12 is
+            # its sibling in the firmware's heat pump type table.
+            ("LW 8", {"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 0}, 2, False, True),
+            (81, {"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 0}, 2, False, True),
+            ("LW 12", {"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 0}, 2, False, True),
+            (82, {"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 0}, 2, False, True),
             # An unlisted air inverter: the C0238 fallback.
             (
                 "LW SEC",
@@ -862,6 +868,13 @@ class TestEntityActive:
             ("LW SEC 2", 120, 2, "rpm"),
             # An air inverter whose rpm nobody has confirmed.
             ("LW SEC", 120, 2, "unconfirmed"),
+            # A listed air inverter whose fan rpm nobody has confirmed: the
+            # model decides, so an idle start (C0238 = 0) still creates it
+            # (#913).
+            ("LW 8", 0, 2, "unconfirmed"),
+            (81, 0, 2, "unconfirmed"),
+            # An unlisted model still needs C0238 to mark it an inverter.
+            ("LW SEC", 0, 2, None),
             # Fixed-speed air (LD5) and a brine inverter: no fan sensor.
             ("LD5", 0, 2, None),
             ("MSW2-9S", 118, 0, None),
@@ -889,7 +902,7 @@ class TestEntityActive:
         assert active == ({expected} if expected else set())
 
     def test_every_model_gets_at_most_one_fan_sensor(self):
-        """The two rpm descriptions share the `fan_speed` key, so their gates
+        """The three rpm descriptions share the `fan_speed` key, so their gates
         must never both hold - one unique_id, one entity."""
         with patch.object(HeatpumpCode, "codes", dict(HeatpumpCode.codes)):
             update_Luxtronik_HeatpumpCodes()
@@ -897,16 +910,17 @@ class TestEntityActive:
         fan_descriptions = [d for d in SENSORS if d.luxtronik_key == LC.C0184_FAN_SPEED]
         for model in models:
             for medium in (0, 1, 2):
-                coord = _make_coordinator(
-                    calculations={
-                        "ID_WEB_HZIO_VEN": 59,
-                        "ID_WEB_Code_WP_akt": model,
-                        "ID_WEB_Freq_VD_Max": 105,
-                    },
-                    parameters={"ID_Einst_Medium_Waermequelle": medium},
-                )
-                active = [d for d in fan_descriptions if coord.entity_active(d)]
-                assert len(active) <= 1, (model, medium)
+                for max_frequency in (0, 105):
+                    coord = _make_coordinator(
+                        calculations={
+                            "ID_WEB_HZIO_VEN": 59,
+                            "ID_WEB_Code_WP_akt": model,
+                            "ID_WEB_Freq_VD_Max": max_frequency,
+                        },
+                        parameters={"ID_Einst_Medium_Waermequelle": medium},
+                    )
+                    active = [d for d in fan_descriptions if coord.entity_active(d)]
+                    assert len(active) <= 1, (model, medium, max_frequency)
 
     @pytest.mark.parametrize(
         ("model", "medium", "expected"),

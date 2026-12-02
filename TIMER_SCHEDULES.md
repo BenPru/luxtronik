@@ -157,7 +157,7 @@ Writing a schedule from an automation is how to switch the pump on demand — se
 
 ## Silent Mode Timer Schedule
 
-**On the heat pump device**, and only on air-source inverters (Alpha Innotec LP…V/Hybrox, LD9V, LW SEC 2 and their rebrands, recognised by model code). Other units also report these settings but have no silent mode, so the entities are not created there. In silent mode the controller limits the fan and compressor speed, so the unit runs quieter at lower output.
+**On the heat pump device**, and only on air-source inverters (Alpha Innotec LP…V/Hybrox, LD9V, LW SEC 2, LW 8, LW 12 and their rebrands, recognised by model code). Other units also report these settings but have no silent mode, so the entities are not created there. In silent mode the controller limits the fan and compressor speed, so the unit runs quieter at lower output.
 
 | Entity | Type | Description |
 |---|---|---|
