@@ -9,8 +9,9 @@ wrong DHW setpoint arrives.
 **88.3**, and that stays. What changed is the *reason*. A disassembly of the
 controller firmware ([Firmware evidence](#firmware-evidence-2026-11-10))
 shows that the compressor works towards **P0002** on every series 1/2 build
-analysed (88.3 and the latest V1/V2/F1 90.0) and on series 3 from 3.87.1 to
-3.89.3. P0002 is an adaptive value that the controller steers towards P0105 by
+analysed (88.3 and V1/V2/F1 90.0) and on series 3 from 3.87.1 to
+3.89.3. A [write test on V2.90.1](#v2901-write-test-2026-12-02) shows series 2
+still doing so at 90.1. P0002 is an adaptive value that the controller steers towards P0105 by
 itself. On series 3 the DHW target starts from P0105 instead, as
 `min(P0105, P0002)`, somewhere in (3.89.3, 3.92.0]; Event 2 suggests ~90.1. Writing P0105 is still the right action from 88.3 on:
 on a V1.88.3 unit a remote P0105 write set P0002 to the same value
@@ -26,7 +27,7 @@ but read it with that correction in mind.
 |---|---|---|---|
 | **P0002** | `ID_Einst_BWS_akt` | "Deckung WP" | the temperature reachable by the compressor alone, and **the value the DHW control works towards** below the series 3 switch ([firmware](#firmware-evidence-2026-11-10)). The controller manages it by itself: after an operating-limit stop it is set to the tank temperature reached, after a run that falls short it drops 1 K, after a run that reaches it it rises 0.5 K, capped at P0105 (manual, [#793](#793-how-deckung-wp-moves-2026-09-15), and the firmware's raise logic). So it is not a pure user setting. |
 | **P0105** | `ID_Soll_BWS_akt` | "Wunschwert" | the desired value, shown as the primary figure on the controller display. Below the series 3 switch it is the ceiling P0002 is steered towards, and the target of "Warmwasser-Nachheizung" (P0994) when that is on. After the switch the DHW target itself starts from it. |
-| **C0018** | `ID_WEB_Einst_BWS_akt` | "Warmwasser-Soll" | read-only. Before the series 3 switch (see Event 2) the firmware fills it from the same function the compressor start uses: the **applied** P0002, plus P1122 `SMART_GRID_DHW_INCREASE` in Smart Grid state 3 (state 3 or 4 on 90.0). After the switch (seen on 3.92.x, reported from 3.90.1) it reads `min(P0002, P0105)` plus offset. "Applied" matters: on a unit whose writes do not take effect (V1.90.0/V2.90.0, see [#761](https://github.com/BenPru/luxtronik/issues/761) and the [reinterpretation](#reinterpretation-2026-11-10)), the P0002 parameter reads back the written value while C0018 keeps the value the control actually uses. A DHW target written over the Smart Home Interface (Modbus TCP) shows up only here, and is not capped by P0105; see [Targets written over the Smart Home Interface](#targets-written-over-the-smart-home-interface). Exposed as a sensor from 90.1 only; see [The controller target sensor](#the-controller-target-sensor-850-2026-10-31). |
+| **C0018** | `ID_WEB_Einst_BWS_akt` | "Warmwasser-Soll" | read-only. Before the series 3 switch (see Event 2) the firmware fills it from the same function the compressor start uses: the **applied** P0002, plus P1122 `SMART_GRID_DHW_INCREASE` in Smart Grid state 3 (state 3 or 4 on 90.0). After the switch (seen on 3.92.x, reported from 3.90.1) it reads `min(P0002, P0105)` plus offset. Series 2 had not switched at V2.90.1 ([write test](#v2901-write-test-2026-12-02)). "Applied" matters: on a unit whose writes do not take effect (V1.90.0/V2.90.0, see [#761](https://github.com/BenPru/luxtronik/issues/761) and the [reinterpretation](#reinterpretation-2026-11-10)), the P0002 parameter reads back the written value while C0018 keeps the value the control actually uses. A DHW target written over the Smart Home Interface (Modbus TCP) shows up only here, and is not capped by P0105; see [Targets written over the Smart Home Interface](#targets-written-over-the-smart-home-interface). Exposed as a sensor from 90.1 only; see [The controller target sensor](#the-controller-target-sensor-850-2026-10-31). |
 
 C0018 is the useful one when analysing a dump for the Smart Grid offset and for
 spotting the Event 2 relationship change. Below the series 3 switch it is also the best
@@ -56,6 +57,8 @@ Somewhere in the interval `(minor 79, minor 88.3]`:
   Deckung WP rule, though the thread does not tie the drop to that one stop.
   ([#785](https://github.com/BenPru/luxtronik/issues/785), 2026-09-27 and
   2026-10-02)
+- **FW V2.90.1** — writing P0105 = 45 with the pump idle set P0002 and C0018
+  to 45 within 3 s. ([write test](#v2901-write-test-2026-12-02))
 
 Where in the firmware the propagation happens is not pinned down. In the
 3.89.3 code the parameter-apply switch has a case for P0002 and none for
@@ -70,7 +73,8 @@ show up in it; at and above it C0018 follows `min(P0002, P0105)`. The firmware
 shows this is not just the mirror changing: on series 3 the DHW target itself
 moved from P0002 to a P0105-based value capped by P0002, somewhere between
 3.89.3 and 3.92.x ([firmware](#firmware-evidence-2026-11-10)). Series 1 and 2
-never made this change. This is why a P0002 stuck at the 75.0 sentinel stops
+had not made this change as of V2.90.1
+([write test](#v2901-write-test-2026-12-02)). This is why a P0002 stuck at the 75.0 sentinel stops
 mattering there, and it is the event [#280](https://github.com/BenPru/luxtronik/issues/280)
 and [#428](https://github.com/BenPru/luxtronik/issues/428) actually reported.
 
@@ -88,10 +92,11 @@ worked and nobody complained.
 
 ## The evidence
 
-From the local `diagnostics/` corpus. Dumps where `P0002 == P0105` carry no
-information and are omitted; every divergent case is listed.
+From the local `diagnostics/` corpus, plus one live test. Dumps where
+`P0002 == P0105` carry no information and are omitted; every divergent case is
+listed.
 
-### Below minor 90.1 — C0018 = applied P0002 + Smart Grid offset
+### Below minor 90.1, and series 1/2 at 90.1 — C0018 = applied P0002 + Smart Grid offset
 
 | firmware | P0002 | P0105 | C0018 | note |
 |---|---|---|---|---|
@@ -100,6 +105,7 @@ information and are omitted; every divergent case is listed.
 | V1.90.0 | 49.0 | 48.0 | 54.0 | Smart Grid +5 K on top of P0002 |
 | V1.90.0 | 50.0 | 54.0 | 54.0 | `unknown-entry-1CA15E`, the #785 unit. P0002 = 50 was a remote write on firmware that stores writes without applying them; C0018 = 54 is consistent with the control still using the last panel value. Smart Grid was off and P1122 = 2.0 K, so "+4 K" is ruled out |
 | V1.90.0 | 50.0 | 37.5 | 50.0 | |
+| V2.90.1 | 47.0 | 45.0 | 47.0 | not a corpus dump: the [write test](#v2901-write-test-2026-12-02), P0002 written back above P0105. `min()` would give 45.0 |
 | V1.77 | 59.5 | 61.0 | 59.5 | |
 | V1.73 | 44.0 | 46.0 | 44.0 | |
 | V1.73 | 48.0 | 46.0 | 48.0 | `241125_0195/2026-02-04`, the two-pump mixture: its `devices` block says V3.89.5, but registers below index 1021 (these three included) are the V1.73 unit's own — see `diagnostics/INDEX.md` |
@@ -114,7 +120,7 @@ exactly P0002 or P0002 + 5.0 (48 / 53, 49 / 54), depending on the Smart Grid
 state at the moment of the dump. That is the firmware formula verbatim. Below
 3.92 these rows therefore do say what the compressor aims at: the C0018 value.
 
-### At and above minor 90.1 — C0018 follows min(P0002, P0105)
+### Series 3 at and above minor 90.1 — C0018 follows min(P0002, P0105)
 
 | firmware | P0002 | P0105 | C0018 |
 |---|---|---|---|
@@ -349,7 +355,9 @@ So the switch to a P0105-based target happened on series 3 somewhere in
 was analysed. Series 1 and 2 had not switched by 90.0. V1.90.1 and V2.90.1
 (build 12845, December 2026) fix the 90.0 write defect
 ([#908](https://github.com/BenPru/luxtronik/pull/908)). Their DHW target
-function has not been analysed, so whether they switched is open.
+function has not been analysed, but V2.90.1 has not switched by behaviour, see
+the [write test](#v2901-write-test-2026-12-02). V1.90.1 is the same build and
+was not tested.
 "The series 3 switch" in this document means this boundary.
 
 **Deckung WP in code** (V2.88.3 DHW handler, same shape in 90.0): during a run
@@ -379,6 +387,37 @@ V2.88.3. V3.92.3's DHW control was described by an independent analysis of the
 same binary, [Bankaifan/ha-luxtronik-shi](https://github.com/Bankaifan/ha-luxtronik-shi/blob/main/docs/firmware-3.92.3-shi-full-analysis.md)
 (§3.2).
 
+## V2.90.1 write test (2026-12-02)
+
+A maintainer's Novelan LAD7 on firmware V2.90.1. Smart Grid was off
+(P1030 = 0), the hysteresis P0074 was 8 K, and all three values read 47.0
+before the test. The writes went straight to port 8889, with the pump idle
+after a DHW run had ended. Values were only lowered, never set above 47.0.
+
+| time | action | P0002 | P0105 | C0018 |
+|---|---|---|---|---|
+| 08:04:32 | before | 47.0 | 47.0 | 47.0 |
+| 08:04:35 | P0105 written to 45.0 | 45.0 | 45.0 | 45.0 |
+| 08:05:32 | 60 s later | 45.0 | 45.0 | 45.0 |
+| 08:05:35 | P0002 written back to 47.0 | 47.0 | 45.0 | 47.0 |
+| 08:06:32 | 60 s later | 47.0 | 45.0 | 47.0 |
+| 08:07:07 | P0105 written back to 47.0 | 47.0 | 47.0 | 47.0 |
+
+What it shows:
+
+- **Writes work.** Every write was acknowledged with its own index within
+  6 ms and took effect within 3 s, and the controller did not reboot. This is
+  the [#908](https://github.com/BenPru/luxtronik/pull/908) fix in practice.
+- **Event 1 holds.** A P0105 write sets P0002 to the same value at once, so
+  the 88.3 gate is right on V2.90.1.
+- **No series 3 switch.** With P0002 above P0105, C0018 read P0002 (47.0), not
+  `min()` (45.0). Only that state tells the two apart: with P0002 below P0105
+  both give P0002.
+- **No DHW run was observed.** That the compressor works towards C0018 rests on
+  the [firmware analysis](#firmware-evidence-2026-11-10), where the compressor
+  start and, very likely, C0018 come from the same function.
+- V1.90.1 is the same build (12845) and was not tested.
+
 ## What to ask the next reporter
 
 *Updated 2026-11-10.* The "P0105 alone or `min()`" test is no longer needed
@@ -403,9 +442,10 @@ things are still worth checking when the chance comes:
 
 Also worth knowing: the corpus contains **no V1.x or V2.x dump at minor ≥ 90.1**
 at all. If a report arrives from one, it is the first of its kind — capture it.
-Since V1.90.1 and V2.90.1 shipped, such units will appear. Their writes take
-effect, so a P0105 write test on them can answer the
-[series 1 and 2 question](#the-controller-target-sensor-850-2026-10-31) below.
+V2.90.1 was settled by a [write test](#v2901-write-test-2026-12-02) instead. A
+V1.90.1 unit can be checked the same way. Only a state with P0002 **above**
+P0105 tells the two models apart, so the test has to write P0002 directly
+after the P0105 write has seeded it.
 
 ## #793: how "Deckung WP" moves (2026-09-15)
 
@@ -476,10 +516,13 @@ only (`min_firmware_version_minor`), for these reasons:
   Event 2 above. A V3.90.x or V3.91.x dump with the two registers apart would
   confirm or move it.
 - **Series 1 and 2 at 90.1 or later** get the sensor too, by the series-agnostic
-  minor rule. The corpus has no such dump yet; if a V1.90.1+ or V2.90.1+ unit
-  shows C0018 still mirroring P0002, the gate needs a series condition. These
-  units are writable since [#908](https://github.com/BenPru/luxtronik/pull/908),
-  so it can now be tested: a dump with P0002 and P0105 apart settles it.
+  minor rule. On V2.90.1 C0018 still mirrors the applied P0002
+  ([write test](#v2901-write-test-2026-12-02)). This document once said that
+  result would call for a series condition. On 2026-12-02 the sensor was kept
+  instead: the P0002 form is still the target the compressor works towards, so
+  a series condition would only remove a correct sensor. What C0018 is made of
+  therefore depends on the series; the comment on the sensor description in
+  `sensor_entities_predefined.py` says so.
 - **Series 4** (V4.81.3) is excluded by the minor comparison; nothing is known
   about C0018 there.
 

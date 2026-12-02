@@ -991,11 +991,16 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
     ),
     # The controller's own "Warmwasser-Soll": the target it heats to, including
-    # any Smart Grid / PV raise on top of the setpoint (#850). From minor 90.1
-    # it reads min(P0002, P0105) plus that raise. Below 90.1 it is the applied
-    # P0002 plus that raise - the effective target too, but it differs from
-    # the P0105 the DHW entities show whenever Deckung WP has dropped, so the
-    # sensor stays gated at 90.1 for now. See DHW_TARGET_REGISTERS.md.
+    # any Smart Grid / PV raise on top of the setpoint (#850). How the firmware
+    # gets there depends on the series, not only the version:
+    # - series 3 from minor 90.1: min(P0002, P0105) plus that raise;
+    # - series 1 and 2, 90.1 included: the applied P0002 plus that raise
+    #   (V2.90.1 write test, 2026-12-02).
+    # Both are the target the compressor works towards, so the sensor stays on
+    # for every series from 90.1. The P0002 form differs from the P0105 the
+    # DHW entities show whenever Deckung WP has dropped. The 90.1 gate is
+    # where the sensor started, not a known change in meaning; whether to
+    # extend it to older firmware is open. See DHW_TARGET_REGISTERS.md.
     descr(
         key=SensorKey.DHW_TARGET_TEMPERATURE_CONTROLLER,
         luxtronik_key=LC.C0018_DHW_TARGET_TEMPERATURE_CONTROLLER,
