@@ -840,11 +840,21 @@ class LuxCalculation(StrEnum):
     C0185_EVU2 = "calculations.ID_WEB_HZIO_EVU2"
     # C0187_CURRENT_OUTPUT: Final = "calculations.ID_WEB_SEC_Qh_Soll"
     # C0188_CURRENT_OUTPUT: Final = "calculations.ID_WEB_SEC_Qh_Ist"
+    C0189_FLOW_IN_TEMPERATURE_TARGET = "calculations.ID_WEB_SEC_TVL_Soll"
+    # The controller's flow (Vorlauf) target, firmware global TVL_Soll. The
+    # library's Celsius datatype already divides by ten.
     C0227_ROOM_THERMOSTAT_TEMPERATURE = "calculations.ID_WEB_RBE_RT_Ist"
     C0228_ROOM_THERMOSTAT_TEMPERATURE_TARGET = "calculations.ID_WEB_RBE_RT_Soll"
     C0231_PUMP_FREQUENCY = "calculations.ID_WEB_Freq_VD"
     # The compressor speed, despite the name. rpm on air-source inverters,
     # Hz on MSW brine inverters - the sensor normalises it to Hz (#863).
+    C0232_EVAPORATION_TEMPERATURE = "calculations.Vapourisation_Temperature"
+    C0233_CONDENSATION_TEMPERATURE = "calculations.Liquefaction_Temperature"
+    # Upstream main's names, applied by lux_overrides. The firmware fills them
+    # from LIN_Temperatur_ND / _HD, the refrigerant's saturation temperatures
+    # at low and high pressure. Tenths of a degree (#910).
+    C0236_COMPRESSOR_SPEED_TARGET = "calculations.ID_WEB_Freq_VD_Soll"
+    # The speed asked of the compressor, in C0231's unit: rpm on air inverters.
     C0238_COMPRESSOR_FREQUENCY_MAX = "calculations.ID_WEB_Freq_VD_Max"
     # Upstream main's name, applied by lux_overrides. In rps (Hz) on both
     # kinds of inverter, and 0 on every fixed-speed unit in the corpus.
@@ -863,6 +873,10 @@ class LuxCalculation(StrEnum):
     # Kelvin upstream, / 10 by the description - ait_hup_delta_calculated.
     C0243_CIRCULATION_PUMP_DELTA = "calculations.HUP_Temp_Spread_Ist"
     # Kelvin upstream, / 10 by the description - ait_hup_delta.
+    C0249_LIQUID_LINE_TEMPERATURE_1 = "calculations.LIN_Temperatur_TFL1"
+    C0250_LIQUID_LINE_TEMPERATURE_2 = "calculations.LIN_Temperatur_TFL2"
+    # Unnamed upstream; lux_overrides applies the firmware's own names. The
+    # liquid-line sensors TFL1/TFL2, in tenths of a degree (#910).
     # 254 Flow Rate
     C0257_CURRENT_HEAT_OUTPUT = "calculations.Heat_Output"
     C0258_RBE_VERSION = "calculations.RBE_Version"
@@ -996,6 +1010,12 @@ class SensorKey(StrEnum):
     CURRENT_POWER_CONSUMPTION = "current_power_consumption"
     PUMP_FREQUENCY = "pump_frequency"
     COMPRESSOR_SPEED = "compressor_speed"
+    COMPRESSOR_SPEED_TARGET = "compressor_speed_target"
+    EVAPORATION_TEMPERATURE = "evaporation_temperature"
+    CONDENSATION_TEMPERATURE = "condensation_temperature"
+    LIQUID_LINE_TEMPERATURE_1 = "liquid_line_temperature_1"
+    LIQUID_LINE_TEMPERATURE_2 = "liquid_line_temperature_2"
+    FLOW_IN_TEMPERATURE_TARGET = "flow_in_temperature_target"
     FAN_SPEED = "fan_speed"
     FAN_CONTROL_SIGNAL = "fan_control_signal"
     PUMP_FLOW_DELTA_TARGET = "pump_flow_delta_target"

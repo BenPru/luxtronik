@@ -972,6 +972,24 @@
             "fan_control_signal": {
                 "name": "Řídicí signál ventilátoru"
             },
+            "compressor_speed_target": {
+                "name": "Požadované otáčky kompresoru"
+            },
+            "evaporation_temperature": {
+                "name": "Teplota vypařování"
+            },
+            "condensation_temperature": {
+                "name": "Teplota kondenzace"
+            },
+            "liquid_line_temperature_1": {
+                "name": "Teplota kapalinového potrubí TFL1"
+            },
+            "liquid_line_temperature_2": {
+                "name": "Teplota kapalinového potrubí TFL2"
+            },
+            "flow_in_temperature_target": {
+                "name": "Požadovaná teplota vstupu"
+            },
             "domestic_water": {
                 "name": "TUV"
             },
@@ -1103,6 +1121,9 @@
             },
             "pump_pwm": {
                 "name": "PWM čerpadla"
+            },
+            "heating_pump_pwm": {
+                "name": "PWM oběhového čerpadla topení"
             },
             "circulation_pump_delta_target": {
                 "name": "požadovaný rozdíl průtoku oběhového čerpadla"

@@ -955,6 +955,24 @@
             "fan_control_signal": {
                 "name": "Ventilatorstuursignaal"
             },
+            "compressor_speed_target": {
+                "name": "Gewenst compressortoerental"
+            },
+            "evaporation_temperature": {
+                "name": "Verdampingstemperatuur"
+            },
+            "condensation_temperature": {
+                "name": "Condensatietemperatuur"
+            },
+            "liquid_line_temperature_1": {
+                "name": "Vloeistofleiding temperatuur TFL1"
+            },
+            "liquid_line_temperature_2": {
+                "name": "Vloeistofleiding temperatuur TFL2"
+            },
+            "flow_in_temperature_target": {
+                "name": "Doeltemperatuur aanvoer"
+            },
             "domestic_water": {
                 "name": "Warm water"
             },
@@ -1077,6 +1095,9 @@
             },
             "pump_pwm": {
                 "name": "Pekelcirculatiepomp PWM"
+            },
+            "heating_pump_pwm": {
+                "name": "Verwarmingscirculatiepomp PWM"
             },
             "circulation_pump_delta_target": {
                 "name": "Circulatiepomp Delta doel"

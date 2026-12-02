@@ -908,6 +908,74 @@ class TestEntityActive:
                 active = [d for d in fan_descriptions if coord.entity_active(d)]
                 assert len(active) <= 1, (model, medium)
 
+    @pytest.mark.parametrize(
+        ("model", "medium", "expected"),
+        [
+            # LP5V (#910) and LP8V: both liquid-line sensors.
+            ("LP5V", 2, {"target", "temps", "tfl1", "tfl2"}),
+            (88, 2, {"target", "temps", "tfl1", "tfl2"}),
+            # LD9V: TFL2 reads 0 on both corpus units - not fitted.
+            ("LD9V", 2, {"target", "temps", "tfl1"}),
+            # LW SEC 2: TFL1 and TFL2 read 0 even while running.
+            ("LW SEC 2", 2, {"target", "temps"}),
+            # Brine inverter, fixed-speed air unit, unknown model: none.
+            ("MSW2-9S", 0, set()),
+            ("LD5", 2, set()),
+            (None, 2, set()),
+        ],
+    )
+    def test_refrigerant_circuit_sensors_split_by_model(self, model, medium, expected):
+        """The #910 sensors exist on known air inverters, and the liquid-line
+        ones only where the model has that sensor fitted."""
+        coord = _make_coordinator(
+            calculations={
+                "ID_WEB_Code_WP_akt": model,
+                "ID_WEB_Freq_VD_Soll": 1380,
+                "ID_WEB_SEC_TVL_Soll": 32.3,
+                "Vapourisation_Temperature": 37,
+                "Liquefaction_Temperature": 349,
+                "LIN_Temperatur_TFL1": 323,
+                "LIN_Temperatur_TFL2": 312,
+            },
+            parameters={"ID_Einst_Medium_Waermequelle": medium},
+        )
+        groups = {
+            "target": (
+                SensorKey.COMPRESSOR_SPEED_TARGET,
+                SensorKey.FLOW_IN_TEMPERATURE_TARGET,
+            ),
+            "temps": (
+                SensorKey.EVAPORATION_TEMPERATURE,
+                SensorKey.CONDENSATION_TEMPERATURE,
+            ),
+            "tfl1": (SensorKey.LIQUID_LINE_TEMPERATURE_1,),
+            "tfl2": (SensorKey.LIQUID_LINE_TEMPERATURE_2,),
+        }
+        active = set()
+        for name, keys in groups.items():
+            states = {
+                any(coord.entity_active(d) for d in SENSORS if d.key == key)
+                for key in keys
+            }
+            assert len(states) == 1, name
+            if states.pop():
+                active.add(name)
+        assert active == expected
+
+    @pytest.mark.parametrize(("medium", "air"), [(2, True), (0, False), (1, False)])
+    def test_pump_pwm_splits_by_heat_source(self, medium, air):
+        """Calc 183 is HZIO tenths on air units and MAX-IO percent on brine
+        ones (#910): exactly one of the two `pump_pwm` descriptions holds."""
+        coord = _make_coordinator(
+            calculations={"ID_WEB_HZIO_PWM": 309},
+            parameters={"ID_Einst_Medium_Waermequelle": medium},
+        )
+        active = [
+            d for d in SENSORS if d.key == SensorKey.PUMP_PWM and coord.entity_active(d)
+        ]
+        assert len(active) == 1
+        assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].entity_active) is air
+
     def test_version_incompatible(self):
         coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
