@@ -757,6 +757,8 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         native_precision=0,
         entity_registry_enabled_default=False,
+        # A listed model is an air inverter, so unlike the compressor speed
+        # no P0975 check: there is no Hz counterpart to stay exclusive with.
         entity_active=(
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
             (LC.C0078_MODEL_CODE, f"not_in {_FAN_RPM_MODELS},{_FAN_VOLT_MODELS}"),

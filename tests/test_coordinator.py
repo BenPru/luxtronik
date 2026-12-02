@@ -902,7 +902,7 @@ class TestEntityActive:
         assert active == ({expected} if expected else set())
 
     def test_every_model_gets_at_most_one_fan_sensor(self):
-        """The two rpm descriptions share the `fan_speed` key, so their gates
+        """The three rpm descriptions share the `fan_speed` key, so their gates
         must never both hold - one unique_id, one entity."""
         with patch.object(HeatpumpCode, "codes", dict(HeatpumpCode.codes)):
             update_Luxtronik_HeatpumpCodes()

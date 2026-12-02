@@ -443,8 +443,9 @@ LUX_MODELS_OTHER = ["CB", "CI", "CN", "CS"]
 # commas only - names may hold spaces ("LW SEC 2"). Gates the rpm compressor
 # sensor (C0238 cannot tell them while idle - an LP8V drops it to 0, #881)
 # and the silent mode (#882). rpm is confirmed on the LD9V, LW SEC 2, LP8V,
-# LP11V, LP16V and LW 8 (#913, which drops C0238 to 0 while idle too). The
-# LW 12 is the LW 8's sibling in the firmware's type table. The other LP
+# LP11V, LP16V and LW 8 (#913, which drops C0238 to 0 while idle too; its
+# silent mode is unconfirmed). The LW 12 is the LW 8's sibling in the
+# firmware's type table. The other LP
 # models are air inverters in that table (V3.92.3: codes 91-96, 101-102);
 # their names match once lux_overrides decodes those codes.
 AIR_INVERTER_MODELS: Final = (
