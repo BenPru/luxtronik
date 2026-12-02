@@ -435,6 +435,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
         luxtronik_key=LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
+        entity_active=((LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED, "exists"),),
         device_key=DeviceKey.heating,
         native_unit_of_measurement=PERCENTAGE,
         native_min_value=0,
@@ -618,6 +619,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.DHW_MANUAL_FREQUENCY,
         luxtronik_key=LP.P1045_DHW_FREQUENCY_CONTROL,
+        entity_active=((LP.P1045_DHW_FREQUENCY_CONTROL, "exists"),),
         device_key=DeviceKey.domestic_water,
         device_class=NumberDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,

@@ -1420,6 +1420,51 @@ class TestFormulaInOperator:
         assert coord._evaluate_visibility_formula("load", "not_in 3,cooling") is True
 
 
+class TestFormulaExists:
+    """`exists` holds for any value the controller returned, whatever it is."""
+
+    def test_holds_for_any_returned_value(self):
+        """Zero, False, a negative reading and a decoded name all count:
+        none of them says anything about whether the register is there."""
+        coord = _make_coordinator_direct()
+        for value in (0, 0.0, False, -350.0, "off", "automatic"):
+            assert coord._evaluate_visibility_formula(value, "exists") is True, value
+
+    def test_fails_for_a_register_not_returned(self):
+        coord = _make_coordinator_direct()
+        assert coord._evaluate_visibility_formula(None, "exists") is False
+
+    def test_surrounding_whitespace_is_ignored(self):
+        coord = _make_coordinator_direct()
+        assert coord._evaluate_visibility_formula(1, " exists ") is True
+
+    def _gated_on_own_register(self, value):
+        coord = _make_coordinator_direct()
+        coord._is_version_not_compatible = MagicMock(return_value=False)
+        coord.device_key_active = MagicMock(return_value=True)
+        coord.get_value = MagicMock(return_value=value)
+        desc = MagicMock(spec=LuxtronikEntityDescription)
+        desc.visibility = LV.UNSET
+        desc.device_key = DeviceKey.heatpump
+        desc.device_gate = None
+        desc.luxtronik_key = LC.C0257_CURRENT_HEAT_OUTPUT
+        desc.entity_active = ((LC.C0257_CURRENT_HEAT_OUTPUT, "exists"),)
+        return coord.entity_active(desc)
+
+    def test_entity_is_created_whatever_its_register_reads(self, caplog):
+        """A negative heat output at setup must not hide the sensor. The
+        formula must be understood, not fall through to True as an
+        unparsable one does after logging a warning."""
+        with caplog.at_level("WARNING"):
+            assert self._gated_on_own_register(-350.0) is True
+            assert self._gated_on_own_register(0) is True
+        assert "visibility formula" not in caplog.text
+
+    def test_entity_is_not_created_without_its_register(self):
+        """A short block (V1.73) ends before the register (#738)."""
+        assert self._gated_on_own_register(None) is False
+
+
 def _number(key: SensorKey):
     return next(d for d in NUMBER_SENSORS if d.key == key)
 

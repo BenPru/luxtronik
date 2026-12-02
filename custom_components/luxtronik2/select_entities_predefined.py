@@ -180,6 +180,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
         luxtronik_key=LuxParameter.P1030_SMART_GRID_SWITCH,
         entity_category=EntityCategory.CONFIG,
         options=smart_grid_mode_options,
+        entity_active=((LuxParameter.P1030_SMART_GRID_SWITCH, "exists"),),
     ),
     LuxtronikSelectEntityDescription(
         key=SK.PV_MODE_SELECTOR,

@@ -17,6 +17,10 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
         key=SensorKey.EVU2,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LC.C0185_EVU2,
+        # The state may come from another register at runtime (#669), but
+        # only while Smart Grid is on, and every unit returning P1030 in the
+        # diagnostics corpus also returns C0185.
+        entity_active=((LC.C0185_EVU2, "exists"),),
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.COMPRESSOR,

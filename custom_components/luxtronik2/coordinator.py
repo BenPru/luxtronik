@@ -1033,6 +1033,13 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     }
 
     def _evaluate_visibility_formula(self, value: Any, formula: str) -> bool | None:
+        if formula.strip() == "exists":
+            # The controller returned the register, whatever it reads. Meant
+            # for a register below UPSTREAM_MAX_DEFINED_INDEX, where
+            # `key_exists` cannot tell a short block from a full one (#765).
+            # Inside `entity_active` a None value has already failed the
+            # gate, so this only has to pass everything else.
+            return value is not None
         # Split off the operator only: a decoded name may hold spaces
         # ("LW SEC 2", "LD7 (230 V)").
         parts = formula.strip().split(maxsplit=1)
