@@ -955,6 +955,24 @@
             "fan_control_signal": {
                 "name": "Sygnał sterujący wentylatora"
             },
+            "compressor_speed_target": {
+                "name": "Zadana prędkość sprężarki"
+            },
+            "evaporation_temperature": {
+                "name": "Temperatura parowania"
+            },
+            "condensation_temperature": {
+                "name": "Temperatura skraplania"
+            },
+            "liquid_line_temperature_1": {
+                "name": "Temperatura przewodu cieczowego TFL1"
+            },
+            "liquid_line_temperature_2": {
+                "name": "Temperatura przewodu cieczowego TFL2"
+            },
+            "flow_in_temperature_target": {
+                "name": "Docelowa temperatura na wejściu"
+            },
             "domestic_water": {
                 "name": "Ciepła woda"
             },
@@ -1109,6 +1127,9 @@
             },
             "pump_pwm": {
                 "name": "PWM pompy"
+            },
+            "heating_pump_pwm": {
+                "name": "PWM pompy obiegowej ogrzewania"
             },
             "pump_flow_delta_target": {
                 "name": "Delta docelowa przepływu pompy"

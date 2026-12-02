@@ -166,6 +166,12 @@ SENSORS_INDEX: list[descr_index] = [
 _FAN_RPM_MODELS = "85,87,88,89,90,LW SEC 2,LP5V,LP8V,LP11V,LP16V"
 # The fan's control signal in 0.1 V, as the controller display shows it.
 _FAN_VOLT_MODELS = "77,LD9V"
+# Liquid-line sensors TFL1/TFL2 (C0249/C0250) by model, in the same form. Seen
+# reading on an LP5V (against its display, #910), LP8V, LP11V and LP16V; the
+# LD9V has TFL1 only (TFL2 reads 0 on both corpus units) and the LW SEC 2
+# neither (both 0 while running).
+_TFL1_MODELS = "77,87,88,89,90,LD9V,LP5V,LP8V,LP11V,LP16V"
+_TFL2_MODELS = "87,88,89,90,LP5V,LP8V,LP11V,LP16V"
 
 
 SENSORS: list[descr] = [
@@ -647,6 +653,79 @@ SENSORS: list[descr] = [
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         ),
     ),
+    # The compressor speed target, C0236 (#910): the same unit as C0231, so
+    # rpm on air inverters, gated like the rpm sensor above. The firmware
+    # fills 236-238 from the same compressor-speed converter.
+    descr(
+        key=SensorKey.COMPRESSOR_SPEED_TARGET,
+        luxtronik_key=LC.C0236_COMPRESSOR_SPEED_TARGET,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        native_precision=0,
+        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+    ),
+    # The refrigerant circuit of an air inverter (#910). 232/233 are the
+    # saturation temperatures at low and high pressure (firmware
+    # LIN_Temperatur_ND / _HD): R290 at the gauge pressures C0181/C0180 give
+    # them on an LP5V and an LP11V. They are filled while the compressor runs,
+    # so an idle unit shows the last or an unrelated value. 249/250 are the
+    # liquid-line sensors TFL1/TFL2, fitted per model. All in tenths.
+    descr(
+        key=SensorKey.EVAPORATION_TEMPERATURE,
+        luxtronik_key=LC.C0232_EVAPORATION_TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        factor=0.1,
+        native_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+    ),
+    descr(
+        key=SensorKey.CONDENSATION_TEMPERATURE,
+        luxtronik_key=LC.C0233_CONDENSATION_TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        factor=0.1,
+        native_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+    ),
+    descr(
+        key=SensorKey.LIQUID_LINE_TEMPERATURE_1,
+        luxtronik_key=LC.C0249_LIQUID_LINE_TEMPERATURE_1,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        factor=0.1,
+        native_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_active=((LC.C0078_MODEL_CODE, f"in {_TFL1_MODELS}"),),
+    ),
+    descr(
+        key=SensorKey.LIQUID_LINE_TEMPERATURE_2,
+        luxtronik_key=LC.C0250_LIQUID_LINE_TEMPERATURE_2,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        factor=0.1,
+        native_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_active=((LC.C0078_MODEL_CODE, f"in {_TFL2_MODELS}"),),
+    ),
+    # The flow (Vorlauf) target the controller steers for, firmware global
+    # TVL_Soll (#910). It reads on series-3 brine units too; air inverters
+    # only for now, like the rest of #910.
+    descr(
+        key=SensorKey.FLOW_IN_TEMPERATURE_TARGET,
+        luxtronik_key=LC.C0189_FLOW_IN_TEMPERATURE_TARGET,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        native_precision=1,
+        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+    ),
     # The heat-source fan of an air unit (#874), C0184. Non-zero in the corpus
     # only on air inverters, 0 on every brine and fixed-speed unit, hence the
     # compressor-speed gate. The library types it rpm, but what it holds
@@ -711,20 +790,36 @@ SENSORS: list[descr] = [
         factor=0.1,
         entity_registry_enabled_default=False,
     ),
-    # The two pump PWM signals (#510). Both registers are typed Percent2 in
-    # the library, a pass-through: the controller already sends a percentage,
-    # so no factor is applied. No visibility flag and no firmware gate. Both
-    # are missing only from a V1.73 unit whose calculation block ends at 182;
-    # key_exists() says yes up to calculation 259 (#765), so the `exists` gate
-    # is what keeps that unit from getting empty sensors, as it does for the
-    # flow and circulation pump deltas (239-243) around them. Two V3.8x
-    # units report calc 183 above 100 (390, 708) against 0-100 everywhere
-    # else; unscaled is what the register says, and a live comparison with
-    # the controller display is what would settle a per-model scale.
+    # The two pump PWM signals (#510), both typed Percent2 (a pass-through).
+    # No visibility flag and no firmware gate. Both are missing only from a
+    # V1.73 unit whose calculation block ends at 182 (#765); for C0183 the
+    # heat-source gate below keeps that unit out, as a declared gate also
+    # needs the entity's own register returned.
+    # C0183 comes from one of two boards (firmware collectCurrentValues): the
+    # HZIO board, in tenths of a percent, or - overwriting it - the MAX-IO
+    # board, in percent, which then also fills C0241. On series 3 that splits
+    # by heat source in the corpus: air units read up to 708 with C0241 = 0
+    # (an LP5V read 309 while its display showed 30.9 %, #910), brine units
+    # stay within 0-100 alongside C0241. So `pump_pwm` is two descriptions
+    # with exclusive gates; series 1/2 never read above 100 and stay unscaled.
+    # The pump differs too: the MAX-IO value is the brine pump's (next to the
+    # VBO spread), the HZIO one the heating pump's ("Heizungspumpe" on the
+    # LP5V's display), so the air description carries its own name.
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
-        entity_active=((LC.C0183_PUMP_PWM, "exists"),),
+        translation_key_name="heating_pump_pwm",
+        entity_active=((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),),
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        factor_by_firmware_series=MappingProxyType({3: 0.1}),
+        native_precision=1,
+        entity_registry_enabled_default=False,
+    ),
+    descr(
+        key=SensorKey.PUMP_PWM,
+        luxtronik_key=LC.C0183_PUMP_PWM,
+        entity_active=((LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,

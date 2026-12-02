@@ -1241,7 +1241,7 @@ class TestCalculationNamesFollowUpstreamMain:
         """Percent2 and Unknown are both pass-throughs - a value read before
         the rename reads the same after it."""
         lux_overrides.update_Luxtronik_Parameters()
-        for index in (236, 237, 238, 239, 240, 242, 243):
+        for index in (232, 233, 236, 237, 238, 239, 240, 242, 243, 249, 250):
             assert isinstance(Calculations.calculations[index], Unknown)
         assert isinstance(Calculations.calculations[241], Percent2)
         assert Calculations.calculations[241].from_heatpump(46) == 46
@@ -1253,12 +1253,17 @@ class TestCalculationNamesFollowUpstreamMain:
         lux_overrides.update_Luxtronik_Parameters()
         calculations = Calculations()
         for key in (
+            LC.C0232_EVAPORATION_TEMPERATURE,
+            LC.C0233_CONDENSATION_TEMPERATURE,
+            LC.C0236_COMPRESSOR_SPEED_TARGET,
             LC.C0238_COMPRESSOR_FREQUENCY_MAX,
             LC.C0239_PUMP_FLOW_DELTA_TARGET,
             LC.C0240_PUMP_FLOW_DELTA,
             LC.C0241_CIRCULATION_PUMP_PWM,
             LC.C0242_CIRCULATION_PUMP_DELTA_TARGET,
             LC.C0243_CIRCULATION_PUMP_DELTA,
+            LC.C0249_LIQUID_LINE_TEMPERATURE_1,
+            LC.C0250_LIQUID_LINE_TEMPERATURE_2,
         ):
             assert calculations.get(str(key).split(".", 1)[1]) is not None
 

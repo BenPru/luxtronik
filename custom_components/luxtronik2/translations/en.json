@@ -972,6 +972,24 @@
             "fan_control_signal": {
                 "name": "Fan control signal"
             },
+            "compressor_speed_target": {
+                "name": "Compressor target speed"
+            },
+            "evaporation_temperature": {
+                "name": "Evaporation temperature"
+            },
+            "condensation_temperature": {
+                "name": "Condensation temperature"
+            },
+            "liquid_line_temperature_1": {
+                "name": "Liquid line temperature TFL1"
+            },
+            "liquid_line_temperature_2": {
+                "name": "Liquid line temperature TFL2"
+            },
+            "flow_in_temperature_target": {
+                "name": "Flow in target temperature"
+            },
             "domestic_water": {
                 "name": "Domestic hot water"
             },
@@ -1103,6 +1121,9 @@
             },
             "pump_pwm": {
                 "name": "Pump PWM"
+            },
+            "heating_pump_pwm": {
+                "name": "Heating pump PWM"
             },
             "circulation_pump_delta_target": {
                 "name": "Circulation pump delta target"

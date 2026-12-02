@@ -1473,47 +1473,87 @@ class TestCompressor2HeatAmounts:
 
 class TestPumpPwmSensors:
     """The two pump PWM registers requested in discussion #510: calc 183
-    (ID_WEB_HZIO_PWM, the VBO / heat source pump) and calc 241
-    (Circulation_Pump, the HUP / heating circuit pump). Both are typed
-    Percent2 in the pinned library, which is a pass-through - the register
-    is already a percentage, so no `factor` may be applied.
+    (ID_WEB_HZIO_PWM) and calc 241 (HUP_PWM). Both are typed Percent2 in the
+    pinned library, a pass-through.
 
-    Across the diagnostics corpus both registers are present on every
-    controller (V1.73 through V3.92.3), which is why neither carries a
-    visibility flag or a firmware gate: key_exists() in async_setup_entry is
-    the whole presence check. Two V3.8x units report calc 183 above 100
-    (390 and 708) where every other unit stays within 0-100; that is left
-    unscaled here rather than guessed at, so those controllers read high
-    until a live comparison against the controller display settles it.
+    The firmware (V3.89.3 `collectCurrentValues`) fills 183 from the HZIO
+    board, and overwrites it from the MAX-IO board when one is fitted, which
+    then also fills 241. The two boards count differently: MAX-IO in percent
+    (brine units, 241 non-zero), HZIO in tenths of a percent (air units, 241
+    reads 0 - 473 and 381 on two LD9Vs, 708 on a V3.89.5 air unit, and 309
+    on an LP5V whose display showed 30.9 %, #910). P0975 (heat-source medium)
+    splits the corpus' series-3 units the same way, so `pump_pwm` is two
+    descriptions with exclusive gates, scaled on series-3 air units only.
+    No series-1/2 unit reads above 100.
     """
 
-    PWM_KEYS = (SensorKey.PUMP_PWM, SensorKey.CIRCULATION_PUMP_PWM)
+    @staticmethod
+    def _pump_pwm(*, air: bool) -> LuxtronikSensorDescription:
+        return next(
+            d
+            for d in SENSORS
+            if d.key == SensorKey.PUMP_PWM
+            and ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in d.entity_active) is air
+        )
 
-    def test_pwm_sensors_are_unscaled_percentages(self):
-        for key in self.PWM_KEYS:
-            description = next(d for d in SENSORS if d.key == key)
+    def _value(self, raw, *, air, firmware_series):
+        description = self._pump_pwm(air=air)
+        data = make_coordinator_data(calculations={"ID_WEB_HZIO_PWM": raw})
+        entity = _make_sensor(description, data, firmware_series=firmware_series)
+        entity._handle_coordinator_update(data)
+        return entity._attr_native_value
+
+    def test_pump_pwm_has_an_air_and_a_brine_description(self):
+        assert self._pump_pwm(air=True).entity_active == (
+            (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
+        )
+        assert self._pump_pwm(air=False).entity_active == (
+            (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
+        )
+
+    def test_air_units_name_it_the_heating_pump(self):
+        """On a brine unit C0183 is the brine pump (named so in de/nl), on an
+        air unit the heating pump - "Heizungspumpe" on the LP5V's display
+        (#910). The unique ID still comes from `key`, so the name changes
+        and the registry entry does not."""
+        assert self._pump_pwm(air=True).translation_key_name == "heating_pump_pwm"
+        assert self._pump_pwm(air=False).translation_key_name is None
+
+    @pytest.mark.parametrize("air", [True, False])
+    def test_pwm_sensors_are_disabled_percentages(self, air):
+        for description in (
+            self._pump_pwm(air=air),
+            next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM),
+        ):
             assert description.native_unit_of_measurement == PERCENTAGE
             assert description.state_class == SensorStateClass.MEASUREMENT
             assert description.factor is None
             assert description.entity_registry_enabled_default is False
             assert description.device_key == DeviceKey.heatpump
-
-    def test_pwm_sensors_are_not_gated_on_a_visibility_flag(self):
-        for key in self.PWM_KEYS:
-            description = next(d for d in SENSORS if d.key == key)
             assert description.visibility == LuxVisibility.UNSET
-            assert description.min_firmware_version_minor is None
-            assert description.max_firmware_version_minor is None
 
-    def test_pwm_value_is_the_raw_register(self):
-        """46 % on #510's HUP, 100 % on the VBO of the same dump family."""
-        _assert_raw_converts_to(SensorKey.PUMP_PWM, 100, 100)
+    def test_series_3_air_unit_reads_tenths(self):
+        """LP5V (#910): 309 while its display showed 30.9 %."""
+        assert self._value(309, air=True, firmware_series=3) == pytest.approx(30.9)
+
+    @pytest.mark.parametrize("firmware_series", [1, 2])
+    def test_older_air_units_stay_unscaled(self, firmware_series):
+        assert self._value(10, air=True, firmware_series=firmware_series) == 10
+
+    def test_brine_unit_reads_percent(self):
+        """MSW2-9S (V3.92.3): 50, with 241 reading 50 as well."""
+        assert self._value(50, air=False, firmware_series=3) == 50
+
+    def test_circulation_pump_pwm_is_the_raw_register(self):
+        """46 % on #510's HUP."""
         _assert_raw_converts_to(SensorKey.CIRCULATION_PUMP_PWM, 46, 46)
 
     def test_pwm_sensors_read_the_expected_registers(self):
-        vbo = next(d for d in SENSORS if d.key == SensorKey.PUMP_PWM)
         hup = next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM)
-        assert vbo.luxtronik_key == "calculations.ID_WEB_HZIO_PWM"
+        for air in (True, False):
+            assert self._pump_pwm(air=air).luxtronik_key == (
+                "calculations.ID_WEB_HZIO_PWM"
+            )
         assert hup.luxtronik_key == "calculations.HUP_PWM"
 
 
@@ -1923,3 +1963,64 @@ class TestFanControlSignal:
         assert description.native_precision == 1
         assert description.entity_registry_enabled_default is False
         assert description.entity_active == ((LC.C0078_MODEL_CODE, "in 77,LD9V"),)
+
+
+class TestRefrigerantCircuitSensors:
+    """Calculations 189, 232, 233, 236, 249 and 250 on air inverters (#910).
+    The firmware (V3.89.3 `collectCurrentValues`) fills them from TVL_Soll,
+    LIN_Temperatur_ND / _HD, the compressor speed target and
+    LIN_Temperatur_TFL1 / _TFL2. Raw values from an LP5V (V3.92.3)."""
+
+    @staticmethod
+    def _value(key, calculations):
+        description = next(d for d in SENSORS if d.key == key)
+        data = make_coordinator_data(calculations=calculations)
+        entity = _make_sensor(description, data)
+        entity._handle_coordinator_update(data)
+        return entity._attr_native_value
+
+    def test_compressor_speed_target_is_rpm(self):
+        """1920 rpm, the display's "Frequenz Soll"."""
+        assert (
+            self._value(
+                SensorKey.COMPRESSOR_SPEED_TARGET, {"ID_WEB_Freq_VD_Soll": 1920}
+            )
+            == 1920
+        )
+
+    @pytest.mark.parametrize(
+        ("key", "name", "raw", "expected"),
+        [
+            # 2.72 bar(g) low pressure, R290 saturates at about -8 C.
+            (SensorKey.EVAPORATION_TEMPERATURE, "Vapourisation_Temperature", -79, -7.9),
+            # 10.75 bar(g) high pressure, R290 at about 34 C.
+            (SensorKey.CONDENSATION_TEMPERATURE, "Liquefaction_Temperature", 341, 34.1),
+            # Display: TFL1 30.0 C, TFL2 31.1 C a minute apart.
+            (SensorKey.LIQUID_LINE_TEMPERATURE_1, "LIN_Temperatur_TFL1", 301, 30.1),
+            (SensorKey.LIQUID_LINE_TEMPERATURE_2, "LIN_Temperatur_TFL2", 312, 31.2),
+        ],
+    )
+    def test_temperatures_are_tenths(self, key, name, raw, expected):
+        assert self._value(key, {name: raw}) == pytest.approx(expected)
+
+    def test_flow_in_target_is_already_celsius(self):
+        """The library's Celsius datatype divides by ten itself."""
+        assert self._value(
+            SensorKey.FLOW_IN_TEMPERATURE_TARGET, {"ID_WEB_SEC_TVL_Soll": 32.3}
+        ) == pytest.approx(32.3)
+
+    def test_descriptions(self):
+        for key in (
+            SensorKey.EVAPORATION_TEMPERATURE,
+            SensorKey.CONDENSATION_TEMPERATURE,
+            SensorKey.LIQUID_LINE_TEMPERATURE_1,
+            SensorKey.LIQUID_LINE_TEMPERATURE_2,
+            SensorKey.FLOW_IN_TEMPERATURE_TARGET,
+        ):
+            description = next(d for d in SENSORS if d.key == key)
+            assert description.device_class == SensorDeviceClass.TEMPERATURE, key
+            assert description.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+            assert description.native_precision == 1, key
+        speed = next(d for d in SENSORS if d.key == SensorKey.COMPRESSOR_SPEED_TARGET)
+        assert speed.native_unit_of_measurement == "rpm"
+        assert speed.native_precision == 0

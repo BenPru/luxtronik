@@ -481,6 +481,12 @@ calculations_to_add_update = {
     # 236-238 are the compressor speed target/minimum/maximum. Upstream types
     # them all as Hz, but 236 follows 231 into rpm on air-source inverters
     # while 237/238 stay in rps (#863) - so no datatype is claimed here.
+    # 232/233 take upstream main's names too, but stay Unknown: main types
+    # them Celsius, while the descriptions here scale the raw tenths (#910).
+    # 249/250 are unnamed upstream; their names are the firmware's own
+    # (collectCurrentValues in V3.89.3 fills them from these globals).
+    232: Unknown("Vapourisation_Temperature", False),
+    233: Unknown("Liquefaction_Temperature", False),
     236: Unknown("ID_WEB_Freq_VD_Soll", False),
     237: Unknown("ID_WEB_Freq_VD_Min", False),
     238: Unknown("ID_WEB_Freq_VD_Max", False),
@@ -489,6 +495,8 @@ calculations_to_add_update = {
     241: Percent2("HUP_PWM", False),
     242: Unknown("HUP_Temp_Spread_Soll", False),
     243: Unknown("HUP_Temp_Spread_Ist", False),
+    249: Unknown("LIN_Temperatur_TFL1", False),
+    250: Unknown("LIN_Temperatur_TFL2", False),
     258: MajorMinorVersion("RBE_Version", False),
 }
 

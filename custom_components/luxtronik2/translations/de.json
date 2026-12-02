@@ -969,6 +969,24 @@
             "fan_control_signal": {
                 "name": "Ventilator-Steuersignal"
             },
+            "compressor_speed_target": {
+                "name": "Verdichter Solldrehzahl"
+            },
+            "evaporation_temperature": {
+                "name": "Verdampfungstemperatur"
+            },
+            "condensation_temperature": {
+                "name": "Kondensationstemperatur"
+            },
+            "liquid_line_temperature_1": {
+                "name": "Flüssigkeitsleitung TFL1"
+            },
+            "liquid_line_temperature_2": {
+                "name": "Flüssigkeitsleitung TFL2"
+            },
+            "flow_in_temperature_target": {
+                "name": "Vorlauf Soll Temperatur"
+            },
             "domestic_water": {
                 "name": "Brauchwasser"
             },
@@ -1091,6 +1109,9 @@
             },
             "pump_pwm": {
                 "name": "Soleumwälzpumpe PWM"
+            },
+            "heating_pump_pwm": {
+                "name": "Heizungsumwälzpumpe PWM"
             },
             "circulation_pump_delta_target": {
                 "name": "Umwälzpumpe Delta Ziel"
