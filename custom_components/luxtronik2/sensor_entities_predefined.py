@@ -739,7 +739,9 @@ SENSORS: list[descr] = [
     #   disabled by default. It shares the `fan_speed` key with
     #   the confirmed one - the gates exclude each other - so confirming a model
     #   only adds its code and name to _FAN_RPM_MODELS and keeps the entity ID.
-    # The unknown-code case (C0078 None) gets none of the three.
+    #   Listed air inverters get it by model alone, as an idle LW 8 reads
+    #   C0238 = 0 (#913); only unlisted ones fall back to C0238.
+    # The unknown-code case (C0078 None) gets none of them.
     descr(
         key=SensorKey.FAN_SPEED,
         luxtronik_key=LC.C0184_FAN_SPEED,
@@ -756,9 +758,21 @@ SENSORS: list[descr] = [
         native_precision=0,
         entity_registry_enabled_default=False,
         entity_active=(
+            (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
+            (LC.C0078_MODEL_CODE, f"not_in {_FAN_RPM_MODELS},{_FAN_VOLT_MODELS}"),
+        ),
+    ),
+    descr(
+        key=SensorKey.FAN_SPEED,
+        luxtronik_key=LC.C0184_FAN_SPEED,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
+        native_precision=0,
+        entity_registry_enabled_default=False,
+        entity_active=(
+            (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
-            (LC.C0078_MODEL_CODE, f"not_in {_FAN_RPM_MODELS},{_FAN_VOLT_MODELS}"),
         ),
     ),
     descr(

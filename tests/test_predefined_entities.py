@@ -167,20 +167,19 @@ class TestSensorPredefined:
             assert s.luxtronik_key is not None
 
     def test_unique_keys(self):
-        """A key is the entity's unique_id. Only fan_speed, compressor_speed
-        and pump_pwm are shared, each by two descriptions whose gates exclude
-        each other (test_every_model_gets_at_most_one_fan_sensor,
+        """A key is the entity's unique_id. Only fan_speed (three descriptions),
+        compressor_speed and pump_pwm (two each) are shared, by descriptions
+        whose gates exclude each other
+        (test_every_model_gets_at_most_one_fan_sensor,
         test_compressor_speed_gates_are_exclusive,
         test_pump_pwm_splits_by_heat_source)."""
         keys = [s.key for s in SENSORS]
-        shared = {key for key in keys if keys.count(key) > 1}
-        assert shared == {
-            SensorKey.FAN_SPEED,
-            SensorKey.COMPRESSOR_SPEED,
-            SensorKey.PUMP_PWM,
+        counts = {key: keys.count(key) for key in keys if keys.count(key) > 1}
+        assert counts == {
+            SensorKey.FAN_SPEED: 3,
+            SensorKey.COMPRESSOR_SPEED: 2,
+            SensorKey.PUMP_PWM: 2,
         }
-        for key in shared:
-            assert keys.count(key) == 2, key
 
 
 class TestNumberPredefined:
