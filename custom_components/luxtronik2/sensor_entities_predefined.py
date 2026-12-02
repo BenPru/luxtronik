@@ -584,6 +584,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CURRENT_HEAT_OUTPUT,
         luxtronik_key=LC.C0257_CURRENT_HEAT_OUTPUT,
+        entity_active=((LC.C0257_CURRENT_HEAT_OUTPUT, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.POWER,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -695,6 +696,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA_TARGET,
         luxtronik_key=LC.C0239_PUMP_FLOW_DELTA_TARGET,
+        entity_active=((LC.C0239_PUMP_FLOW_DELTA_TARGET, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -703,6 +705,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA,
         luxtronik_key=LC.C0240_PUMP_FLOW_DELTA,
+        entity_active=((LC.C0240_PUMP_FLOW_DELTA, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -710,15 +713,18 @@ SENSORS: list[descr] = [
     ),
     # The two pump PWM signals (#510). Both registers are typed Percent2 in
     # the library, a pass-through: the controller already sends a percentage,
-    # so no factor is applied. Present on every controller in the diagnostics
-    # corpus (V1.73 - V3.92.3), hence no visibility flag and no firmware gate
-    # - key_exists() in async_setup_entry is the presence check. Two V3.8x
+    # so no factor is applied. No visibility flag and no firmware gate. Both
+    # are missing only from a V1.73 unit whose calculation block ends at 182;
+    # key_exists() says yes up to calculation 259 (#765), so the `exists` gate
+    # is what keeps that unit from getting empty sensors, as it does for the
+    # flow and circulation pump deltas (239-243) around them. Two V3.8x
     # units report calc 183 above 100 (390, 708) against 0-100 everywhere
     # else; unscaled is what the register says, and a live comparison with
     # the controller display is what would settle a per-model scale.
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
+        entity_active=((LC.C0183_PUMP_PWM, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
@@ -726,6 +732,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_PWM,
         luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
+        entity_active=((LC.C0241_CIRCULATION_PUMP_PWM, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
@@ -733,6 +740,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA_TARGET,
         luxtronik_key=LC.C0242_CIRCULATION_PUMP_DELTA_TARGET,
+        entity_active=((LC.C0242_CIRCULATION_PUMP_DELTA_TARGET, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -741,6 +749,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA,
         luxtronik_key=LC.C0243_CIRCULATION_PUMP_DELTA,
+        entity_active=((LC.C0243_CIRCULATION_PUMP_DELTA, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,

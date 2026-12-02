@@ -31,6 +31,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
     LuxtronikSwitchDescription(
         luxtronik_key=LP.P1033_PUMP_HEAT_CONTROL,
         key=SensorKey.PUMP_HEAT_CONTROL,
+        entity_active=((LP.P1033_PUMP_HEAT_CONTROL, "exists"),),
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
     ),

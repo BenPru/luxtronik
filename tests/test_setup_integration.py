@@ -736,3 +736,72 @@ async def test_empty_hot_water_device_is_removed_without_a_deprecated_lookup(
         dev_reg.async_get_device_by_identifier(dhw_identifier, entry.entry_id) is None
     )
     assert "async_get_device`, which is deprecated" not in caplog.text
+
+
+def _short_block_client(**overrides: Any) -> FakeLuxtronikClient:
+    """A unit whose blocks end before the Smart Grid and heat-meter registers.
+
+    A short block (V1.73: 1021 parameters, 183 calculations) leaves those
+    registers defined but reading None, and `key_exists` still says yes for
+    them because they lie inside upstream's definition range (#765).
+    """
+    parameters = {
+        **DEFAULT_PARAMETERS,
+        "ID_Einst_SmartGrid": None,
+        "ID_Waermemenge_ZWE": None,
+        "SECOND_HEAT_GENERATOR_AMOUNT_COUNTER": None,
+    }
+    calculations = {**DEFAULT_CALCULATIONS, "ID_WEB_HZIO_EVU2": None}
+    parameters.update(overrides)
+    return FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+        parameters=parameters,
+        calculations=calculations,
+    )
+
+
+async def test_short_block_creates_no_smart_grid_status_or_heat_generator_total(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Neither has a register of its own to gate on, so their setup must ask
+    for a returned value rather than `key_exists`, or both sit unavailable.
+    """
+    _patch_client(monkeypatch, _short_block_client())
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    ent_reg = er.async_get(hass)
+    created = [
+        entity_id
+        for entity_id in (
+            f"sensor.{DOMAIN}_{SensorKey.SMART_GRID_STATUS}",
+            f"sensor.{DOMAIN}_{SensorKey.ADDITIONAL_HEAT_GENERATOR_ENERGY}",
+            f"select.{DOMAIN}_{SensorKey.SMART_GRID_MODE}",
+            f"binary_sensor.{DOMAIN}_{SensorKey.EVU2}",
+        )
+        if ent_reg.async_get(entity_id) is not None
+    ]
+    assert created == []
+
+
+async def test_one_returned_summand_still_creates_the_heat_generator_total(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A controller predating the second counter keeps its total (P1059 alone)."""
+    _patch_client(monkeypatch, _short_block_client(ID_Waermemenge_ZWE=37539))
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert (
+        er.async_get(hass).async_get(
+            f"sensor.{DOMAIN}_{SensorKey.ADDITIONAL_HEAT_GENERATOR_ENERGY}"
+        )
+        is not None
+    )

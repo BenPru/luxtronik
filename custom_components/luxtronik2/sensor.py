@@ -152,15 +152,20 @@ async def async_setup_entry(
                     # Check if firmware supports the Luxtronik Parameter/Calculation key
                     key_exists(coordinator.data, description.luxtronik_key)
                     or (
-                        # For SmartGrid status sensor, check if required parameters exist.
-                        # EVU2 may be read from another register than C0185 at
-                        # runtime (#669), but every controller defines C0185,
-                        # so this stays a valid presence check.
+                        # The Smart Grid status has no register of its own, so
+                        # it needs every input returned. `key_exists` cannot
+                        # stand in: it says yes for P1030 and C0185 on a short
+                        # block that ends before them (#765). EVU2 may be read
+                        # from another register than C0185 at runtime (#669),
+                        # but only on units returning both.
                         description.key == SensorKey.SMART_GRID_STATUS
-                        and (
-                            key_exists(coordinator.data, LP.P1030_SMART_GRID_SWITCH)
-                            and key_exists(coordinator.data, LC.C0031_EVU_UNLOCKED)
-                            and key_exists(coordinator.data, LC.C0185_EVU2)
+                        and all(
+                            coordinator.get_value(key) is not None
+                            for key in (
+                                LP.P1030_SMART_GRID_SWITCH,
+                                LC.C0031_EVU_UNLOCKED,
+                                LC.C0185_EVU2,
+                            )
                         )
                     )
                 )
@@ -214,9 +219,12 @@ async def async_setup_entry(
             if (
                 coordinator.entity_active(description)
                 # One summand is enough: a controller predating the second
-                # register still has a valid total from the first alone.
+                # register still has a valid total from the first alone. A
+                # returned value, not `key_exists`: P1059 lies in the range
+                # where that says yes on a short block that ends before it
+                # (#765), leaving the total permanently unavailable.
                 and any(
-                    key_exists(coordinator.data, key)
+                    coordinator.get_value(key) is not None
                     for key in description.summand_keys
                 )
             )

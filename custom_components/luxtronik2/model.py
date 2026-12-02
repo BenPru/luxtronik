@@ -106,7 +106,14 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # this decides existence - so a niche feature can keep its entities off
     # every other install by declaring its gate here, without a special case
     # in the coordinator. A register the controller does not return fails the
-    # gate, and so does the entity's own register (#738, #815).
+    # gate, and so does the entity's own register (#738, #815). Formulas:
+    # `== != < <= > >=`, `in a,b,c`, `not_in a,b,c`, or `exists` alone, which
+    # holds for any value: the gate then only asks for the register itself,
+    # for a register `key_exists` cannot rule out because it lies within
+    # upstream's definition range, which a short block may not reach (#765).
+    # On the entity's own register the own-register check in
+    # `coordinator.entity_active` does that work, and `exists` is what
+    # switches it on: a description without any gate skips that check.
     entity_active: tuple[EntityActiveCondition, ...] = ()
     # All four are compared against a Version with `<` / `>`, so they must be
     # Version instances - a bare int or an Enum member raises TypeError at

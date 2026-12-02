@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 import importlib
 import pkgutil
+import re
 from unittest.mock import patch
 
 from luxtronik.parameters import Parameters
@@ -18,6 +19,8 @@ from custom_components.luxtronik2.binary_sensor_entities_predefined import (
 )
 from custom_components.luxtronik2.const import (
     AIR_INVERTER_MODELS,
+    CONF_CALCULATIONS,
+    CONF_PARAMETERS,
     DeviceKey,
     LuxCalculation,
     LuxParameter,
@@ -26,6 +29,7 @@ from custom_components.luxtronik2.const import (
 )
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.date_entities_predefined import CALENDAR_ENTITIES
+from custom_components.luxtronik2.lux_overrides import UPSTREAM_MAX_DEFINED_INDEX
 from custom_components.luxtronik2.model import LuxtronikEntityDescription
 from custom_components.luxtronik2.number_entities_predefined import NUMBER_SENSORS
 from custom_components.luxtronik2.sensor_entities_predefined import SENSORS
@@ -368,6 +372,8 @@ class TestVisibilityGates:
         offenders = []
         for descr in _all_descriptions():
             for _register, formula in descr.entity_active:
+                if formula.strip() == "exists":
+                    continue
                 parts = formula.split(maxsplit=1)
                 if (
                     len(parts) != 2
@@ -395,7 +401,7 @@ class TestVisibilityGates:
         checked: set[LuxParameter] = set()
         for descr in _all_descriptions():
             for key, formula in descr.entity_active:
-                if not isinstance(key, LuxParameter):
+                if not isinstance(key, LuxParameter) or formula.strip() == "exists":
                     continue
                 threshold = formula.split()[1]
                 try:
@@ -435,6 +441,45 @@ class TestVisibilityGates:
             )
         ]
         assert offenders == []
+
+
+class TestShortBlockGates:
+    """Registers that a short block (V1.73: 1021 parameters, 183 calculations)
+    does not return sit below UPSTREAM_MAX_DEFINED_INDEX, where `key_exists`
+    deliberately says yes (#765). Their entities declare a gate - `exists` on
+    their own register when nothing else applies - because any gate turns on
+    the own-register check, or they are created and stay on unknown.
+    """
+
+    # First index past the shortest block in the diagnostics corpus (V1.73).
+    SHORTEST_BLOCK = {LuxParameter: 1021, LuxCalculation: 183}
+
+    def test_every_own_register_in_the_blind_range_is_gated(self):
+        upstream_max = {
+            LuxParameter: UPSTREAM_MAX_DEFINED_INDEX[CONF_PARAMETERS],
+            LuxCalculation: UPSTREAM_MAX_DEFINED_INDEX[CONF_CALCULATIONS],
+        }
+        # Sets: `_all_descriptions` yields a list once per module importing it.
+        in_range: set[object] = set()
+        offenders: set[object] = set()
+        for descr in _all_descriptions():
+            key = descr.luxtronik_key
+            group = type(key)
+            if group not in upstream_max:
+                continue
+            match = re.match(r"[PC](\d{4})", key.name)
+            if match is None:
+                continue
+            index = int(match[1])
+            if not self.SHORTEST_BLOCK[group] <= index <= upstream_max[group]:
+                continue
+            in_range.add(descr.key)
+            if not descr.entity_active:
+                offenders.add((type(descr).__name__, descr.key, key.name))
+        assert offenders == set()
+        # Guard the guard: the range is not empty, and it holds a parameter
+        # and a calculation that rely on `exists` alone.
+        assert {SensorKey.SMART_GRID_MODE, SensorKey.PUMP_PWM} <= in_range
 
 
 class TestSilentMode:
