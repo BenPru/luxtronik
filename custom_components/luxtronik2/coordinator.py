@@ -942,7 +942,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     @property
     def manufacturer(self) -> str | None:
         """Return the heatpump manufacturer."""
-        return get_manufacturer_by_model(self.model)
+        return get_manufacturer_by_model(self.model, self.firmware_version)
 
     @property
     def firmware_version(self) -> str:

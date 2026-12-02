@@ -475,6 +475,30 @@ class TestReleaseNotes:
         assert "Alpha Innotec" in result
         assert "Install button" not in result
 
+    def test_support_remark_names_no_brand(self):
+        """Rebadged units (Novelan, Buderus, ...) get the same firmware, so
+        the notice points at the installer or manufacturer, not one brand."""
+        entity = _make_update_entity()
+        entity._attr_state = "V3.90.1"
+        entity.coordinator.manufacturer = "Novelan"
+        entity._LuxtronikUpdateEntity__firmware_version_available = "V3.91.0"
+        result = entity.release_notes()
+        assert result is not None
+        assert "contact your installer or the heat pump manufacturer" in result
+        assert "Alpha Innotec" not in result
+
+    def test_unknown_manufacturer_shows_model_only(self):
+        entity = _make_update_entity()
+        entity._attr_state = "V1.90.0"
+        entity.coordinator.manufacturer = None
+        entity.coordinator.model = "L2A407"
+        entity._LuxtronikUpdateEntity__firmware_version_available = "V1.91.0"
+        entity._LuxtronikUpdateEntity__firmware_version_changelog = "Fixes"
+        result = entity.release_notes()
+        assert result is not None
+        assert "L2A407 (Download ID" in result
+        assert "None" not in result
+
     def test_returns_none_for_unknown_prefix(self):
         entity = _make_update_entity()
         entity._attr_state = "X99.0.0"
