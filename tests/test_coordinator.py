@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, call, patch
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from luxtronik.datatypes import HeatpumpCode
 from packaging.version import Version
@@ -3259,11 +3259,223 @@ class TestEnergyManagementChildDevice:
         assert "parent_device_id" not in info
 
 
+_MK1 = "ID_Einst_MK1Typ_akt"
+_MK2 = "ID_Einst_MK2Typ_akt"
+_MK3 = "ID_Einst_MK3Typ_akt"
+_MIXING_CIRCUIT_KEYS = (
+    DeviceKey.mixing_circuit_1,
+    DeviceKey.mixing_circuit_2,
+    DeviceKey.mixing_circuit_3,
+)
+
+
+class TestMixingCircuitDevices:
+    """Each configured mixing circuit is a child of the device it serves (#880)."""
+
+    @staticmethod
+    def _coordinator(
+        hass: HomeAssistant, mk1: Any = 0, mk2: Any = 0, mk3: Any = 0
+    ) -> tuple[LuxtronikCoordinator, ConfigEntry]:
+        coord, entry = TestCoordinatorSubDeviceParenting._coordinator_with_entry(
+            hass, parameters={_MK1: mk1, _MK2: mk2, _MK3: mk3}
+        )
+        coord.async_register_devices()
+        return coord, entry
+
+    @staticmethod
+    def _device(
+        hass: HomeAssistant, coord: LuxtronikCoordinator, key: DeviceKey
+    ) -> dr.DeviceEntry:
+        assert coord.config_entry is not None
+        device = dr.async_get(hass).async_get_device_by_identifier(
+            next(iter(coord.device_identifiers(key))), coord.config_entry.entry_id
+        )
+        assert device is not None
+        return device
+
+    @staticmethod
+    def _child(
+        hass: HomeAssistant, coord: LuxtronikCoordinator, key: DeviceKey
+    ) -> dr.ChildDeviceEntry:
+        assert coord.config_entry is not None
+        child = dr.async_get(hass).async_get_child_device_by_identifier(
+            next(iter(coord.device_identifiers(key))), coord.config_entry.entry_id
+        )
+        assert child is not None
+        return child
+
+    async def test_circuit_type_decodes_code_and_name(
+        self, hass: HomeAssistant
+    ) -> None:
+        """A type register can read the code or the name (#773)."""
+        for raw in ("1", 1, "discharge"):
+            coord, _entry = self._coordinator(hass, mk1=raw)
+            assert (
+                coord.mixing_circuit_type(DeviceKey.mixing_circuit_1)
+                is LuxMkTypes.discharge
+            )
+        coord, _entry = self._coordinator(hass, mk1="0")
+        assert coord.mixing_circuit_type(DeviceKey.mixing_circuit_1) is LuxMkTypes.off
+
+        coord, _entry = TestCoordinatorSubDeviceParenting._coordinator_with_entry(hass)
+        assert coord.mixing_circuit_type(DeviceKey.mixing_circuit_1) is None
+
+    async def test_unconfigured_circuit_is_inactive_and_has_no_device_info(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord, _entry = self._coordinator(hass)
+
+        for key in _MIXING_CIRCUIT_KEYS:
+            assert coord.device_key_active(key) is False
+            assert key not in coord.device_infos
+
+    async def test_heating_circuit_is_a_child_of_the_heating_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord, _entry = self._coordinator(hass, mk1=1)
+
+        heating = self._device(hass, coord, DeviceKey.heating)
+        info = coord.device_infos[DeviceKey.mixing_circuit_1]
+        assert info["parent_device_id"] == heating.id
+        assert (
+            self._child(hass, coord, DeviceKey.mixing_circuit_1).parent_device_id
+            == heating.id
+        )
+        assert coord.device_key_active(DeviceKey.mixing_circuit_1) is True
+
+    async def test_cooling_circuit_is_a_child_of_the_cooling_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord, _entry = self._coordinator(hass, mk2=3)
+
+        cooling = self._device(hass, coord, DeviceKey.cooling)
+        info = coord.device_infos[DeviceKey.mixing_circuit_2]
+        assert info["parent_device_id"] == cooling.id
+
+    async def test_heating_cooling_circuit_is_a_child_of_the_heatpump(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord, _entry = self._coordinator(hass, mk1=4)
+
+        heatpump = self._device(hass, coord, DeviceKey.heatpump)
+        info = coord.device_infos[DeviceKey.mixing_circuit_1]
+        assert info["parent_device_id"] == heatpump.id
+
+    async def test_active_sub_devices_are_registered_before_the_platforms(
+        self, hass: HomeAssistant
+    ) -> None:
+        """A circuit's parent has to exist in the registry before the child."""
+        coord, entry = self._coordinator(hass, mk2=3)
+
+        heatpump = self._device(hass, coord, DeviceKey.heatpump)
+        for key in (DeviceKey.heating, DeviceKey.cooling):
+            assert self._device(hass, coord, key).via_device_id == heatpump.id
+        assert (
+            dr.async_get(hass).async_get_device_by_identifier(
+                next(iter(coord.device_identifiers(DeviceKey.ventilation))),
+                entry.entry_id,
+            )
+            is None
+        )
+
+    async def test_type_change_reparents_the_circuit_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        """HA refuses to reparent a child, so it is removed and recreated."""
+        coord, _entry = self._coordinator(hass, mk1=1)
+        coord.data.parameters.set(_MK1, 3)
+
+        coord._create_device_infos(hass, coord._config)
+
+        cooling = self._device(hass, coord, DeviceKey.cooling)
+        assert (
+            self._child(hass, coord, DeviceKey.mixing_circuit_1).parent_device_id
+            == cooling.id
+        )
+
+    async def test_type4_area_copy_only_on_creation(self, hass: HomeAssistant) -> None:
+        """The circuit serves the heating side, so it starts in heating's area."""
+        coord, _entry = self._coordinator(hass)
+        registry = dr.async_get(hass)
+        areas = ar.async_get(hass)
+        floor = areas.async_create("Floor")
+        attic = areas.async_create("Attic")
+        registry.async_update_device(
+            self._device(hass, coord, DeviceKey.heating).id, area_id=floor.id
+        )
+
+        coord.data.parameters.set(_MK1, 4)
+        coord.async_register_devices()
+        child = self._child(hass, coord, DeviceKey.mixing_circuit_1)
+        assert child.area_id == floor.id
+
+        registry.async_update_child_device(child.id, area_id=attic.id)
+        coord.async_register_devices()
+        assert self._child(hass, coord, DeviceKey.mixing_circuit_1).area_id == attic.id
+
+    async def test_type4_no_area_copy_when_areas_match(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Same area as the heat pump: leave it unset so the child inherits."""
+        coord, _entry = self._coordinator(hass)
+        registry = dr.async_get(hass)
+        utility = ar.async_get(hass).async_create("Utility")
+        for key in (DeviceKey.heatpump, DeviceKey.heating):
+            registry.async_update_device(
+                self._device(hass, coord, key).id, area_id=utility.id
+            )
+
+        coord.data.parameters.set(_MK1, 4)
+        coord.async_register_devices()
+
+        assert self._child(hass, coord, DeviceKey.mixing_circuit_1).area_id is None
+
+    async def test_cooling_circuit_without_cooling_device_gets_no_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Ruling: a circuit is only active while its parent device is."""
+        with patch.object(
+            LuxtronikCoordinator,
+            "has_cooling",
+            new_callable=PropertyMock,
+            return_value=False,
+        ):
+            coord, _entry = self._coordinator(hass, mk1=3)
+            assert coord.device_key_active(DeviceKey.mixing_circuit_1) is False
+
+        assert DeviceKey.mixing_circuit_1 not in coord.device_infos
+
+    async def test_no_circuit_devices_without_a_config_entry(
+        self, hass: HomeAssistant
+    ) -> None:
+        """The config-flow probe has no parent ids, so no circuit info is built."""
+        coord = _make_coordinator(
+            hass=hass,
+            calculations={
+                "ID_WEB_SoftStand": "V3.90.1",
+                "ID_WEB_Code_WP_akt": "LWP 10",
+            },
+            parameters={
+                "ID_WP_SerienNummer_DATUM": 20230101,
+                "ID_WP_SerienNummer_HEX": 255,
+                _MK1: 1,
+            },
+        )
+        assert coord.config_entry is None
+
+        coord.async_register_devices()
+
+        for key in _MIXING_CIRCUIT_KEYS:
+            assert key not in coord.device_infos
+
+
 class TestCoordinatorSubDeviceParenting:
     """The four logical sub-devices hang off the physical heat pump device."""
 
     @staticmethod
-    def _coordinator_with_entry(hass) -> tuple[LuxtronikCoordinator, ConfigEntry]:
+    def _coordinator_with_entry(
+        hass, parameters: dict[str, Any] | None = None
+    ) -> tuple[LuxtronikCoordinator, ConfigEntry]:
         entry = MockConfigEntry(
             domain=DOMAIN,
             data={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
@@ -3278,6 +3490,7 @@ class TestCoordinatorSubDeviceParenting:
             parameters={
                 "ID_WP_SerienNummer_DATUM": 20230101,
                 "ID_WP_SerienNummer_HEX": 255,
+                **(parameters or {}),
             },
         )
         coord.config_entry = entry
@@ -3342,7 +3555,13 @@ class TestCoordinatorSubDeviceParenting:
         heating = coord.get_device(DeviceKey.heating)
 
         assert heating["via_device_id"] == existing.id
-        assert len(dr.async_entries_for_config_entry(registry, entry.entry_id)) == 1
+        # The active sub-devices are registered too; only one heat pump.
+        heatpumps = [
+            device
+            for device in dr.async_entries_for_config_entry(registry, entry.entry_id)
+            if device.identifiers == existing.identifiers
+        ]
+        assert heatpumps == [registry.async_get(existing.id)]
 
     async def test_heatpump_registers_through_from_info_when_available(
         self, hass: HomeAssistant
@@ -3362,7 +3581,8 @@ class TestCoordinatorSubDeviceParenting:
             heating = coord.get_device(DeviceKey.heating)
 
         unpacked.assert_not_called()
-        from_info.assert_called_once_with(
+        # The heat pump goes first; the active sub-devices follow the same way.
+        assert from_info.call_args_list[0] == call(
             config_entry_id=entry.entry_id,
             device_info=coord.device_infos[DeviceKey.heatpump],
         )
