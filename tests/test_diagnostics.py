@@ -668,15 +668,21 @@ class TestPayloadWideScrubbing:
 
         with patch(
             "custom_components.luxtronik2.diagnostics.get_captured_log_records",
-            return_value=["Discovered 00:19:99:7d:b0:49 (0019997db049)"],
+            return_value=[
+                "Discovered 00:19:99:7d:b0:49 (0019997db049)",
+                "Seen as 00:19:99:7D:B0:49 (0019997DB049)",
+            ],
         ):
             result = await async_get_config_entry_diagnostics(hass, entry)
 
-        payload = json.dumps(result, default=str)
+        payload = json.dumps(result, default=str).lower()
         assert "7d:b0:49" not in payload
         assert "7db049" not in payload
         assert result["entry"]["data"]["mac"] == "00:19:99:*"
-        assert result["log_records"] == ["Discovered 00:19:99:* (001999*)"]
+        assert result["log_records"] == [
+            "Discovered 00:19:99:* (001999*)",
+            "Seen as 00:19:99:* (001999*)",
+        ]
 
     @pytest.mark.asyncio
     async def test_serial_recorded_on_the_entry_is_scrubbed_too(self):

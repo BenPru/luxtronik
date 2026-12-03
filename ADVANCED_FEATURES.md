@@ -296,7 +296,7 @@ These registers are blanked (`**REDACTED**`), so the dump keeps their names but 
 - **Network settings:** parameters 750–753 (IP address, netmask, broadcast, gateway), 1127/1128 (primary and secondary DNS server), 766–771 (the IP addresses of follower controllers in a parallel setup) and 861 (the remote-maintenance server), and calculations 91–94, which report the IP address, netmask, broadcast and gateway again.
 - **Other identifiers:** the second and third serial number (parameters 1026/1027 and 1054/1055; their index parts 1028 and 1056 stay readable, like 876) and parameter 1064 `ID_Einst_SmartHomeID`.
 
-The MAC address keeps only its vendor prefix everywhere it appears: in `data.mac`, in the discovery record of a DHCP-discovered heat pump (where Home Assistant stores it without colons) and in the log records.
+The MAC address keeps only its vendor prefix wherever the integration knows it, from its own lookup or from discovery: in `data.mac`, in the discovery record of a DHCP-discovered heat pump (where Home Assistant stores it without colons) and in the log records.
 
 **Added by Home Assistant, not redacted:** the downloaded file wraps the integration's data in sections Home Assistant itself adds: `home_assistant` (version, installation type, operating system, timezone), `custom_components` (every custom integration you have installed, with its version), `integration_manifest`, `setup_times` and `issues`. The integration has no control over these. If you'd rather not share them, delete those sections before attaching the file; the integration's own data is under `data`.
 

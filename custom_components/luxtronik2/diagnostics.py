@@ -174,10 +174,10 @@ def _substitutions(
     a sensitive value and nothing else. The serial number and the host also
     turn up embedded inside other strings - `ha_sensor_prefix` is built as
     `luxtronik_<unique_id>`, older entry titles read `<manufacturer> <model>
-    <serial>`, current ones read `<manufacturer> @ <host>:<port>`, log lines
-    quote entity ids built from the prefix, and calculation 91 is the
-    controller's own IP. Keyed redaction cannot see any of those, so they are
-    substituted by value instead.
+    <serial>`, current ones read `<manufacturer> @ <host>:<port>`, and log
+    lines quote entity ids built from the prefix. Keyed redaction cannot see
+    any of those, so they are substituted by value instead. (The controller's
+    own copies of its IP, C0091 and P0750, are blanked by index.)
 
     The serial is replaced by `heatpump_id` rather than by a placeholder, so
     an entity id stays traceable through a dump: `luxtronik_<serial>_flow` and
@@ -207,7 +207,8 @@ def _mac_substitutions(mac: str | None, discovery_keys: Any) -> dict[str, str]:
     `data.mac` keeps only the OUI, but the same MAC turns up in full as the
     key of a DHCP `DiscoveryKey` (lowercase hex, no separators), and the
     lookup can fail while the discovery key is still there (#917). Taking
-    both as needles also puts them under `_warn_if_unscrubbed`.
+    both as needles also puts them under `_warn_if_unscrubbed`. Upper case is
+    covered too, as a log line may quote the MAC either way.
     """
     candidates: list[object] = [mac.replace(":", "").lower()] if mac else []
     if isinstance(discovery_keys, Mapping):
@@ -221,9 +222,15 @@ def _mac_substitutions(mac: str | None, discovery_keys: Any) -> dict[str, str]:
     for needle in candidates:
         if not isinstance(needle, str) or not _PLAIN_MAC.fullmatch(needle):
             continue
-        substitutions[needle] = needle[:_OUI_HEX_LENGTH] + "*"
         octets = ":".join(needle[i : i + 2] for i in range(0, 12, 2))
-        substitutions[octets] = octets[: _OUI_HEX_LENGTH + 3] + "*"
+        # "001999*" and "00:19:99:*", as `data.mac` shows the vendor prefix.
+        masks = {
+            needle: needle[:_OUI_HEX_LENGTH] + "*",
+            octets: octets[: _OUI_HEX_LENGTH + 3] + "*",
+        }
+        for spelling, masked in masks.items():
+            substitutions[spelling] = masked
+            substitutions[spelling.upper()] = masked
     return substitutions
 
 
