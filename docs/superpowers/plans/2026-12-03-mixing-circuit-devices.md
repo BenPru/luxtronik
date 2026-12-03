@@ -23,7 +23,7 @@
 
 ## Review Focus
 
-1. **A circuit's type changes between starts** (installer reconfigures 1 → 3). Expected: the old child device is removed and a new one is created under the new parent, and setup doesn't fail. HA removes a device's entities when it removes the device, so the entities come back with the same entity IDs but without user renames. Pinned in Task 2 (`test_type_change_reparents_the_circuit_device`) and Task 4 (`test_type_change_keeps_entity_ids`).
+1. **A circuit's type changes between starts** (installer reconfigures 1 → 3). Expected: the old child device is removed and a new one is created under the new parent, and setup doesn't fail. HA keeps the removed device and its entities in its deleted stores and restores them: the device keeps its id, area and name, the entities their entity IDs and customisations, and the type 4 area copy leaves a restored user area alone. Pinned in Task 2 (`test_type_change_reparents_the_circuit_device`, `test_type4_area_copy_keeps_a_restored_user_area`) and Task 4 (`test_type_change_keeps_entity_ids`, `test_type_change_keeps_customisations_and_the_user_area`).
 2. **A circuit that was configured becomes "none"** (type 0). Expected: its device and entities are gone after setup, and no empty device is left. Pinned in Task 4 (`test_unconfigured_circuit_device_is_pruned`).
 3. **The user later sets their own area on a type 4 circuit device.** Expected: the next setup leaves it. Pinned in Task 2 (`test_type4_area_copy_only_on_creation`).
 4. **A cooling-only circuit on a unit whose cooling device wasn't registered** (for example, `has_cooling` says no). Expected: no crash. The circuit gets no device and its entities don't exist. Pinned in Task 2 (`test_cooling_circuit_without_cooling_device_gets_no_device`).

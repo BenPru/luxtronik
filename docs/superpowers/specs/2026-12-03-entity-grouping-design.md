@@ -35,9 +35,14 @@ Two kinds of grouping do this, each for its own job:
 | 3 cooling (Kühl) | cooling circuit | cooling device | 15 units (MK1 7, MK2 9); all but one have cooling hours |
 | 4 heating + cooling | both | heat pump | 2 units (MK1) |
 
-  Each parent is the device most of the circuit's entities come from, so the circuit inherits the area they had. A type 4 circuit's curves and mode come off the heating device: when its device is first created, and only when the heating device's area differs from the heat pump's, the circuit device gets the heating device's area as its own. It is set once, at creation, and never overwritten.
+  For types 1, 2 and 4 the parent is the device the circuit's entities come from (or, for type 4, the heat pump above it), so those entities keep the area they had. Type 3 is the exception: a cooling circuit's two flow sensors (`flow_in_circuitN_temperature` and its target) sat on the heating device, and under the cooling parent they take Cooling's area (see Known upgrade effects). A type 4 circuit's curves and mode come off the heating device: when its device is first created, and only when the heating device's area differs from the heat pump's, the circuit device gets the heating device's area as its own. It is set once, at creation, and never overwritten.
 
-  If an installer changes a circuit's type, its device moves to the new parent on the next setup. HA can't reparent a child device (2026.9 and current raise "reparenting is not supported"), so the old device is removed and created again. HA removes a device's entities with it, so they come back with the same entity IDs but without user renames or a user-set device area. That's acceptable for a rare, deliberate reconfiguration.
+  If an installer changes a circuit's type, its device moves to the new parent on the next setup. HA can't reparent a child device (2026.9 and current raise "reparenting is not supported"), so the old device is removed and created again. HA keeps a removed device and its entities in its deleted stores and restores them: the device comes back with the same id, area and name, and the entities with the same entity IDs and customisations (name, icon, area, labels, hidden/disabled state). Verified on HA 2026.10 and pinned by `test_type_change_keeps_customisations_and_the_user_area`. The type 4 area copy only applies to a device that has no area of its own, so it never overwrites a restored user area.
+
+  **Known upgrade effects (release note).**
+  - A cooling-only (type 3) circuit's flow sensors (`flow_in_circuitN_temperature` and its target) move from the heating device to the circuit device under Cooling, so they take Cooling's area when Heating and Cooling are in different areas.
+  - A heating/cooling (type 4) circuit's cooling target moves from the cooling device to the circuit device, which hangs under the heat pump and starts in Heating's area, so it leaves Cooling's area when that differs.
+  - A type 3 circuit device under a disabled Cooling device starts out disabled, with its entities.
 
 - Solar and Circulation pump are children of the domestic water device, where their entities sit today, so they keep its area.
 
@@ -146,6 +151,6 @@ The program select stays on purpose: it is how a user who schedules from HA tell
 - Moved entities keep their entity ID and area, and existing device triggers/actions still validate.
 - The Circulation pump and Solar devices inherit the domestic water device's area; a heating circuit inherits Heating's, a cooling circuit Cooling's.
 - A type 4 circuit with Heating in another area than the heat pump gets Heating's area once, and keeps an area the user sets afterwards.
-- Changing a child device's parent (a circuit type change) updates the parent in place in HA 2026.9 and current, instead of leaving the old link.
+- Changing a circuit's type re-creates its device under the new parent in HA 2026.9 and current, and HA restores the device's id, area and name and the entities' IDs and customisations.
 - Unticking a group removes its entities after the reload; re-ticking brings them back; `text.py` doesn't re-create or flap them.
 - An upgrade with no options change leaves every entity in place.
