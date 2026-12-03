@@ -910,6 +910,49 @@ async def test_type_change_keeps_entity_ids(
         assert entity.device_id == circuit1.id, entity_id
 
 
+async def test_type_change_keeps_customisations_and_the_user_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A type change re-creates the circuit device, but HA restores it.
+
+    The removed child device is stored as deleted and comes back with the
+    same id, area and name; its entities come back with their customised
+    entity IDs and names. The type 4 heating-area copy must not overwrite
+    an area the user set, even though heating sits in a different area.
+    """
+    from homeassistant.helpers import area_registry as ar
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    floor_id = _preset_areas(hass, entry)
+    entry, client = await _setup_circuit_entry(hass, monkeypatch, {1: 1}, entry)
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+    ent_reg.async_update_entity(
+        _CIRCUIT1_CURVES[0], new_entity_id="number.my_curve", name="My curve"
+    )
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    attic = ar.async_get(hass).async_create("Attic")
+    dev_reg.async_update_child_device(circuit1.id, area_id=attic.id)
+    assert attic.id != floor_id
+
+    client.parameters.set("ID_Einst_MK1Typ_akt", 4)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    restored = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    assert isinstance(restored, dr.ChildDeviceEntry)
+    assert restored.parent_device_id == _device(hass, entry, DeviceKey.heatpump).id
+    assert restored.id == circuit1.id
+    assert restored.area_id == attic.id
+    entity = ent_reg.async_get("number.my_curve")
+    assert entity is not None
+    assert entity.name == "My curve"
+    assert entity.device_id == restored.id
+    assert ent_reg.async_get(_CIRCUIT1_CURVES[0]) is None
+
+
 async def test_empty_hot_water_device_is_removed_without_a_deprecated_lookup(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,

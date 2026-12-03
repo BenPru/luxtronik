@@ -735,7 +735,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         self,
         key: DeviceKey = DeviceKey.heatpump,
     ) -> DeviceInfo | ChildDeviceInfo:
-        if key not in self.device_infos:
+        # Only build while nothing is built yet: a key still missing after
+        # setup (an unconfigured circuit) falls through to a bare device info
+        # rather than re-running the registry writes.
+        if not self.device_infos:
             self._create_device_infos(self.hass, self._config)
         device_info = self.device_infos.get(key)
         if device_info is None:
@@ -850,11 +853,14 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         """Register a mixing circuit as a child of the device it serves.
 
         HA refuses to reparent a child device, so when the installer changed
-        the circuit type the old child is removed first; its entities follow
-        the new one on the next setup. A heating/cooling circuit (type 4)
-        hangs under the heat pump but serves the heating side, so a newly
-        created one starts in the heating device's area when that differs
-        from the heat pump's. An existing device keeps whatever area it has.
+        the circuit type the old child is removed first. HA keeps it as a
+        deleted device and restores it (same id, area, name) when it is
+        re-created here; its entities come back from the entity registry's
+        deleted store with their entity IDs and customisations. A
+        heating/cooling circuit (type 4) hangs under the heat pump but serves
+        the heating side, so a newly created one starts in the heating
+        device's area when that differs from the heat pump's. A device that
+        already has an area keeps it, including a user area HA restored.
         """
         info = self._build_child_device_info(key, parent_device_id)
         registry = dr.async_get(hass)
@@ -873,8 +879,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             translation_key=key.value,
             name=str(key.value),
         )
-        if existing is None and (
-            self.mixing_circuit_type(key) is LuxMkTypes.heating_cooling
+        if (
+            existing is None
+            and child.area_id is None
+            and self.mixing_circuit_type(key) is LuxMkTypes.heating_cooling
         ):
             heatpump = registry.async_get(parent_device_id)
             heating = registry.async_get_device_by_identifier(

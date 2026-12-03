@@ -3361,6 +3361,47 @@ class TestMixingCircuitDevices:
         info = coord.device_infos[DeviceKey.mixing_circuit_1]
         assert info["parent_device_id"] == heatpump.id
 
+    async def test_inactive_circuit_lookup_does_not_rebuild_the_devices(
+        self, hass: HomeAssistant
+    ) -> None:
+        """After setup a missing key falls back without registry writes."""
+        coord, _entry = self._coordinator(hass, mk1=1)
+
+        with patch.object(coord, "_create_device_infos") as rebuild:
+            info = coord.get_device(DeviceKey.mixing_circuit_2)
+
+        rebuild.assert_not_called()
+        assert info == dr.DeviceInfo(
+            identifiers=coord.device_identifiers(DeviceKey.mixing_circuit_2)
+        )
+        assert DeviceKey.mixing_circuit_2 not in coord.device_infos
+
+    async def test_type4_area_copy_keeps_a_restored_user_area(
+        self, hass: HomeAssistant
+    ) -> None:
+        """A type change re-creates the child; HA restores the user's area."""
+        coord, _entry = self._coordinator(hass, mk1=1)
+        registry = dr.async_get(hass)
+        areas = ar.async_get(hass)
+        floor = areas.async_create("Floor")
+        attic = areas.async_create("Attic")
+        registry.async_update_device(
+            self._device(hass, coord, DeviceKey.heating).id, area_id=floor.id
+        )
+        child = self._child(hass, coord, DeviceKey.mixing_circuit_1)
+        registry.async_update_child_device(child.id, area_id=attic.id)
+
+        coord.data.parameters.set(_MK1, 4)
+        coord.async_register_devices()
+
+        restored = self._child(hass, coord, DeviceKey.mixing_circuit_1)
+        assert restored.id == child.id
+        assert (
+            restored.parent_device_id
+            == self._device(hass, coord, DeviceKey.heatpump).id
+        )
+        assert restored.area_id == attic.id
+
     async def test_active_sub_devices_are_registered_before_the_platforms(
         self, hass: HomeAssistant
     ) -> None:
