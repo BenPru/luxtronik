@@ -868,11 +868,15 @@ class TestEntityActive:
             ("LW SEC 2", 120, 2, "rpm"),
             # An air inverter whose rpm nobody has confirmed.
             ("LW SEC", 120, 2, "unconfirmed"),
+            # LW 8 (#913): rpm confirmed on its display (489 vs 490), and
+            # the LW 12 taken with it as its sibling - also on an idle start.
+            ("LW 8", 0, 2, "rpm"),
+            (81, 0, 2, "rpm"),
+            ("LW 12", 0, 2, "rpm"),
+            (82, 0, 2, "rpm"),
             # A listed air inverter whose fan rpm nobody has confirmed: the
-            # model decides, so an idle start (C0238 = 0) still creates it
-            # (#913).
-            ("LW 8", 0, 2, "unconfirmed"),
-            (81, 0, 2, "unconfirmed"),
+            # model decides, so an idle start (C0238 = 0) still creates it.
+            ("LP21V", 0, 2, "unconfirmed"),
             # An unlisted model still needs C0238 to mark it an inverter.
             ("LW SEC", 0, 2, None),
             # Fixed-speed air (LD5) and a brine inverter: no fan sensor.

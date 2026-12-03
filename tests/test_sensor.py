@@ -1926,9 +1926,12 @@ class TestFanSpeed:
 
     def test_confirmed_models_are_enabled(self):
         """rpm confirmed on the display of an LP11V (taken for its LP*V
-        siblings) and an LW SEC 2."""
+        siblings), an LW SEC 2 and an LW 8 (taken for its LW 12 sibling)."""
         assert _fan_rpm(enabled=True).entity_active == (
-            (LC.C0078_MODEL_CODE, "in 85,87,88,89,90,LW SEC 2,LP5V,LP8V,LP11V,LP16V"),
+            (
+                LC.C0078_MODEL_CODE,
+                "in 81,82,85,87,88,89,90,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V",
+            ),
         )
 
     def test_other_air_inverters_start_disabled(self):
@@ -1942,7 +1945,7 @@ class TestFanSpeed:
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
             (
                 LC.C0078_MODEL_CODE,
-                "not_in 85,87,88,89,90,LW SEC 2,LP5V,LP8V,LP11V,LP16V,77,LD9V",
+                "not_in 81,82,85,87,88,89,90,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V,77,LD9V",
             ),
         )
         assert unlisted.entity_active == (
