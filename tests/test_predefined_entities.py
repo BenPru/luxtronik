@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import pkgutil
 import re
+from typing import Any
 from unittest.mock import patch
 
 from luxtronik.parameters import Parameters
@@ -582,6 +583,87 @@ class TestEnergyManagementDevice:
     def test_pv_mode_selector_stays_on_the_heatpump(self):
         """P0119 is the pool/PV register; pool and PV can't be told apart (#571)."""
         assert "pv_mode_selector" in self._keys_on(DeviceKey.heatpump)
+
+
+class TestPumpNames:
+    """Each pump is named after the HMD2 manual's outputs list (83055600d, p16).
+
+    "Circulation" is the tap-water circulation pump (ZIP) alone. The pumps that
+    move heating water (HUP, ZUP, BUP, the heat source pump VBO) are
+    circulating pumps (Umwälzpumpe), and each carries the output abbreviation
+    the controller shows, so the names can't be mistaken for each other (#880).
+    """
+
+    _TRANSLATIONS = Path(luxtronik2.__file__).parent / "translations"
+    _ABBREVIATIONS = {
+        ("binary_sensor", "pump_flow"): "VBO",
+        ("binary_sensor", "circulation_pump_heating"): "HUP",
+        ("binary_sensor", "additional_circulation_pump"): "ZUP",
+        ("binary_sensor", "dhw_recirculation_pump"): "BUP",
+        ("binary_sensor", "dhw_charging_pump"): "BLP",
+        ("sensor", "pump_pwm"): "VBO",
+        ("sensor", "pump_flow_delta"): "VBO",
+        ("sensor", "pump_flow_delta_target"): "VBO",
+        ("sensor", "circulation_pump_pwm"): "HUP",
+        ("sensor", "circulation_pump_delta"): "HUP",
+        ("sensor", "circulation_pump_delta_target"): "HUP",
+    }
+    # The tap-water circulation pump's word, per language.
+    _ZIP_WORDS = {
+        "en": "circulation",
+        "de": "zirkulation",
+        "nl": "circulatie",
+        "cs": "cirkulac",
+        "pl": "cyrkulac",
+    }
+
+    def _names(self, language: str) -> dict[str, dict[str, Any]]:
+        return json.loads(
+            (self._TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+        )["entity"]
+
+    def test_bup_follows_the_manual(self):
+        expected = {
+            "en": "Hot water circulating pump (BUP)",
+            "de": "Trinkwarmwasserumwälzpumpe (BUP)",
+            "nl": "Warmwater-omloppomp (BUP)",
+            "cs": "Oběhové čerpadlo TUV (BUP)",
+            "pl": "Pompa obiegu c.w.u. (BUP)",
+        }
+        for language, name in expected.items():
+            entities = self._names(language)["binary_sensor"]
+            assert entities["dhw_recirculation_pump"]["name"] == name, language
+
+    def test_every_pump_carries_its_output_abbreviation(self):
+        for language in self._ZIP_WORDS:
+            entities = self._names(language)
+            for (platform, key), abbreviation in self._ABBREVIATIONS.items():
+                name = entities[platform][key]["name"]
+                assert f"({abbreviation})" in name, (language, key, name)
+
+    def test_only_the_circulation_pump_is_called_circulation(self):
+        for language, word in self._ZIP_WORDS.items():
+            entities = self._names(language)
+            for platform, key in [
+                *self._ABBREVIATIONS,
+                ("number", "heating_maximum_circulation_pump_speed"),
+            ]:
+                name = entities[platform][key]["name"].lower()
+                assert word not in name, (language, key, name)
+
+    def test_no_two_pump_outputs_share_a_name(self):
+        outputs = [
+            "pump_flow",
+            "circulation_pump_heating",
+            "additional_circulation_pump",
+            "dhw_recirculation_pump",
+            "dhw_charging_pump",
+            "dhw_circulation_pump",
+        ]
+        for language in self._ZIP_WORDS:
+            entities = self._names(language)["binary_sensor"]
+            names = [entities[key]["name"] for key in outputs]
+            assert len(set(names)) == len(names), (language, names)
 
 
 class TestMixingCircuitDevices:

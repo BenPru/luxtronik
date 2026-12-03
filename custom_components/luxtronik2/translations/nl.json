@@ -19,7 +19,7 @@
                 "name": "Compressor 2"
             },
             "pump_flow": {
-                "name": "Brine-circulatiepomp"
+                "name": "Ventilator/bron-/brinepomp (VBO)"
             },
             "compressor_heater": {
                 "name": "Compressorverwarming"
@@ -37,19 +37,19 @@
                 "name": "Systeemstatus"
             },
             "circulation_pump_heating": {
-                "name": "Circulatiepomp"
+                "name": "Verwarmingsomloppomp (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Extra circulatiepomp"
+                "name": "Extra omloppomp (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Recirculatiepomp"
+                "name": "Warmwater-omloppomp (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Circulatiepomp"
             },
             "dhw_charging_pump": {
-                "name": "Ketellaadpomp"
+                "name": "Boilerlaadpomp (BLP)"
             },
             "solar_pump": {
                 "name": "Zonnepomp"
@@ -220,7 +220,7 @@
                 "name": "Beïnvloedende factor voor de kamertemperatuur"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maximale pompcirculatiesnelheid (verwarmen)"
+                "name": "Maximaal toerental verwarmingsomloppomp"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Maximale verhoging van het doelrendement"
@@ -1088,25 +1088,25 @@
                 }
             },
             "pump_flow_delta_target": {
-                "name": "Pekelcirculatiepomp Delta Target"
+                "name": "Bron-/brinepomp delta doel (VBO)"
             },
             "pump_flow_delta": {
-                "name": "Pekelcirculatiepomp Delta"
+                "name": "Bron-/brinepomp delta (VBO)"
             },
             "pump_pwm": {
-                "name": "Pekelcirculatiepomp PWM"
+                "name": "Bron-/brinepomp PWM (VBO)"
             },
             "heating_pump_pwm": {
-                "name": "Verwarmingscirculatiepomp PWM"
+                "name": "Verwarmingsomloppomp PWM"
             },
             "circulation_pump_delta_target": {
-                "name": "Circulatiepomp Delta doel"
+                "name": "Verwarmingsomloppomp delta doel (HUP)"
             },
             "circulation_pump_delta": {
-                "name": "Circulatiepomp Delta"
+                "name": "Verwarmingsomloppomp delta (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "Circulatiepomp PWM"
+                "name": "Verwarmingsomloppomp PWM (HUP)"
             },
             "cooling_energy_input": {
                 "name": "Gebruikte energie koeling"

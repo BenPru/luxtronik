@@ -19,7 +19,7 @@
                 "name": "Kompresor 2"
             },
             "pump_flow": {
-                "name": "Čerpadlo"
+                "name": "Ventilátor/čerpadlo zdroje tepla (VBO)"
             },
             "compressor_heater": {
                 "name": "Ohřev kompresoru"
@@ -37,19 +37,19 @@
                 "name": "Stav systému"
             },
             "circulation_pump_heating": {
-                "name": "Oběhové čerpadlo vytápění"
+                "name": "Oběhové čerpadlo vytápění (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Přídavné oběhové čerpadlo"
+                "name": "Přídavné oběhové čerpadlo (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Recirkulace TUV"
+                "name": "Oběhové čerpadlo TUV (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Cirkulace TUV"
             },
             "dhw_charging_pump": {
-                "name": "Čerpadlo pro dobíjení ohřívače vody"
+                "name": "Nabíjecí čerpadlo TUV (BLP)"
             },
             "solar_pump": {
                 "name": "Solární čerpadlo"
@@ -217,7 +217,7 @@
                 "name": "Faktor vlivu teploty místnosti na vytápění"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maximální rychlost oběhového čerpadla při vytápění"
+                "name": "Maximální otáčky oběhového čerpadla vytápění"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Maximální zvýšení teploty zpátečky vytápění"
@@ -1114,25 +1114,25 @@
                 }
             },
             "pump_flow_delta_target": {
-                "name": "požadovaný rozdíl průtoku čerpadla"
+                "name": "Požadovaný rozdíl teplot čerpadla zdroje tepla (VBO)"
             },
             "pump_flow_delta": {
-                "name": "Rozdíl průtoku čerpadla"
+                "name": "Rozdíl teplot čerpadla zdroje tepla (VBO)"
             },
             "pump_pwm": {
-                "name": "PWM čerpadla"
+                "name": "PWM čerpadla zdroje tepla (VBO)"
             },
             "heating_pump_pwm": {
-                "name": "PWM oběhového čerpadla topení"
+                "name": "PWM oběhového čerpadla vytápění"
             },
             "circulation_pump_delta_target": {
-                "name": "požadovaný rozdíl průtoku oběhového čerpadla"
+                "name": "Požadovaný rozdíl teplot oběhového čerpadla vytápění (HUP)"
             },
             "circulation_pump_delta": {
-                "name": "Rozdíl průtoku oběhového čerpadla"
+                "name": "Rozdíl teplot oběhového čerpadla vytápění (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "PWM oběhového čerpadla"
+                "name": "PWM oběhového čerpadla vytápění (HUP)"
             },
             "ventilation_supply_air_temperature": {
                 "name": "Teplota přiváděného vzduchu"

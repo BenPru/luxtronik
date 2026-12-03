@@ -185,9 +185,9 @@ If you own another model whose Smart Grid Status never shows SG2 closed, please 
 
 ## Domestic Water Status During Thermal Disinfection
 
-The heat pump controller briefly reports `no_request` while switching from normal domestic-water heating into a thermal disinfection run, even though the DHW recirculation pump keeps running. To keep energy accounting (for example a utility meter split by operating mode) from attributing that gap to idle time, the **Status** sensor keeps reporting `domestic_water` for up to 5 minutes after a genuine domestic-water state, for as long as the DHW recirculation pump is still running.
+The heat pump controller briefly reports `no_request` while switching from normal domestic-water heating into a thermal disinfection run, even though the hot water circulating pump (BUP) keeps running. To keep energy accounting (for example a utility meter split by operating mode) from attributing that gap to idle time, the **Status** sensor keeps reporting `domestic_water` for up to 5 minutes after a genuine domestic-water state, for as long as the hot water circulating pump (BUP) is still running.
 
-Two limits are deliberate: the hold never *starts* a `domestic_water` state on its own — the pump running by itself is not enough, a real domestic-water state must have preceded it — and it never overrides a genuine switch to heating or cooling. It also ends as soon as the pump stops, so in practice it lasts only the couple of minutes the transition actually takes; the 5-minute cap is a backstop against an installation whose recirculation pump runs continuously.
+Two limits are deliberate: the hold never *starts* a `domestic_water` state on its own — the pump running by itself is not enough, a real domestic-water state must have preceded it — and it never overrides a genuine switch to heating or cooling. It also ends as soon as the pump stops, so in practice it lasts only the couple of minutes the transition actually takes; the 5-minute cap is a backstop against an installation whose hot water circulating pump runs continuously.
 
 A visible side effect: for up to 5 minutes after *any* domestic-water cycle ends, not just before a disinfection run, the Status sensor lingers on `domestic_water` while the pump is still circulating.
 
@@ -346,7 +346,7 @@ Both entities — and the **Additional Heat Generator** running-state binary sen
 
 The controller has a venting program that runs a pump in on/off cycles to push trapped air out of its circuit — the same program as the venting menu on the controller display, typically used after filling or topping up the system. It is driven by three kinds of entities, all in the Config category of the Heating device:
 
-- **Venting HUP** / **Venting ZUP** switches select which pump the program runs: the heating circulation pump (HUP) or the additional circulation pump (ZUP). *Venting ZUP* is **disabled by default**, because the controller does not report whether a ZUP is fitted — enable it from the entity registry if yours has one.
+- **Venting HUP** / **Venting ZUP** switches select which pump the program runs: the heating circulating pump (HUP) or the additional circulating pump (ZUP). *Venting ZUP* is **disabled by default**, because the controller does not report whether a ZUP is fitted — enable it from the entity registry if yours has one.
 - **Venting runtime** (number, 1–6 h, **disabled by default**) sets how long the program runs.
 - **Venting active** starts and stops the program.
 
@@ -355,7 +355,7 @@ To vent a pump: set *Venting runtime*, turn on the pump's switch, then turn on *
 - On some units the selection stays on by itself, and the selected pump may already start running before *Venting active* is on. The controller may not respond for a short while after each write, so if turning on *Venting active* doesn't take effect, wait about half a minute and try again.
 - On at least one unit the selection was dropped when *Venting active* didn't follow within a few seconds. If the pump switch has flipped back off before you got there, repeat both steps more quickly.
 
-While the program runs, **Circulation pump heating** (HUP) or **Additional circulation pump** (ZUP) shows the pump turning on and off — short pauses are part of the cycle, not a fault. Turn *Venting active* off to stop early.
+While the program runs, **Heating circulating pump (HUP)** or **Additional circulating pump (ZUP)** shows the pump turning on and off — short pauses are part of the cycle, not a fault. Turn *Venting active* off to stop early.
 
 The controller's menu also lists other pumps (BUP, ZIP, the brine/fan pump, mixer circuits). They are not exposed yet: which parameter selects which pump has only been confirmed on hardware for the HUP and ZUP ([#802](https://github.com/BenPru/luxtronik/discussions/802)).
 
