@@ -140,6 +140,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     await _async_remove_efficiency_pump_percentage_sensors(hass, entry)
     await _async_remove_undetected_solar_entities(hass, entry, coordinator)
     await _async_remove_unconfigured_mixing_circuit_entities(hass, entry, coordinator)
+    await _async_remove_charging_pump_circulation_sensor(hass, entry, coordinator)
     await _async_remove_unsupported_entities(hass, entry, coordinator)
     await _async_remove_replaced_compressor_frequency(hass, entry, coordinator)
 
@@ -888,6 +889,37 @@ async def _async_remove_unconfigured_mixing_circuit_entities(
                     "Removed %s - its mixing circuit is not configured",
                     entity_id,
                 )
+
+
+async def _async_remove_charging_pump_circulation_sensor(
+    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
+) -> None:
+    """Drop the circulation pump sensor where hot water output 2 is BLP (#880).
+
+    Until 2026.12 `dhw_circulation_pump` was created, disabled by default, on
+    units whose output is the charging pump (P0085 = 1), as a duplicate of
+    `dhw_charging_pump` on the same output. It now carries the circulation
+    gate like the other circulation entities, so its registry entry would
+    linger as "no longer provided". `dhw_charging_pump` stays.
+
+    Removing is destructive, so it only happens when P0085 was returned and
+    reads charging pump.
+    """
+    if not coordinator.gate_condition_fails(LP.P0085_DHW_CHARGING_PUMP, "!= 1"):
+        return
+    unique_id = (
+        f"{P.BINARY_SENSOR}.{config_entry.data[CONF_HA_SENSOR_PREFIX]}"
+        f"_{SK.DHW_CIRCULATION_PUMP}"
+    )
+    ent_reg = async_get(hass)
+    entity_id = ent_reg.async_get_entity_id(P.BINARY_SENSOR, DOMAIN, unique_id)
+    if entity_id is not None:
+        ent_reg.async_remove(entity_id)
+        LOGGER.info(
+            "Removed %s - hot water output 2 is the charging pump, "
+            "not a circulation pump",
+            entity_id,
+        )
 
 
 def _unsupported_reason(
