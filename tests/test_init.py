@@ -266,6 +266,8 @@ class TestAsyncDeleteLegacyDevices:
         assert removed == {
             f"child_{DeviceKey.mixing_circuit_2}",
             f"child_{DeviceKey.mixing_circuit_3}",
+            f"child_{DeviceKey.circulation_pump}",
+            f"child_{DeviceKey.solar}",
         }
 
 

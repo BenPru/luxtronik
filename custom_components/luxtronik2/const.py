@@ -195,6 +195,8 @@ class DeviceKey(StrEnum):
     mixing_circuit_1 = "mixing_circuit_1"
     mixing_circuit_2 = "mixing_circuit_2"
     mixing_circuit_3 = "mixing_circuit_3"
+    circulation_pump = "circulation_pump"
+    solar = "solar"
 
 
 # Logical parts of the heat pump registered as HA child devices
@@ -206,6 +208,8 @@ CHILD_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (
     DeviceKey.mixing_circuit_1,
     DeviceKey.mixing_circuit_2,
     DeviceKey.mixing_circuit_3,
+    DeviceKey.circulation_pump,
+    DeviceKey.solar,
 )
 
 

@@ -1553,6 +1553,12 @@
         },
         "mixing_circuit_3": {
             "name": "MC3"
+        },
+        "circulation_pump": {
+            "name": "Circulation"
+        },
+        "solar": {
+            "name": "Solar"
         }
     },
     "config": {
