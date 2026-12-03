@@ -3531,6 +3531,119 @@ class TestMixingCircuitDevices:
             assert key not in coord.device_infos
 
 
+class TestCirculationAndSolarDevices:
+    """Circulation pump and Solar are children of the hot water device (#880)."""
+
+    @staticmethod
+    def _coordinator(
+        hass: HomeAssistant, *, dhw: bool = True, p0085: Any = 0, solar: bool = False
+    ) -> LuxtronikCoordinator:
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+        )
+        entry.add_to_hass(hass)
+        coord = _make_coordinator(
+            hass=hass,
+            calculations={
+                "ID_WEB_SoftStand": "V3.90.1",
+                "ID_WEB_Code_WP_akt": "LWP 10",
+                # A heating-only unit reads 75.0 on its unwired DHW sensor.
+                "ID_WEB_Zaehler_BetrZeitBW": 100 if dhw else 0,
+                "ID_WEB_Temperatur_TBW": 48.0 if dhw else 75.0,
+                "ID_WEB_Temperatur_TSS": 150.0,
+            },
+            parameters={
+                "ID_WP_SerienNummer_DATUM": 20230101,
+                "ID_WP_SerienNummer_HEX": 255,
+                "ID_Einst_BWZIP_akt": p0085,
+                "ID_BSTD_Solar": 0,
+            },
+            visibilities={"ID_Visi_Solar": 1 if solar else 0},
+        )
+        coord.config_entry = entry
+        coord.async_register_devices()
+        return coord
+
+    @staticmethod
+    def _device(
+        hass: HomeAssistant, coord: LuxtronikCoordinator, key: DeviceKey
+    ) -> dr.DeviceEntry | None:
+        assert coord.config_entry is not None
+        return dr.async_get(hass).async_get_device_by_identifier(
+            next(iter(coord.device_identifiers(key))), coord.config_entry.entry_id
+        )
+
+    @staticmethod
+    def _child(
+        hass: HomeAssistant, coord: LuxtronikCoordinator, key: DeviceKey
+    ) -> dr.ChildDeviceEntry | None:
+        assert coord.config_entry is not None
+        return dr.async_get(hass).async_get_child_device_by_identifier(
+            next(iter(coord.device_identifiers(key))), coord.config_entry.entry_id
+        )
+
+    def _assert_child_of_dhw(
+        self, hass: HomeAssistant, coord: LuxtronikCoordinator, key: DeviceKey
+    ) -> None:
+        dhw = self._device(hass, coord, DeviceKey.domestic_water)
+        assert dhw is not None
+        assert coord.device_infos[key]["parent_device_id"] == dhw.id
+        child = self._child(hass, coord, key)
+        assert child is not None
+        assert child.parent_device_id == dhw.id
+        assert coord.device_key_active(key) is True
+
+    async def test_circulation_pump_is_a_child_of_the_dhw_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord = self._coordinator(hass, p0085=0)
+        self._assert_child_of_dhw(hass, coord, DeviceKey.circulation_pump)
+
+    async def test_no_circulation_device_on_a_charging_pump_unit(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord = self._coordinator(hass, p0085=1)
+        assert coord.device_key_active(DeviceKey.circulation_pump) is False
+        assert DeviceKey.circulation_pump not in coord.device_infos
+
+    async def test_no_circulation_device_when_p0085_is_not_returned(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord = self._coordinator(hass, p0085=None)
+        assert coord.device_key_active(DeviceKey.circulation_pump) is False
+        assert DeviceKey.circulation_pump not in coord.device_infos
+
+    async def test_no_circulation_device_without_hot_water(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord = self._coordinator(hass, dhw=False, p0085=0)
+        assert coord.device_key_active(DeviceKey.circulation_pump) is False
+        assert DeviceKey.circulation_pump not in coord.device_infos
+
+    async def test_solar_is_a_child_of_the_dhw_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord = self._coordinator(hass, solar=True)
+        self._assert_child_of_dhw(hass, coord, DeviceKey.solar)
+
+    async def test_solar_without_hot_water_still_hangs_under_the_dhw_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        """The solar entities sat on the DHW device before, hot water or not."""
+        coord = self._coordinator(hass, dhw=False, solar=True)
+        self._assert_child_of_dhw(hass, coord, DeviceKey.solar)
+        assert coord.device_key_active(DeviceKey.domestic_water) is False
+
+    async def test_no_solar_and_no_hot_water_registers_neither(
+        self, hass: HomeAssistant
+    ) -> None:
+        coord = self._coordinator(hass, dhw=False, p0085=1, solar=False)
+        assert coord.device_key_active(DeviceKey.solar) is False
+        assert DeviceKey.solar not in coord.device_infos
+        assert self._device(hass, coord, DeviceKey.domestic_water) is None
+
+
 class TestCoordinatorSubDeviceParenting:
     """The four logical sub-devices hang off the physical heat pump device."""
 

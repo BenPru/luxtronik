@@ -789,9 +789,12 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             # ones are registered here rather than by the first entity.
             registered: dict[DeviceKey, str] = {DeviceKey.heatpump: heatpump_device_id}
             for key, info in sub_devices.items():
-                if self.device_key_active(key) and (
-                    device_id := self._register_device(hass, info)
-                ):
+                # Solar hangs under hot water even where no hot water is
+                # detected: its entities sat on that device before #880.
+                needed = self.device_key_active(key) or (
+                    key is DeviceKey.domestic_water and self.has_solar
+                )
+                if needed and (device_id := self._register_device(hass, info)):
                     registered[key] = device_id
             for key in MIXING_CIRCUIT_TYPE_PARAMETERS:
                 # Only active parents are registered, so this is exactly
@@ -800,6 +803,13 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 if parent_key is not None and parent_key in registered:
                     device_infos[key] = self._register_child_device(
                         hass, key, registered[parent_key]
+                    )
+            for key in (DeviceKey.circulation_pump, DeviceKey.solar):
+                if self.device_key_active(key) and (
+                    DeviceKey.domestic_water in registered
+                ):
+                    device_infos[key] = self._register_child_device(
+                        hass, key, registered[DeviceKey.domestic_water]
                     )
         self.device_infos = device_infos
 
@@ -850,10 +860,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     def _register_child_device(
         self, hass: HomeAssistant, key: DeviceKey, parent_device_id: str
     ) -> ChildDeviceInfo:
-        """Register a mixing circuit as a child of the device it serves.
+        """Register a child device under the device it belongs to.
 
-        HA refuses to reparent a child device, so when the installer changed
-        the circuit type the old child is removed first. HA keeps it as a
+        HA refuses to reparent a child device, so when its parent changed
+        (an installer changed a mixing circuit's type) the old child is
+        removed first. HA keeps it as a
         deleted device and restores it (same id, area, name) when it is
         re-created here; its entities come back from the entity registry's
         deleted store with their entity IDs and customisations. A
@@ -882,6 +893,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         if (
             existing is None
             and child.area_id is None
+            and key in MIXING_CIRCUIT_TYPE_PARAMETERS
             and self.mixing_circuit_type(key) is LuxMkTypes.heating_cooling
         ):
             heatpump = registry.async_get(parent_device_id)
@@ -1360,6 +1372,14 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             # Configured, and the device it hangs under is there too.
             parent_key = self._mixing_circuit_parent(device_key)
             return parent_key is not None and self.device_key_active(parent_key)
+        if device_key == DeviceKey.circulation_pump:
+            # P0085 only tells ZIP from BLP; whether a pump is fitted cannot
+            # be read, so a user without one disables the device.
+            return (
+                self.has_domestic_water and self._detect_dhw_circulation_pump_present()
+            )
+        if device_key == DeviceKey.solar:
+            return self.has_solar
         raise NotImplementedError
 
     @property
