@@ -1593,10 +1593,11 @@ class TestDhwTargetControllerSensor:
     Smart Grid / PV raise: twelve of thirteen divergent value combinations in
     the corpus fit exactly, the thirteenth carries an offset, and on that unit
     the tank climbed past P0105 towards C0018. On series 1 and 2 it reads the
-    applied P0002 plus that raise, at 90.1 too (V2.90.1 write test,
-    2026-12-02). Both are the target the compressor works towards, so the
-    sensor exists on every series from 90.1. Below 90.1 it is not exposed
-    (yet). See DHW_TARGET_REGISTERS.md.
+    applied P0002 plus that raise, at 90.1 too (series 2 tested on V2.90.1,
+    2026-12-02; series 1 is the same build, untested). Both are, per the
+    firmware analysis, the target the compressor works towards, so the sensor
+    exists on every series from 90.1. Below 90.1 it is not exposed. See
+    DHW_TARGET_REGISTERS.md.
     """
 
     @staticmethod

@@ -995,12 +995,14 @@ SENSORS: list[descr] = [
     # gets there depends on the series, not only the version:
     # - series 3 from minor 90.1: min(P0002, P0105) plus that raise;
     # - series 1 and 2, 90.1 included: the applied P0002 plus that raise
-    #   (V2.90.1 write test, 2026-12-02).
-    # Both are the target the compressor works towards, so the sensor stays on
-    # for every series from 90.1. The P0002 form differs from the P0105 the
-    # DHW entities show whenever Deckung WP has dropped. The 90.1 gate is
-    # where the sensor started, not a known change in meaning; whether to
-    # extend it to older firmware is open. See DHW_TARGET_REGISTERS.md.
+    #   (series 2 tested on V2.90.1, 2026-12-02; series 1 is the same build,
+    #   untested).
+    # Both are, per the firmware analysis, the target the compressor works
+    # towards, so the sensor stays on for every series from 90.1 (decided in
+    # the review of #911). Both differ from the P0105 the DHW entities show
+    # whenever Deckung WP has dropped. On series 1 and 2 the 90.1 gate is where
+    # the sensor started, not a known change in meaning; whether to extend it
+    # to older firmware is open. See DHW_TARGET_REGISTERS.md.
     descr(
         key=SensorKey.DHW_TARGET_TEMPERATURE_CONTROLLER,
         luxtronik_key=LC.C0018_DHW_TARGET_TEMPERATURE_CONTROLLER,
