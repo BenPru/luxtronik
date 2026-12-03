@@ -192,12 +192,21 @@ class DeviceKey(StrEnum):
     cooling = "cooling"
     ventilation = "ventilation"
     energy_management = "energy_management"
+    mixing_circuit_1 = "mixing_circuit_1"
+    mixing_circuit_2 = "mixing_circuit_2"
+    mixing_circuit_3 = "mixing_circuit_3"
 
 
 # Logical parts of the heat pump registered as HA child devices
 # (`parent_device_id`), so they inherit its area. The other sub-devices are
-# full devices linked by `via_device_id`.
-CHILD_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (DeviceKey.energy_management,)
+# full devices linked by `via_device_id`. The coordinator parents each child
+# device per key; it is not always the heat pump itself.
+CHILD_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (
+    DeviceKey.energy_management,
+    DeviceKey.mixing_circuit_1,
+    DeviceKey.mixing_circuit_2,
+    DeviceKey.mixing_circuit_3,
+)
 
 
 MIN_TIME_BETWEEN_UPDATES: Final = timedelta(seconds=10)
@@ -717,6 +726,13 @@ LUX_PARAMETER_MK_SENSORS: Final = [
     LuxParameter.P0130_MIXING_CIRCUIT2_TYPE,
     LuxParameter.P0780_MIXING_CIRCUIT3_TYPE,
 ]
+
+# The register that says whether each mixing circuit is configured.
+MIXING_CIRCUIT_TYPE_PARAMETERS: Final[dict[DeviceKey, LuxParameter]] = {
+    DeviceKey.mixing_circuit_1: LuxParameter.P0042_MIXING_CIRCUIT1_TYPE,
+    DeviceKey.mixing_circuit_2: LuxParameter.P0130_MIXING_CIRCUIT2_TYPE,
+    DeviceKey.mixing_circuit_3: LuxParameter.P0780_MIXING_CIRCUIT3_TYPE,
+}
 
 
 # region Lux calculations

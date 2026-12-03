@@ -1544,6 +1544,15 @@
         },
         "energy_management": {
             "name": "Energie"
+        },
+        "mixing_circuit_1": {
+            "name": "MK1"
+        },
+        "mixing_circuit_2": {
+            "name": "MK2"
+        },
+        "mixing_circuit_3": {
+            "name": "MK3"
         }
     },
     "config": {
