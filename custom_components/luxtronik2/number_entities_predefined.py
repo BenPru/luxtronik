@@ -282,7 +282,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT1_END_TEMPERATURE,
         luxtronik_key=LP.P0014_HEATING_CURVE_CIRCUIT1_END_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_1,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=20.0,
@@ -295,7 +295,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT1_PARALLEL_SHIFT_TEMPERATURE,
         luxtronik_key=LP.P0015_HEATING_CURVE_CIRCUIT1_PARALLEL_SHIFT_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_1,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=5.0,
@@ -308,7 +308,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT1_NIGHT_TEMPERATURE,
         luxtronik_key=LP.P0016_HEATING_CURVE_CIRCUIT1_NIGHT_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_1,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=-15.0,
@@ -321,7 +321,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT2_END_TEMPERATURE,
         luxtronik_key=LP.P0141_HEATING_CURVE_CIRCUIT2_END_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_2,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=20.0,
@@ -334,7 +334,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT2_PARALLEL_SHIFT_TEMPERATURE,
         luxtronik_key=LP.P0142_HEATING_CURVE_CIRCUIT2_PARALLEL_SHIFT_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_2,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=5.0,
@@ -347,7 +347,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT2_NIGHT_TEMPERATURE,
         luxtronik_key=LP.P0143_HEATING_CURVE_CIRCUIT2_NIGHT_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_2,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=-15.0,
@@ -360,7 +360,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT3_END_TEMPERATURE,
         luxtronik_key=LP.P0774_HEATING_CURVE_CIRCUIT3_END_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_3,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=20.0,
@@ -373,7 +373,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT3_PARALLEL_SHIFT_TEMPERATURE,
         luxtronik_key=LP.P0775_HEATING_CURVE_CIRCUIT3_PARALLEL_SHIFT_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_3,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=5.0,
@@ -386,7 +386,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT3_NIGHT_TEMPERATURE,
         luxtronik_key=LP.P0776_HEATING_CURVE_CIRCUIT3_NIGHT_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_3,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=-15.0,
@@ -788,7 +788,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.COOLING_TARGET_TEMPERATURE_MK1,
         luxtronik_key=LP.P0132_COOLING_TARGET_TEMPERATURE_MK1,
-        device_key=DeviceKey.cooling,
+        device_key=DeviceKey.mixing_circuit_1,
+        device_gate=DeviceKey.cooling,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         min_value_luxtronik_key=LP.P0993_COOLING_MIN_FLOW_OUT_TEMPERATURE,
@@ -807,7 +808,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.COOLING_TARGET_TEMPERATURE_MK2,
         luxtronik_key=LP.P0133_COOLING_TARGET_TEMPERATURE_MK2,
-        device_key=DeviceKey.cooling,
+        device_key=DeviceKey.mixing_circuit_2,
+        device_gate=DeviceKey.cooling,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         min_value_luxtronik_key=LP.P0993_COOLING_MIN_FLOW_OUT_TEMPERATURE,
@@ -822,7 +824,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.COOLING_TARGET_TEMPERATURE_MK3,
         luxtronik_key=LP.P0966_COOLING_TARGET_TEMPERATURE_MK3,
-        device_key=DeviceKey.cooling,
+        device_key=DeviceKey.mixing_circuit_3,
+        device_gate=DeviceKey.cooling,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         min_value_luxtronik_key=LP.P0993_COOLING_MIN_FLOW_OUT_TEMPERATURE,
