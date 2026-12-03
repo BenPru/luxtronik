@@ -161,9 +161,10 @@ SENSORS_INDEX: list[descr_index] = [
 
 # C0184 (fan) by model code (C0078), each raw code next to its decoded name.
 # Items are separated by commas only - names may hold spaces ("LW SEC 2").
-# rpm confirmed on the display of an LP11V and an LW SEC 2 (#874); the LP11V
-# is taken for its LP*V siblings.
-_FAN_RPM_MODELS = "85,87,88,89,90,LW SEC 2,LP5V,LP8V,LP11V,LP16V"
+# rpm confirmed on the display of an LP11V and an LW SEC 2 (#874) and an LW 8
+# (#913); the LP11V is taken for its LP*V siblings, the LW 8 for its LW 12
+# sibling.
+_FAN_RPM_MODELS = "81,82,85,87,88,89,90,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V"
 # The fan's control signal in 0.1 V, as the controller display shows it.
 _FAN_VOLT_MODELS = "77,LD9V"
 # Liquid-line sensors TFL1/TFL2 (C0249/C0250) by model, in the same form. Seen
@@ -731,8 +732,9 @@ SENSORS: list[descr] = [
     # compressor-speed gate. The library types it rpm, but what it holds
     # depends on the fan, so it is split by model (C0078):
     # - rpm, confirmed against the display on an LP11V (311 vs 310 rpm) and an
-    #   LW SEC 2 (600 vs 600 rpm), the LP11V taken for its LP*V siblings:
-    #   enabled by default.
+    #   LW SEC 2 (600 vs 600 rpm) and an LW 8 (490 vs 489 rpm), the LP11V
+    #   taken for its LP*V siblings and the LW 8 for the LW 12: enabled by
+    #   default.
     # - LD9V: the fan's 2-10 V control signal in 0.1 V, as its display shows
     #   it (59 = 5.9 V running, 5 = 0.5 V idle or defrosting): own sensor.
     # - any other air inverter: rpm as the library says, unconfirmed, so
