@@ -166,6 +166,7 @@ class TestAsyncDeleteLegacyDevices:
 
         device_registry = MagicMock()
         device_registry.async_remove_device = MagicMock()
+        device_registry.async_get_child_device_by_identifier.return_value = None
 
         coordinator = MagicMock()
         coordinator.device_infos = {DeviceKey.heatpump: MagicMock()}
@@ -197,6 +198,7 @@ class TestAsyncDeleteLegacyDevices:
 
         device_registry = MagicMock()
         device_registry.async_remove_device = MagicMock()
+        device_registry.async_get_child_device_by_identifier.return_value = None
 
         coordinator = MagicMock()
         coordinator.device_infos = {DeviceKey.heatpump: MagicMock()}
