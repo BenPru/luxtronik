@@ -163,31 +163,31 @@
                 "name": "Verwarmingscurve 's nachts reductie"
             },
             "heating_curve_circuit1_end_temperature": {
-                "name": "VC1 Eindpunt Verwarmingscurve"
+                "name": "Eindpunt verwarmingscurve"
             },
             "heating_curve_circuit1_parallel_shift_temperature": {
-                "name": "VC1 Verwarmingscurve parallelle verschuiving"
+                "name": "Verwarmingscurve parallelle verschuiving"
             },
             "heating_curve_circuit1_night_temperature": {
-                "name": "VC1 Verwarmingscurve 's nachts reductie"
+                "name": "Verwarmingscurve nachtverlaging"
             },
             "heating_curve_circuit2_end_temperature": {
-                "name": "VC2 Eindpunt Verwarmingscurve"
+                "name": "Eindpunt verwarmingscurve"
             },
             "heating_curve_circuit2_parallel_shift_temperature": {
-                "name": "VC2 Verwarmingscurve parallelle verschuiving"
+                "name": "Verwarmingscurve parallelle verschuiving"
             },
             "heating_curve_circuit2_night_temperature": {
-                "name": "VC2 Verwarmingscurve 's nachts reductie"
+                "name": "Verwarmingscurve nachtverlaging"
             },
             "heating_curve_circuit3_end_temperature": {
-                "name": "VC3 Eindpunt Verwarmingscurve"
+                "name": "Eindpunt verwarmingscurve"
             },
             "heating_curve_circuit3_parallel_shift_temperature": {
-                "name": "VC3 Verwarmingscurve parallelle verschuiving"
+                "name": "Verwarmingscurve parallelle verschuiving"
             },
             "heating_curve_circuit3_night_temperature": {
-                "name": "VC3 Verwarmingscurve 's nachts reductie"
+                "name": "Verwarmingscurve nachtverlaging"
             },
             "dhw_target_temperature": {
                 "name": "Doeltemperatuur"
@@ -253,13 +253,13 @@
                 "name": "Vertragingstijd einde koeling"
             },
             "cooling_target_temperature_mk1": {
-                "name": "Verkoelend doel"
+                "name": "Koeling doeltemperatuur"
             },
             "cooling_target_temperature_mk2": {
-                "name": "Verkoelend doel"
+                "name": "Koeling doeltemperatuur"
             },
             "cooling_target_temperature_mk3": {
-                "name": "Verkoelend doel"
+                "name": "Koeling doeltemperatuur"
             },
             "cooling_min_flow_out_temperature": {
                 "name": "Minimale aanvoertemperatuur koeling"
@@ -998,22 +998,22 @@
                 "name": "Aanvoertemperatuur"
             },
             "flow_in_circuit1_temperature": {
-                "name": "Circuit van de aanvoertemperatuur 1"
+                "name": "Aanvoertemperatuur"
             },
             "flow_in_circuit2_temperature": {
-                "name": "Circuit van de aanvoertemperatuur 2"
+                "name": "Aanvoertemperatuur"
             },
             "flow_in_circuit3_temperature": {
-                "name": "Circuit van de aanvoertemperatuur 3"
+                "name": "Aanvoertemperatuur"
             },
             "flow_in_circuit1_target_temperature": {
-                "name": "Voeding doeltemperatuurcircuit 1"
+                "name": "Aanvoer doeltemperatuur"
             },
             "flow_in_circuit2_target_temperature": {
-                "name": "Voeding doeltemperatuurcircuit 2"
+                "name": "Aanvoer doeltemperatuur"
             },
             "flow_in_circuit3_target_temperature": {
-                "name": "Voeding doeltemperatuurcircuit 3"
+                "name": "Aanvoer doeltemperatuur"
             },
             "flow_out_temperature": {
                 "name": "Retourtemperatuur"
@@ -1467,7 +1467,7 @@
                 }
             },
             "heating_mode_mk1": {
-                "name": "Verwarmingsmodus MK1",
+                "name": "Verwarmingsmodus",
                 "state": {
                     "off": "Uit",
                     "automatic": "Automatisch",
@@ -1476,7 +1476,7 @@
                 }
             },
             "heating_mode_mk2": {
-                "name": "Verwarmingsmodus MK2",
+                "name": "Verwarmingsmodus",
                 "state": {
                     "off": "Uit",
                     "automatic": "Automatisch",
@@ -1485,7 +1485,7 @@
                 }
             },
             "heating_mode_mk3": {
-                "name": "Verwarmingsmodus MK3",
+                "name": "Verwarmingsmodus",
                 "state": {
                     "off": "Uit",
                     "automatic": "Automatisch",
@@ -1544,6 +1544,15 @@
         },
         "energy_management": {
             "name": "Energie"
+        },
+        "mixing_circuit_1": {
+            "name": "MK1"
+        },
+        "mixing_circuit_2": {
+            "name": "MK2"
+        },
+        "mixing_circuit_3": {
+            "name": "MK3"
         }
     },
     "config": {

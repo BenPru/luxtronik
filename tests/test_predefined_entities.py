@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 import importlib
+import json
+from pathlib import Path
 import pkgutil
 import re
 from unittest.mock import patch
@@ -573,8 +575,64 @@ class TestEnergyManagementDevice:
             for d in [*_all_descriptions(), EVU2_MANUAL_SWITCH]
             if d.device_gate is not None
         }
-        assert gated == {"smart_grid_dhw_increase": DeviceKey.domestic_water}
+        assert gated.pop("smart_grid_dhw_increase") is DeviceKey.domestic_water
+        # The cooling targets are the only other gated descriptions.
+        assert set(gated) == {f"cooling_target_temperature_mk{n}" for n in (1, 2, 3)}
 
     def test_pv_mode_selector_stays_on_the_heatpump(self):
         """P0119 is the pool/PV register; pool and PV can't be told apart (#571)."""
         assert "pv_mode_selector" in self._keys_on(DeviceKey.heatpump)
+
+
+class TestMixingCircuitDevices:
+    """Each mixing circuit's entities sit on that circuit's own device (#880)."""
+
+    _TRANSLATIONS = Path(luxtronik2.__file__).parent / "translations"
+    _LANGUAGES = ("en", "de", "nl", "cs", "pl")
+
+    @staticmethod
+    def _circuit_keys(n: int) -> set[str]:
+        return {
+            f"heating_curve_circuit{n}_end_temperature",
+            f"heating_curve_circuit{n}_parallel_shift_temperature",
+            f"heating_curve_circuit{n}_night_temperature",
+            f"heating_mode_mk{n}",
+            f"flow_in_circuit{n}_temperature",
+            f"flow_in_circuit{n}_target_temperature",
+            f"cooling_target_temperature_mk{n}",
+        }
+
+    @staticmethod
+    def _keys_on(device_key: DeviceKey) -> set[str]:
+        return {str(d.key) for d in _all_descriptions() if d.device_key == device_key}
+
+    def test_exactly_these_descriptions_sit_on_each_circuit_device(self):
+        for n in (1, 2, 3):
+            assert self._keys_on(DeviceKey[f"mixing_circuit_{n}"]) == (
+                self._circuit_keys(n)
+            )
+
+    def test_cooling_targets_keep_the_cooling_gate(self):
+        by_key = {str(d.key): d for d in _all_descriptions()}
+        for n, type_register in (
+            (1, LuxParameter.P0042_MIXING_CIRCUIT1_TYPE),
+            (2, LuxParameter.P0130_MIXING_CIRCUIT2_TYPE),
+            (3, LuxParameter.P0780_MIXING_CIRCUIT3_TYPE),
+        ):
+            description = by_key[f"cooling_target_temperature_mk{n}"]
+            assert description.device_gate is DeviceKey.cooling
+            assert description.entity_active == (
+                (type_register, "in 3,4,cooling,heating_cooling"),
+            )
+
+    def test_circuit_names_carry_no_circuit_number(self):
+        """The device name carries the number, so the entity name must not."""
+        for language in self._LANGUAGES:
+            entities = json.loads(
+                (self._TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+            )["entity"]
+            for n in (1, 2, 3):
+                for key in self._circuit_keys(n):
+                    domain = next(d for d, v in entities.items() if key in v)
+                    name = entities[domain][key]["name"]
+                    assert not any(c in name for c in "123"), (language, key, name)

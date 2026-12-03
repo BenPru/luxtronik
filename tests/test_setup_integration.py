@@ -684,6 +684,275 @@ async def test_write_service_accepts_the_child_device_on_ha_2026_9(
     assert write.await_count == 1
 
 
+_CIRCUIT_TYPE_REGISTERS = {
+    1: "ID_Einst_MK1Typ_akt",
+    2: "ID_Einst_MK2Typ_akt",
+    3: "ID_Einst_MK3Typ_akt",
+}
+_CIRCUIT1_CURVES = tuple(
+    f"number.{DOMAIN}_{key}"
+    for key in (
+        SensorKey.HEATING_CURVE_CIRCUIT1_END_TEMPERATURE,
+        SensorKey.HEATING_CURVE_CIRCUIT1_PARALLEL_SHIFT_TEMPERATURE,
+        SensorKey.HEATING_CURVE_CIRCUIT1_NIGHT_TEMPERATURE,
+    )
+)
+
+
+def _circuit_client(types: dict[int, int]) -> FakeLuxtronikClient:
+    """A unit with the given mixing circuits configured, by circuit number."""
+    return FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+        parameters={
+            **DEFAULT_PARAMETERS,
+            # The circuit 1 curves and the circuit 2 cooling target, which
+            # only exist when the controller returns their registers.
+            "ID_Einst_HzMK1E_akt": 35.0,
+            "ID_Einst_HzMK1ANH_akt": 29.0,
+            "ID_Einst_HzMK1ABS_akt": 0.0,
+            "ID_Sollwert_KuCft2_akt": 20.0,
+            **{_CIRCUIT_TYPE_REGISTERS[mk]: value for mk, value in types.items()},
+        },
+        calculations={**DEFAULT_CALCULATIONS, "ID_WEB_Temperatur_TFB2": 28.0},
+    )
+
+
+async def _setup_circuit_entry(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    types: dict[int, int],
+    entry: MockConfigEntry | None = None,
+) -> tuple[MockConfigEntry, FakeLuxtronikClient]:
+    client = _circuit_client(types)
+    _patch_client(monkeypatch, client)
+    if entry is None:
+        entry = _make_entry()
+        entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry, client
+
+
+def _circuit_device(
+    hass: HomeAssistant, entry: MockConfigEntry, key: DeviceKey
+) -> dr.ChildDeviceEntry | None:
+    (identifier,) = entry.runtime_data.device_identifiers(key)
+    return dr.async_get(hass).async_get_child_device_by_identifier(
+        identifier, entry.entry_id
+    )
+
+
+def _preset_areas(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    """Put the heat pump in "Utility" and heating in "Floor" before setup.
+
+    Returns Floor's area id. The identifiers are the fake client's serial
+    rendered the way the coordinator builds them.
+    """
+    from homeassistant.helpers import area_registry as ar
+
+    areas = ar.async_get(hass)
+    utility = areas.async_create("Utility")
+    floor = areas.async_create("Floor")
+    dev_reg = dr.async_get(hass)
+    for suffix, area_id in (
+        (DeviceKey.heatpump, utility.id),
+        (DeviceKey.heating, floor.id),
+    ):
+        device = dev_reg.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, f"20230101_0ff_{suffix}")},
+        )
+        dev_reg.async_update_device(device.id, area_id=area_id)
+    return floor.id
+
+
+async def test_circuit_entities_sit_on_their_circuit_device(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A heating circuit hangs under heating, a cooling circuit under cooling."""
+    entry, _ = await _setup_circuit_entry(hass, monkeypatch, {1: 1, 2: 3})
+    heating = _device(hass, entry, DeviceKey.heating)
+    cooling = _device(hass, entry, DeviceKey.cooling)
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    circuit2 = _device(hass, entry, DeviceKey.mixing_circuit_2)
+    ent_reg = er.async_get(hass)
+
+    assert isinstance(circuit1, dr.ChildDeviceEntry)
+    assert circuit1.parent_device_id == heating.id
+    assert isinstance(circuit2, dr.ChildDeviceEntry)
+    assert circuit2.parent_device_id == cooling.id
+    for entity_id in _CIRCUIT1_CURVES:
+        entity = ent_reg.async_get(entity_id)
+        assert entity is not None, entity_id
+        assert entity.device_id == circuit1.id, entity_id
+    for entity_id in (
+        f"sensor.{DOMAIN}_{SensorKey.FLOW_IN_CIRCUIT2_TEMPERATURE}",
+        f"number.{DOMAIN}_{SensorKey.COOLING_TARGET_TEMPERATURE_MK2}",
+    ):
+        entity = ent_reg.async_get(entity_id)
+        assert entity is not None, entity_id
+        assert entity.device_id == circuit2.id, entity_id
+    assert DeviceKey.mixing_circuit_3 not in entry.runtime_data.device_infos
+    assert _circuit_device(hass, entry, DeviceKey.mixing_circuit_3) is None
+
+
+async def test_existing_circuit_entity_moves_and_keeps_its_entity_id(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An upgrade re-links a curve from heating to its circuit; no new entity."""
+    _patch_client(monkeypatch, _circuit_client({1: 1}))
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    heating = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, f"20230101_0ff_{DeviceKey.heating}")},
+    )
+    ent_reg = er.async_get(hass)
+    unique_id = f"number.{DOMAIN}_{SensorKey.HEATING_CURVE_CIRCUIT1_END_TEMPERATURE}"
+    before = ent_reg.async_get_or_create(
+        "number",
+        DOMAIN,
+        unique_id,
+        config_entry=entry,
+        device_id=heating.id,
+        suggested_object_id="my_curve",
+    )
+    assert before.entity_id == "number.my_curve"
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    after = ent_reg.async_get("number.my_curve")
+    assert after is not None
+    assert after.unique_id == unique_id
+    assert after.device_id == circuit1.id
+    assert [
+        e.entity_id
+        for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)
+        if e.unique_id == unique_id
+    ] == ["number.my_curve"]
+
+
+async def test_circuit_entities_keep_the_heating_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A heating circuit inherits the heating device's area, not the heat pump's."""
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    floor_id = _preset_areas(hass, entry)
+    await _setup_circuit_entry(hass, monkeypatch, {1: 1}, entry)
+
+    entity = er.async_get(hass).async_get(_CIRCUIT1_CURVES[0])
+    assert entity is not None
+    assert er.async_get_effective_area_id(hass, entity) == floor_id
+
+
+async def test_type4_circuit_takes_the_heating_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new heating/cooling circuit hangs under the heat pump in heating's area."""
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    floor_id = _preset_areas(hass, entry)
+    await _setup_circuit_entry(hass, monkeypatch, {1: 4}, entry)
+
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    assert isinstance(circuit1, dr.ChildDeviceEntry)
+    assert circuit1.parent_device_id == _device(hass, entry, DeviceKey.heatpump).id
+    assert circuit1.area_id == floor_id
+
+
+async def test_unconfigured_circuit_device_is_pruned(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A circuit the installer switched off loses its device and entities."""
+    entry, client = await _setup_circuit_entry(hass, monkeypatch, {1: 1})
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+
+    client.parameters.set("ID_Einst_MK1Typ_akt", 0)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert _circuit_device(hass, entry, DeviceKey.mixing_circuit_1) is None
+    ent_reg = er.async_get(hass)
+    assert er.async_entries_for_device(ent_reg, circuit1.id) == []
+    for entity_id in _CIRCUIT1_CURVES:
+        assert ent_reg.async_get(entity_id) is None, entity_id
+
+
+async def test_type_change_keeps_entity_ids(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Switching a circuit to heating/cooling moves it under the heat pump.
+
+    HA cannot reparent a child device, so the old one is removed and its
+    entities re-created on the new one, under the same entity IDs.
+    """
+    entry, client = await _setup_circuit_entry(hass, monkeypatch, {1: 1})
+
+    client.parameters.set("ID_Einst_MK1Typ_akt", 4)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    assert isinstance(circuit1, dr.ChildDeviceEntry)
+    assert circuit1.parent_device_id == _device(hass, entry, DeviceKey.heatpump).id
+    ent_reg = er.async_get(hass)
+    for entity_id in _CIRCUIT1_CURVES:
+        entity = ent_reg.async_get(entity_id)
+        assert entity is not None, entity_id
+        assert entity.device_id == circuit1.id, entity_id
+
+
+async def test_type_change_keeps_customisations_and_the_user_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A type change re-creates the circuit device, but HA restores it.
+
+    The removed child device is stored as deleted and comes back with the
+    same id, area and name; its entities come back with their customised
+    entity IDs and names. The type 4 heating-area copy must not overwrite
+    an area the user set, even though heating sits in a different area.
+    """
+    from homeassistant.helpers import area_registry as ar
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    floor_id = _preset_areas(hass, entry)
+    entry, client = await _setup_circuit_entry(hass, monkeypatch, {1: 1}, entry)
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+    ent_reg.async_update_entity(
+        _CIRCUIT1_CURVES[0], new_entity_id="number.my_curve", name="My curve"
+    )
+    circuit1 = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    attic = ar.async_get(hass).async_create("Attic")
+    dev_reg.async_update_child_device(circuit1.id, area_id=attic.id)
+    assert attic.id != floor_id
+
+    client.parameters.set("ID_Einst_MK1Typ_akt", 4)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    restored = _device(hass, entry, DeviceKey.mixing_circuit_1)
+    assert isinstance(restored, dr.ChildDeviceEntry)
+    assert restored.parent_device_id == _device(hass, entry, DeviceKey.heatpump).id
+    assert restored.id == circuit1.id
+    assert restored.area_id == attic.id
+    entity = ent_reg.async_get("number.my_curve")
+    assert entity is not None
+    assert entity.name == "My curve"
+    assert entity.device_id == restored.id
+    assert ent_reg.async_get(_CIRCUIT1_CURVES[0]) is None
+
+
 async def test_empty_hot_water_device_is_removed_without_a_deprecated_lookup(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,

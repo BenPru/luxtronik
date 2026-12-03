@@ -43,7 +43,6 @@ from .common import (
     normalize_sensor_value,
 )
 from .const import (
-    CHILD_DEVICE_KEYS,
     CONF_CALCULATIONS,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
@@ -61,6 +60,7 @@ from .const import (
     LOGGER,
     LUX_PARAMETER_MK_SENSORS,
     LUX_SCHEDULE_TIME_24_00,
+    MIXING_CIRCUIT_TYPE_PARAMETERS,
     UPDATE_INTERVAL_OPTIONS,
     DeviceKey,
     LuxCalculation as LC,
@@ -129,6 +129,23 @@ READONLY_FIRMWARE_FORUM_URL: Final = "https://forum.iobroker.net/post/1357814"
 # _detect_solar_present() keeps its own buffer pair (0.0 / 150.0): 150.0 is
 # buffer-specific and deliberately not in this set.
 LUX_TEMPERATURE_SENTINELS: Final[frozenset[float]] = frozenset({0.0, 5.0, 75.0})
+
+# The logical sub-devices, linked to the heat pump with `via_device_id`.
+SUB_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (
+    DeviceKey.heating,
+    DeviceKey.domestic_water,
+    DeviceKey.cooling,
+    DeviceKey.ventilation,
+)
+
+# The device a mixing circuit hangs under, by its type (#880). A
+# heating/cooling circuit serves both sides, so it goes on the heat pump.
+MIXING_CIRCUIT_PARENTS: Final[dict[LuxMkTypes, DeviceKey]] = {
+    LuxMkTypes.discharge: DeviceKey.heating,
+    LuxMkTypes.load: DeviceKey.heating,
+    LuxMkTypes.cooling: DeviceKey.cooling,
+    LuxMkTypes.heating_cooling: DeviceKey.heatpump,
+}
 
 
 def _write_confirmed(written: Any, confirmed: Any) -> bool:
@@ -718,7 +735,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         self,
         key: DeviceKey = DeviceKey.heatpump,
     ) -> DeviceInfo | ChildDeviceInfo:
-        if key not in self.device_infos:
+        # Only build while nothing is built yet: a key still missing after
+        # setup (an unconfigured circuit) falls through to a bare device info
+        # rather than re-running the registry writes.
+        if not self.device_infos:
             self._create_device_infos(self.hass, self._config)
         device_info = self.device_infos.get(key)
         if device_info is None:
@@ -747,27 +767,40 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     ):
         host = config[CONF_HOST]
         heatpump = self._build_device_info(DeviceKey.heatpump, host)
-        heatpump_device_id = self._register_heatpump(hass, heatpump)
+        heatpump_device_id = self._register_device(hass, heatpump)
         # Built as one map and assigned in a single step: `__init__` prunes the
         # device registry against `device_infos`, so a half-filled map would
         # read as "these devices are gone".
         device_infos: dict[DeviceKey, DeviceInfo | ChildDeviceInfo] = {
             DeviceKey.heatpump: heatpump
         }
-        for key in (
-            DeviceKey.heating,
-            DeviceKey.domestic_water,
-            DeviceKey.cooling,
-            DeviceKey.ventilation,
-        ):
-            device_infos[key] = self._build_device_info(key, host, heatpump_device_id)
+        sub_devices = {
+            key: self._build_device_info(key, host, heatpump_device_id)
+            for key in SUB_DEVICE_KEYS
+        }
+        device_infos.update(sub_devices)
         if heatpump_device_id is not None:
             # A child device needs its parent's registry id; without a config
             # entry there is none, and nothing would register it anyway.
-            for key in CHILD_DEVICE_KEYS:
-                device_infos[key] = self._build_child_device_info(
-                    key, heatpump_device_id
-                )
+            device_infos[DeviceKey.energy_management] = self._build_child_device_info(
+                DeviceKey.energy_management, heatpump_device_id
+            )
+            # A mixing circuit's parent may be a sub-device, so the active
+            # ones are registered here rather than by the first entity.
+            registered: dict[DeviceKey, str] = {DeviceKey.heatpump: heatpump_device_id}
+            for key, info in sub_devices.items():
+                if self.device_key_active(key) and (
+                    device_id := self._register_device(hass, info)
+                ):
+                    registered[key] = device_id
+            for key in MIXING_CIRCUIT_TYPE_PARAMETERS:
+                # Only active parents are registered, so this is exactly
+                # `device_key_active(key)`: configured, and its parent active.
+                parent_key = self._mixing_circuit_parent(key)
+                if parent_key is not None and parent_key in registered:
+                    device_infos[key] = self._register_child_device(
+                        hass, key, registered[parent_key]
+                    )
         self.device_infos = device_infos
 
     @callback
@@ -782,16 +815,17 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         """
         self._create_device_infos(self.hass, self._config)
 
-    def _register_heatpump(
+    def _register_device(
         self,
         hass: HomeAssistant,
-        heatpump: DeviceInfo,
+        info: DeviceInfo,
     ) -> str | None:
-        """Register the physical unit and return its device registry id.
+        """Register a full device and return its device registry id.
 
-        The sub-devices are linked to it with `via_device_id`, which is a
-        registry id rather than an identifier tuple, so the heat pump has to be
-        registered before they are built - entity setup is too late.
+        The sub-devices are linked to the heat pump with `via_device_id`, and
+        the mixing circuits to their parent with `parent_device_id`, both
+        registry ids rather than identifier tuples, so a parent has to be
+        registered before its dependants are built - entity setup is too late.
 
         Returns `None` when there is no config entry to own the device, which
         leaves the sub-devices unparented. No production path reaches that:
@@ -810,8 +844,57 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         # plain TypedDict and unpacking is the only way.
         from_info = getattr(registry, "async_get_or_create_from_info", None)
         if from_info is not None:
-            return from_info(config_entry_id=entry_id, device_info=heatpump).id
-        return registry.async_get_or_create(config_entry_id=entry_id, **heatpump).id
+            return from_info(config_entry_id=entry_id, device_info=info).id
+        return registry.async_get_or_create(config_entry_id=entry_id, **info).id
+
+    def _register_child_device(
+        self, hass: HomeAssistant, key: DeviceKey, parent_device_id: str
+    ) -> ChildDeviceInfo:
+        """Register a mixing circuit as a child of the device it serves.
+
+        HA refuses to reparent a child device, so when the installer changed
+        the circuit type the old child is removed first. HA keeps it as a
+        deleted device and restores it (same id, area, name) when it is
+        re-created here; its entities come back from the entity registry's
+        deleted store with their entity IDs and customisations. A
+        heating/cooling circuit (type 4) hangs under the heat pump but serves
+        the heating side, so a newly created one starts in the heating
+        device's area when that differs from the heat pump's. A device that
+        already has an area keeps it, including a user area HA restored.
+        """
+        info = self._build_child_device_info(key, parent_device_id)
+        registry = dr.async_get(hass)
+        # Only called once the heat pump is registered, which needs an entry.
+        assert self.config_entry is not None
+        entry_id = self.config_entry.entry_id
+        identifier = next(iter(self.device_identifiers(key)))
+        existing = registry.async_get_child_device_by_identifier(identifier, entry_id)
+        if existing is not None and existing.parent_device_id != parent_device_id:
+            registry.async_remove_device(existing.id)
+            existing = None
+        child = registry.async_get_or_create_child(
+            config_entry_id=entry_id,
+            identifiers=self.device_identifiers(key),
+            parent_device_id=parent_device_id,
+            translation_key=key.value,
+            name=str(key.value),
+        )
+        if (
+            existing is None
+            and child.area_id is None
+            and self.mixing_circuit_type(key) is LuxMkTypes.heating_cooling
+        ):
+            heatpump = registry.async_get(parent_device_id)
+            heating = registry.async_get_device_by_identifier(
+                next(iter(self.device_identifiers(DeviceKey.heating))), entry_id
+            )
+            if (
+                heatpump is not None
+                and heating is not None
+                and heating.area_id != heatpump.area_id
+            ):
+                registry.async_update_child_device(child.id, area_id=heating.area_id)
+        return info
 
     def _build_device_info(
         self,
@@ -1090,6 +1173,27 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 )
                 return None
 
+    def mixing_circuit_type(self, key: DeviceKey) -> LuxMkTypes | None:
+        """Decode a mixing circuit's type register, from its code or its name.
+
+        The register reads a raw code today, but could decode to a
+        `LuxMkTypes` name once `lux_overrides` gives it a selection datatype
+        (#773). `None` when the controller did not return it or the value is
+        unknown.
+        """
+        value = self.get_value(MIXING_CIRCUIT_TYPE_PARAMETERS[key])
+        for mk_type in LuxMkTypes:
+            if value in (mk_type.value, str(mk_type.value), mk_type.name):
+                return mk_type
+        return None
+
+    def _mixing_circuit_parent(self, key: DeviceKey) -> DeviceKey | None:
+        """The device a mixing circuit hangs under, `None` when it is unused."""
+        mk_type = self.mixing_circuit_type(key)
+        if mk_type is None:
+            return None
+        return MIXING_CIRCUIT_PARENTS.get(mk_type)
+
     @staticmethod
     def _mk_type_can_cool(value: Any) -> bool:
         """Does a mixing-circuit type register say the circuit can cool?
@@ -1252,6 +1356,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         if device_key == DeviceKey.energy_management:
             # Every entity on it keeps its own gate.
             return True
+        if device_key in MIXING_CIRCUIT_TYPE_PARAMETERS:
+            # Configured, and the device it hangs under is there too.
+            parent_key = self._mixing_circuit_parent(device_key)
+            return parent_key is not None and self.device_key_active(parent_key)
         raise NotImplementedError
 
     @property

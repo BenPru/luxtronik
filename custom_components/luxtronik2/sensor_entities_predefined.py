@@ -952,7 +952,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT1_TEMPERATURE,
         luxtronik_key=LC.C0021_FLOW_IN_CIRCUIT1_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_1,
         entity_category=None,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -962,7 +962,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT2_TEMPERATURE,
         luxtronik_key=LC.C0024_FLOW_IN_CIRCUIT2_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_2,
         entity_category=None,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -972,7 +972,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT3_TEMPERATURE,
         luxtronik_key=LC.C0137_FLOW_IN_CIRCUIT3_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_3,
         entity_category=None,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -982,7 +982,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT1_TARGET_TEMPERATURE,
         luxtronik_key=LC.C0022_FLOW_IN_CIRCUIT1_TARGET_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_1,
         entity_category=None,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -992,7 +992,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT2_TARGET_TEMPERATURE,
         luxtronik_key=LC.C0025_FLOW_IN_CIRCUIT2_TARGET_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_2,
         entity_category=None,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -1002,7 +1002,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT3_TARGET_TEMPERATURE,
         luxtronik_key=LC.C0136_FLOW_IN_CIRCUIT3_TARGET_TEMPERATURE,
-        device_key=DeviceKey.heating,
+        device_key=DeviceKey.mixing_circuit_3,
         entity_category=None,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,

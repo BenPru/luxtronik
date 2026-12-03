@@ -22,6 +22,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_UPDATE_INTERVAL,
     DEFAULT_UPDATE_INTERVAL_OPTION,
     DOMAIN,
+    MIXING_CIRCUIT_TYPE_PARAMETERS,
     PLATFORMS,
     UPDATE_INTERVAL_OPTIONS,
     DeviceKey,
@@ -80,8 +81,38 @@ class TestDeviceKey:
     def test_energy_management(self):
         assert DeviceKey.energy_management == "energy_management"
 
-    def test_energy_management_is_the_only_child_device(self):
-        assert (DeviceKey.energy_management,) == CHILD_DEVICE_KEYS
+    def test_child_device_keys(self):
+        assert (
+            DeviceKey.energy_management,
+            DeviceKey.mixing_circuit_1,
+            DeviceKey.mixing_circuit_2,
+            DeviceKey.mixing_circuit_3,
+        ) == CHILD_DEVICE_KEYS
+
+    def test_mixing_circuit_keys(self):
+        assert DeviceKey.mixing_circuit_1 == "mixing_circuit_1"
+        assert DeviceKey.mixing_circuit_2 == "mixing_circuit_2"
+        assert DeviceKey.mixing_circuit_3 == "mixing_circuit_3"
+
+    def test_mixing_circuit_type_parameters(self):
+        assert {
+            DeviceKey.mixing_circuit_1: LuxParameter.P0042_MIXING_CIRCUIT1_TYPE,
+            DeviceKey.mixing_circuit_2: LuxParameter.P0130_MIXING_CIRCUIT2_TYPE,
+            DeviceKey.mixing_circuit_3: LuxParameter.P0780_MIXING_CIRCUIT3_TYPE,
+        } == MIXING_CIRCUIT_TYPE_PARAMETERS
+
+    def test_mixing_circuit_device_names_in_every_language(self):
+        folder = (
+            Path(__file__).resolve().parent.parent
+            / "custom_components"
+            / "luxtronik2"
+            / "translations"
+        )
+        for lang in ("en", "de", "nl", "cs", "pl"):
+            prefix = "MC" if lang == "en" else "MK"
+            device = json.loads((folder / f"{lang}.json").read_text("utf-8"))["device"]
+            for n in (1, 2, 3):
+                assert device[f"mixing_circuit_{n}"]["name"] == f"{prefix}{n}", lang
 
     def test_energy_management_device_name_in_every_language(self):
         """Short labels, like the other device names (HP / Heat / DHW)."""

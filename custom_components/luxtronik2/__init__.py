@@ -35,6 +35,7 @@ from .common import normalize_write_value, register_beyond_block
 from .const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
+    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
     CONFIG_ENTRY_VERSION,
@@ -1058,3 +1059,14 @@ async def _async_delete_legacy_devices(
     for device_entry in devices:
         if not _identifiers_exists(identifiers_list, device_entry.identifiers):
             dr_instance.async_remove_device(device_entry.id)
+    # Child devices are kept apart in the registry and never listed above, so
+    # an unconfigured mixing circuit is looked up by its own identifier.
+    for key in CHILD_DEVICE_KEYS:
+        if key in coordinator.device_infos:
+            continue
+        for identifier in coordinator.device_identifiers(key):
+            child = dr_instance.async_get_child_device_by_identifier(
+                identifier, config_entry.entry_id
+            )
+            if child is not None:
+                dr_instance.async_remove_device(child.id)
