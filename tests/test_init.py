@@ -37,6 +37,7 @@ from custom_components.luxtronik2.const import (
     ATTR_DEVICE_ID,
     ATTR_PARAMETER,
     ATTR_VALUE,
+    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
     CONFIG_ENTRY_VERSION,
@@ -217,6 +218,55 @@ class TestAsyncDeleteLegacyDevices:
             await _async_delete_legacy_devices(hass, entry, coordinator)
 
         device_registry.async_remove_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_prunes_only_child_devices_missing_from_device_infos(self):
+        """A configured circuit's child is kept; an unconfigured one's removed.
+
+        The end-to-end tests cannot pin this: HA restores a removed child and
+        its entities from the deleted stores on the next setup.
+        """
+        hass = MagicMock()
+        entry = _mock_entry()
+
+        children = {
+            (DOMAIN, f"uid_{key}"): MagicMock(id=f"child_{key}")
+            for key in CHILD_DEVICE_KEYS
+        }
+        device_registry = MagicMock()
+        device_registry.async_get_child_device_by_identifier.side_effect = (
+            lambda identifier, _entry_id: children.get(identifier)
+        )
+
+        coordinator = MagicMock()
+        coordinator.device_infos = {
+            DeviceKey.heatpump: MagicMock(),
+            DeviceKey.energy_management: MagicMock(),
+            DeviceKey.mixing_circuit_1: MagicMock(),
+        }
+        coordinator.device_identifiers.side_effect = lambda key: {
+            (DOMAIN, f"uid_{key}")
+        }
+
+        with (
+            patch(
+                "custom_components.luxtronik2.dr.async_get",
+                return_value=device_registry,
+            ),
+            patch(
+                "custom_components.luxtronik2.dr.async_entries_for_config_entry",
+                return_value=[],
+            ),
+        ):
+            await _async_delete_legacy_devices(hass, entry, coordinator)
+
+        removed = {
+            c.args[0] for c in device_registry.async_remove_device.call_args_list
+        }
+        assert removed == {
+            f"child_{DeviceKey.mixing_circuit_2}",
+            f"child_{DeviceKey.mixing_circuit_3}",
+        }
 
 
 # ===========================================================================

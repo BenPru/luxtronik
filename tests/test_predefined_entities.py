@@ -614,10 +614,16 @@ class TestMixingCircuitDevices:
 
     def test_cooling_targets_keep_the_cooling_gate(self):
         by_key = {str(d.key): d for d in _all_descriptions()}
-        for n in (1, 2, 3):
+        for n, type_register in (
+            (1, LuxParameter.P0042_MIXING_CIRCUIT1_TYPE),
+            (2, LuxParameter.P0130_MIXING_CIRCUIT2_TYPE),
+            (3, LuxParameter.P0780_MIXING_CIRCUIT3_TYPE),
+        ):
             description = by_key[f"cooling_target_temperature_mk{n}"]
             assert description.device_gate is DeviceKey.cooling
-            assert description.entity_active
+            assert description.entity_active == (
+                (type_register, "in 3,4,cooling,heating_cooling"),
+            )
 
     def test_circuit_names_carry_no_circuit_number(self):
         """The device name carries the number, so the entity name must not."""

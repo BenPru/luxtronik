@@ -3361,6 +3361,27 @@ class TestMixingCircuitDevices:
         info = coord.device_infos[DeviceKey.mixing_circuit_1]
         assert info["parent_device_id"] == heatpump.id
 
+    async def test_load_circuit_is_a_child_of_the_heating_device(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Type 2 (load) serves the heating side like type 1."""
+        coord, _entry = self._coordinator(hass, mk1=2)
+
+        heating = self._device(hass, coord, DeviceKey.heating)
+        info = coord.device_infos[DeviceKey.mixing_circuit_1]
+        assert info["parent_device_id"] == heating.id
+
+    async def test_third_circuit_gets_its_own_device(self, hass: HomeAssistant) -> None:
+        coord, _entry = self._coordinator(hass, mk3=1)
+
+        heating = self._device(hass, coord, DeviceKey.heating)
+        assert (
+            self._child(hass, coord, DeviceKey.mixing_circuit_3).parent_device_id
+            == heating.id
+        )
+        assert DeviceKey.mixing_circuit_1 not in coord.device_infos
+        assert DeviceKey.mixing_circuit_2 not in coord.device_infos
+
     async def test_inactive_circuit_lookup_does_not_rebuild_the_devices(
         self, hass: HomeAssistant
     ) -> None:
