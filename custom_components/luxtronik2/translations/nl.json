@@ -37,13 +37,13 @@
                 "name": "Systeemstatus"
             },
             "circulation_pump_heating": {
-                "name": "Verwarmingsomloppomp (HUP)"
+                "name": "Verwarmingsomlooppomp (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Extra omloppomp (ZUP)"
+                "name": "Extra omlooppomp (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Warmwateromloppomp (BUP)"
+                "name": "Warmwateromlooppomp (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Circulatiepomp"
@@ -220,7 +220,7 @@
                 "name": "Beïnvloedende factor voor de kamertemperatuur"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maximaal toerental verwarmingsomloppomp"
+                "name": "Maximaal toerental verwarmingsomlooppomp"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Maximale verhoging van het doelrendement"
@@ -1097,16 +1097,16 @@
                 "name": "Bron-/brinepomp PWM (VBO)"
             },
             "heating_pump_pwm": {
-                "name": "Verwarmingsomloppomp PWM"
+                "name": "Verwarmingsomlooppomp PWM"
             },
             "circulation_pump_delta_target": {
-                "name": "Verwarmingsomloppomp delta streefwaarde (HUP)"
+                "name": "Verwarmingsomlooppomp delta streefwaarde (HUP)"
             },
             "circulation_pump_delta": {
-                "name": "Verwarmingsomloppomp delta (HUP)"
+                "name": "Verwarmingsomlooppomp delta (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "Verwarmingsomloppomp PWM (HUP)"
+                "name": "Verwarmingsomlooppomp PWM (HUP)"
             },
             "cooling_energy_input": {
                 "name": "Gebruikte energie koeling"

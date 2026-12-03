@@ -626,7 +626,7 @@ class TestPumpNames:
         expected = {
             "en": "Hot water circulating pump (BUP)",
             "de": "Trinkwarmwasserumwälzpumpe (BUP)",
-            "nl": "Warmwateromloppomp (BUP)",
+            "nl": "Warmwateromlooppomp (BUP)",
             "cs": "Oběhové čerpadlo TUV (BUP)",
             "pl": "Pompa obiegowa podgrzewu c.w.u. (BUP)",
         }
