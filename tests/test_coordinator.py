@@ -215,6 +215,12 @@ class TestCoordinatorProperties:
         coord = _make_coordinator(calculations={"ID_WEB_Code_WP_akt": "LWP 10"})
         assert coord.manufacturer == "Alpha Innotec"
 
+    def test_manufacturer_buderus_from_firmware(self):
+        coord = _make_coordinator(
+            calculations={"ID_WEB_Code_WP_akt": "LWC407", "ID_WEB_SoftStand": "B1.52"}
+        )
+        assert coord.manufacturer == "Buderus"
+
     def test_manufacturer_unknown(self):
         coord = _make_coordinator(calculations={"ID_WEB_Code_WP_akt": "UNKNOWN"})
         assert coord.manufacturer is None

@@ -141,8 +141,17 @@ def discover(
     return results
 
 
-def get_manufacturer_by_model(model: str) -> str | None:
-    """Return the manufacturer."""
+def get_manufacturer_by_model(
+    model: str | None, firmware: str | None = None
+) -> str | None:
+    """Return the manufacturer.
+
+    Buderus units report Alpha Innotec's own model codes (an LWC407 runs on Alpha
+    Innotec V firmware too), so the B firmware line is the only thing that
+    tells them apart and is checked first (#471, #900).
+    """
+    if firmware is not None and firmware.startswith("B"):
+        return "Buderus"
     if model is None:
         return None
     if model.startswith(tuple(LUX_MODELS_NOVELAN)):

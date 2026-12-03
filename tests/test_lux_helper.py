@@ -49,6 +49,18 @@ class TestGetManufacturerByModel:
         # Newer LP models from the firmware type table (codes 91-96, 101-102)
         assert get_manufacturer_by_model("LPI4V") == "Alpha Innotec"
         assert get_manufacturer_by_model("LP8V_SE") == "Alpha Innotec"
+        # alira LWC and alterra WZS compact units, seen on V1 firmware
+        assert get_manufacturer_by_model("LWC407") == "Alpha Innotec"
+        assert get_manufacturer_by_model("LWC") == "Alpha Innotec"
+        assert get_manufacturer_by_model("WZS") == "Alpha Innotec"
+
+    def test_buderus_firmware_wins_over_model(self):
+        """B firmware is the Buderus line (#471, #900); the same LWC407 model
+        code runs on Alpha Innotec V firmware, so the firmware decides."""
+        assert get_manufacturer_by_model("LWC407", "B1.52") == "Buderus"
+        assert get_manufacturer_by_model("LWC407", "V1.90.0") == "Alpha Innotec"
+        assert get_manufacturer_by_model(None, "B1.62B") == "Buderus"
+        assert get_manufacturer_by_model("", "B1.62B") == "Buderus"
 
     def test_unknown_model(self):
         assert get_manufacturer_by_model("UNKNOWN") is None

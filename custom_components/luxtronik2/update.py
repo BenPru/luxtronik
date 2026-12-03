@@ -169,12 +169,21 @@ class LuxtronikUpdateEntity(  # type: ignore  # pyright: ignore[reportIncompatib
             if self.hass.config.language == LANG_DE
             else FIRMWARE_UPDATE_MANUAL_EN
         )
+        # Without a known manufacturer, name the model alone rather than "None".
+        unit = " ".join(
+            part
+            for part in (self.coordinator.manufacturer, self.coordinator.model)
+            if part
+        )
         return (
             f'For your <a href="{release_url}" target="_blank" rel="noreferrer noopener">'
-            f"{self.coordinator.manufacturer} {self.coordinator.model} (Download ID {download_id})</a> a firmware update to "
+            f"{unit} (Download ID {download_id})</a> a firmware update to "
             f'<a href="{download_url}" target="_blank" rel="noreferrer noopener">Firmware Version {self.__firmware_version_available}</a> is available.<br><br>'
             f'<a href="{manual_url}" target="_blank" rel="noreferrer noopener">Firmware Update Instructions</a><br><br>'
-            "Please contact Alpha Innotec support for more information.<br><br>"
+            # The same firmware ships under several brands (Novelan, Buderus,
+            # ...), so point at whoever supports this unit, not one brand.
+            "For more information, please contact your installer or the heat "
+            "pump manufacturer.<br><br>"
             f"Change Log:<br><br>{self.__firmware_version_changelog}<br><br>"
             "Please use Google Translate or similar, if necessary."
         )
