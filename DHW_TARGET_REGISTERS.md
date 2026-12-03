@@ -393,8 +393,10 @@ same binary, [Bankaifan/ha-luxtronik-shi](https://github.com/Bankaifan/ha-luxtro
 ## V2.90.1 write test
 
 A contributor's Novelan LAD7 ([#911](https://github.com/BenPru/luxtronik/pull/911))
-on firmware V2.90.1, with Smart Grid off and the pump idle. The writes went
-straight to port 8889, in this order:
+on firmware V2.90.1, tested on 2026-12-02 (the raise follow-up reported on
+2026-12-03). Smart Grid was off, and the pump was idle after a DHW run had
+ended. The hysteresis P0074 was 8 K, which is why a 1 K raise did not start a
+run. The writes went straight to port 8889, in this order:
 
 | write | P0002 | P0105 | C0018 |
 |---|---|---|---|
@@ -403,14 +405,19 @@ straight to port 8889, in this order:
 | P0002 = 47.0 | 47.0 | 45.0 | 47.0 |
 | P0105 = 47.0 | 47.0 | 47.0 | 47.0 |
 | P0105 = 48.0 | 48.0 | 48.0 | 48.0 |
+| P0105 = 47.0 | 47.0 | 47.0 | 47.0 |
 
-- **Writes take effect.** Each write was applied within 3 s and stayed put
-  while watched (30–60 s). Unlike on 90.0, the values read back are the ones
-  in use.
+- **Writes take effect.** Each write was applied within 3 s. The P0105 = 45,
+  P0002 = 47 and P0105 = 48 values were still there 60 s later. Unlike on
+  90.0, the values read back are the ones in use.
+- **Writes are safe.** Each write of the first run was acknowledged with its
+  own index within 6 ms, and the controller did not reboot. This is the
+  [#908](https://github.com/BenPru/luxtronik/pull/908) fix in practice, and
+  the only live evidence so far behind allowing writes on x.90.1.
 - **Event 1 holds.** A P0105 write sets P0002 to the same value, up as well
   as down. The raise is what shows it: a lowering alone could just be P0002
   kept under P0105, its ceiling. So the 88.3 gate is right on V2.90.1, and
-  raising the setpoint from the integration works.
+  a P0105 write from the integration raises the target too (same write path).
 - **No series 3 switch.** With P0002 above P0105, C0018 read P0002 (47.0), not
   `min()` (45.0). Only that state tells the two apart.
 - No DHW run took place, so the test shows the registers, not where the
@@ -524,9 +531,12 @@ only (`min_firmware_version_minor`), for these reasons:
   result would call for a series condition. In the review of
   [#911](https://github.com/BenPru/luxtronik/pull/911) the sensor was kept on
   series 1 and 2 instead:
-  - In normal operation the controller keeps P0002 at or below P0105, so on
-    series 2 "P0002" and `min(P0002, P0105)` give the same number. They only
-    differ in a state set up by hand, as in the write test.
+  - On 90.1 a P0105 write also sets P0002 (Event 1), and P0002 only rises up
+    to P0105, so on series 2 "P0002" and `min(P0002, P0105)` give the same
+    number in normal operation. They only differ in a state set up by hand, as
+    in the write test. (The corpus rows above with P0002 > P0105 are V1.73,
+    below Event 1; V1.90.0, whose writes are not applied; and V3.88.0, where
+    a P0105 write setting P0002 is not observed.)
   - The old reason for a series condition was that the value differs from
     P0105 when Deckung WP has dropped. Series 3's `min()` differs in exactly
     the same case, so that reason would hide the sensor on series 3 too.
