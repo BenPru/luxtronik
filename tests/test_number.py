@@ -242,8 +242,8 @@ class TestCirculationCycleTimes:
         assert (off.native_min_value, off.native_max_value) == (0, 120)
         assert on.luxtronik_key == LP.P0697_CIRCULATION_ON_TIME
         assert off.luxtronik_key == LP.P0698_CIRCULATION_OFF_TIME
-        assert on.device_key is DeviceKey.domestic_water
-        assert off.device_key is DeviceKey.domestic_water
+        assert on.device_key is DeviceKey.circulation_pump
+        assert off.device_key is DeviceKey.circulation_pump
 
 
 # ===========================================================================

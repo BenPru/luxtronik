@@ -2,7 +2,13 @@
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 
-from .const import DeviceKey, LuxCalculation as LC, LuxVisibility as LV, SensorKey
+from .const import (
+    DeviceKey,
+    LuxCalculation as LC,
+    LuxParameter as LP,
+    LuxVisibility as LV,
+    SensorKey,
+)
 from .model import LuxtronikBinarySensorEntityDescription
 
 BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
@@ -99,9 +105,10 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.DHW_CIRCULATION_PUMP,
         luxtronik_key=LC.C0046_DHW_CIRCULATION_PUMP,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.circulation_pump,
         device_class=BinarySensorDeviceClass.RUNNING,
         visibility=LV.V0059_DHW_CIRCULATION_PUMP,
+        entity_active=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.DHW_CHARGING_PUMP,
@@ -113,7 +120,7 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.SOLAR_PUMP,
         luxtronik_key=LC.C0052_SOLAR_PUMP,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         device_class=BinarySensorDeviceClass.RUNNING,
         visibility=LV.V0250_SOLAR,
     ),

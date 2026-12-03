@@ -235,7 +235,7 @@ class TestTimerScheduleTable:
 
         by_key = {d.key: d for d in TIMER_SCHEDULE_ENTITIES}
         week = by_key[SK.TIMER_CIRCULATION_SCHEDULE_WEEK]
-        assert week.device_key is DeviceKey.domestic_water
+        assert week.device_key is DeviceKey.circulation_pump
         assert week.mode_selector_name == "ID_Einst_SuZIP_akt"
         assert len(week.row_names) == 5
         assert week.row_names[0] == (

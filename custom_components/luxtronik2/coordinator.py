@@ -1305,17 +1305,12 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
 
         Register-based gates are declared on the description through
         `entity_active`, not special-cased here.
-        What remains here cannot be declared: firmware compatibility, the
-        device gates, and solar, which is a heuristic over several registers.
+        What remains here cannot be declared: firmware compatibility and the
+        device gates (solar's heuristic over several registers is the solar
+        device's gate).
         """
         if self._is_version_not_compatible(description):
             return False
-        if description.visibility in [
-            LV.V0038_SOLAR_COLLECTOR,
-            LV.V0039_SOLAR_BUFFER,
-            LV.V0250_SOLAR,
-        ]:
-            return self._detect_solar_present()
         if not self.device_key_active(description.device_key):
             return False
         if description.device_gate is not None and not self.device_key_active(

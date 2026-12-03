@@ -208,7 +208,7 @@ _CIRCULATION_CIRCUIT = _TimerCircuit(
     weekday_weekend_prefix="ID_Einst_SuZIP25",
     per_day_prefix="ID_Einst_SuZIPTg",
     name_builder=_row_names_row_slot,
-    device_key=DeviceKey.domestic_water,
+    device_key=DeviceKey.circulation_pump,
     selector_key=LuxParameter.P0506_TIMER_PROGRAM_CIRCULATION,
     entity_active=((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),),
 )

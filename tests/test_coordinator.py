@@ -1355,14 +1355,6 @@ class TestEntityActive:
         assert unreadable == {"ID_Einst_SuZIP_akt"}
         assert [d.key for d in active] == [SensorKey.TIMER_DHW_SCHEDULE_WEEK]
 
-    def test_solar_visibility_active(self):
-        coord = _make_coordinator_direct()
-        coord._is_version_not_compatible = MagicMock(return_value=False)
-        coord._detect_solar_present = MagicMock(return_value=True)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0038_SOLAR_COLLECTOR
-        assert coord.entity_active(desc) is True
-
     def test_device_key_not_active(self):
         coord = _make_coordinator_direct()
         coord._is_version_not_compatible = MagicMock(return_value=False)
@@ -3634,6 +3626,17 @@ class TestCirculationAndSolarDevices:
         coord = self._coordinator(hass, dhw=False, solar=True)
         self._assert_child_of_dhw(hass, coord, DeviceKey.solar)
         assert coord.device_key_active(DeviceKey.domestic_water) is False
+
+    async def test_solar_entity_follows_the_solar_device_gate(
+        self, hass: HomeAssistant
+    ) -> None:
+        (collector,) = (
+            d for d in SENSORS if d.key == SensorKey.SOLAR_COLLECTOR_TEMPERATURE
+        )
+        coord = self._coordinator(hass, dhw=False, solar=True)
+        assert coord.entity_active(collector) is True
+        coord = self._coordinator(hass, dhw=True, solar=False)
+        assert coord.entity_active(collector) is False
 
     async def test_no_solar_and_no_hot_water_registers_neither(
         self, hass: HomeAssistant

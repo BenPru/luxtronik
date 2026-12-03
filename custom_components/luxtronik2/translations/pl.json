@@ -43,13 +43,13 @@
                 "name": "Pompa obiegowa ciepłej wody"
             },
             "dhw_circulation_pump": {
-                "name": "Pompa obiegowa ciepłej wody"
+                "name": "Pompa"
             },
             "dhw_charging_pump": {
                 "name": "Pompa ładująca ciepłą wodę"
             },
             "solar_pump": {
-                "name": "Pompa solarna"
+                "name": "Pompa"
             },
             "approval_cooling": {
                 "name": "Zatwierdzenie chłodzenia"
@@ -127,10 +127,10 @@
                 "name": "Optymalizacja pompy"
             },
             "circulation_on_time": {
-                "name": "Pompa cyrkulacyjna czas pracy w cyklu"
+                "name": "Czas pracy w cyklu"
             },
             "circulation_off_time": {
-                "name": "Pompa cyrkulacyjna przerwa w cyklu"
+                "name": "Przerwa w cyklu"
             },
             "heating_threshold": {
                 "name": "Próg ogrzewania"
@@ -199,16 +199,16 @@
                 "name": "Temperatura docelowa dezynfekcji termicznej"
             },
             "solar_pump_max_temperature_collector": {
-                "name": "Maks. temperatura kolektora słonecznego"
+                "name": "Maks. temperatura kolektora"
             },
             "solar_pump_off_max_difference_temperature_boiler": {
-                "name": "Wyłączenie maks. kolektor różnicowy/kocioł (pompa solarna)"
+                "name": "Maks. różnica wyłączania kolektora/kotła"
             },
             "solar_pump_off_difference_temperature": {
-                "name": "Różnica wyłączania kolektora/kotła (pompa solarna)"
+                "name": "Różnica wyłączania kolektora/kotła"
             },
             "solar_pump_on_difference_temperature": {
-                "name": "Różnica włączania kolektora/kotła (pompa solarna)"
+                "name": "Różnica włączania kolektora/kotła"
             },
             "dhw_hysteresis": {
                 "name": "Histereza ciepłej wody"
@@ -1058,13 +1058,13 @@
                 "name": "Zewnętrzna temperatura na wyjściu"
             },
             "solar_collector_temperature": {
-                "name": "Kolektor solarny"
+                "name": "Kolektor"
             },
             "solar_buffer_temperature": {
-                "name": "Bufor solarny"
+                "name": "Bufor"
             },
             "operation_hours_solar": {
-                "name": "Godziny pracy trybu solarnego"
+                "name": "Godziny pracy"
             },
             "operation_hours_cooling": {
                 "name": "Godziny pracy chłodzenia"
@@ -1313,34 +1313,34 @@
                 "name": "Harmonogram czasowy wentylacji noc (niedziela)"
             },
             "timer_circulation_schedule_week": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (tydzień)"
+                "name": "Czasy pracy (tydzień)"
             },
             "timer_circulation_schedule_weekday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (dni robocze)"
+                "name": "Czasy pracy (dni robocze)"
             },
             "timer_circulation_schedule_weekend": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (weekend)"
+                "name": "Czasy pracy (weekend)"
             },
             "timer_circulation_schedule_monday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (poniedziałek)"
+                "name": "Czasy pracy (poniedziałek)"
             },
             "timer_circulation_schedule_tuesday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (wtorek)"
+                "name": "Czasy pracy (wtorek)"
             },
             "timer_circulation_schedule_wednesday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (środa)"
+                "name": "Czasy pracy (środa)"
             },
             "timer_circulation_schedule_thursday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (czwartek)"
+                "name": "Czasy pracy (czwartek)"
             },
             "timer_circulation_schedule_friday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (piątek)"
+                "name": "Czasy pracy (piątek)"
             },
             "timer_circulation_schedule_saturday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (sobota)"
+                "name": "Czasy pracy (sobota)"
             },
             "timer_circulation_schedule_sunday": {
-                "name": "Czasy pracy pompy cyrkulacyjnej (niedziela)"
+                "name": "Czasy pracy (niedziela)"
             },
             "timer_silent_mode_schedule_week": {
                 "name": "Godziny trybu cichego (tydzień)"
@@ -1421,7 +1421,7 @@
                 }
             },
             "timer_circulation_program": {
-                "name": "Program czasowy pompy cyrkulacyjnej",
+                "name": "Program czasowy",
                 "state": {
                     "week": "Cały tydzień",
                     "weekday_weekend": "Dni robocze + weekend",
