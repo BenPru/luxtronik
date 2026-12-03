@@ -1351,6 +1351,8 @@ class TestEntityActive:
             },
         )
         assert coord.has_ventilation is False
+        # As after setup: the circulation device was registered.
+        coord.device_infos[DeviceKey.circulation_pump] = MagicMock()
         active, unreadable = _active_schedule_descriptions(coord, coord.data)
         assert unreadable == {"ID_Einst_SuZIP_akt"}
         assert [d.key for d in active] == [SensorKey.TIMER_DHW_SCHEDULE_WEEK]
