@@ -288,6 +288,18 @@ Home Assistant's built-in **Download diagnostics** action (from the integration'
 
 This is the most useful thing to attach to a bug report or support request, since it captures the exact raw values the integration saw at that moment, without needing you to manually list them.
 
+### Passwords, network settings and MAC address
+
+These registers are blanked (`**REDACTED**`), so the dump keeps their names but not their values:
+
+- **Controller passwords:** the web server password (parameters 755–760, one digit each), parameter 106 `ID_Timer_Password` and parameter 107 `ID_Einst_Zugangscode` (the access code).
+- **Network settings:** parameters 750–753 (IP address, netmask, broadcast, gateway), 1127/1128 (primary and secondary DNS server), 766–771 (the IP addresses of follower controllers in a parallel setup) and 861 (the remote-maintenance server), and calculations 91–94, which report the IP address, netmask, broadcast and gateway again.
+- **Other identifiers:** the second and third serial number (parameters 1026/1027 and 1054/1055; their index parts 1028 and 1056 stay readable, like 876) and parameter 1064 `ID_Einst_SmartHomeID`.
+
+The MAC address keeps only its vendor prefix wherever the integration knows it, from its own lookup or from discovery: in `data.mac`, in the discovery record of a DHCP-discovered heat pump (where Home Assistant stores it without colons) and in the log records.
+
+**Added by Home Assistant, not redacted:** the downloaded file wraps the integration's data in sections Home Assistant itself adds: `home_assistant` (version, installation type, operating system, timezone), `custom_components` (every custom integration you have installed, with its version), `integration_manifest`, `setup_times` and `issues`. The integration has no control over these. If you'd rather not share them, delete those sections before attaching the file; the integration's own data is under `data`.
+
 ### Serial number and `heatpump_id`
 
 Your heat pump's serial number is not included. It is replaced by `heatpump_id`, a short hash of it, and the places it would otherwise appear are handled two ways:
@@ -295,7 +307,7 @@ Your heat pump's serial number is not included. It is replaced by `heatpump_id`,
 - **Blanked** where the field holds nothing else: `unique_id`, the device `serial_number` and `identifiers`, and parameters 874/875. (Parameter 876 `ID_WP_SerienNummer_INDEX` is not part of the serial and stays readable.)
 - **Swapped for `heatpump_id`** where the serial is embedded in a longer string: your `ha_sensor_prefix` (`luxtronik_<serial>` becomes `luxtronik_<heatpump_id>`), the config entry title, and any entity ids quoted in the embedded log records. This keeps those strings cross-referenceable — a log line about `select.luxtronik_<heatpump_id>_mode` is still recognisably about the same entity.
 
-The same substitution runs over the whole download for your host/IP, so it is also removed from places that are easy to overlook: the entry title, the discovery record of a DHCP-discovered heat pump, and calculation 91 `ID_WEB_AdresseIP_akt` — the controller's own IP address, which it reports as an ordinary register. Calculations 92-94 (netmask, broadcast, gateway) are left as-is.
+The same substitution runs over the whole download for your host/IP, so it is also removed from places that are easy to overlook: the entry title, the discovery record of a DHCP-discovered heat pump, and the log records. The controller's own copies of its IP address (parameter 750, calculation 91) are blanked outright, as listed above.
 
 Your own Device Information page still shows the real serial; only the downloadable file is affected.
 

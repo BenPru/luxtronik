@@ -554,11 +554,10 @@ class TestPayloadWideScrubbing:
         assert discovered[0]["host"] == "**REDACTED_HOST**"
 
     @pytest.mark.asyncio
-    async def test_network_calculations_do_not_republish_the_host(self):
+    async def test_network_calculations_are_redacted(self):
         """Calculations 91-94 are the controller's own IP, netmask, broadcast
-        and gateway. Calculation 91 is the configured host - the same value
-        TO_REDACT blanks in entry.data and _redact_log_records strips from
-        log lines - and it appears in nearly every real dump."""
+        and gateway (#917). Calculation 91 is the configured host, and the
+        gateway and broadcast describe the user's network just as much."""
         from custom_components.luxtronik2.diagnostics import (
             async_get_config_entry_diagnostics,
         )
@@ -567,17 +566,123 @@ class TestPayloadWideScrubbing:
         hass.async_add_executor_job = AsyncMock(return_value=None)
         coordinator = _coordinator_with("330123_0145")
         coordinator.data.calculations.calculations = {
+            90: FakeSensorItem("ID_WEB_AnzeigeHeizkreis", 1),
             91: FakeSensorItem("ID_WEB_AdresseIP_akt", "192.168.1.100"),
             92: FakeSensorItem("ID_WEB_SubNetMask_akt", "255.255.255.0"),
+            93: FakeSensorItem("ID_WEB_Add_Broadcast", "192.168.1.255"),
+            94: FakeSensorItem("ID_WEB_Add_StdGateway", "192.168.1.1"),
+            95: FakeSensorItem("ID_WEB_ERROR_Time0", 0),
         }
 
         result = await async_get_config_entry_diagnostics(hass, _entry_for(coordinator))
 
         values = list(result["calculations"].values())
-        assert "192.168.1.100" not in values[0]
-        assert "**REDACTED_HOST**" in values[0]
-        # The netmask is not sensitive and must survive.
-        assert "255.255.255.0" in values[1]
+        assert values[1:5] == [REDACTED] * 4
+        # Neighbours are not sensitive and must survive.
+        assert REDACTED not in (values[0], values[5])
+        assert "192.168.1" not in json.dumps(result["calculations"])
+
+    @pytest.mark.asyncio
+    async def test_credential_and_network_parameters_are_redacted(self):
+        """The web server password (P0755-P0760, one digit each), the timer
+        password and access code (P0106/P0107), and the controller's IP,
+        netmask, broadcast, gateway and DNS servers (P0750-P0753,
+        P1127/P1128 - integers, which the host substitution cannot see)
+        were published verbatim (#917)."""
+        from custom_components.luxtronik2.diagnostics import (
+            async_get_config_entry_diagnostics,
+        )
+
+        sensitive = (106, 107, 750, 751, 752, 753, 755, 756, 757, 758, 759, 760)
+        sensitive += (1127, 1128)
+        # Follower controllers' IPs, the remote-maintenance server, the
+        # second and third serial (built like 874/875) and the smart home ID.
+        sensitive += (766, 767, 768, 769, 770, 771, 861)
+        sensitive += (1026, 1027, 1054, 1055, 1064)
+        hass = MagicMock()
+        hass.async_add_executor_job = AsyncMock(return_value=None)
+        coordinator = _coordinator_with("330123_0145")
+        coordinator.data.parameters.parameters = {
+            index: FakeSensorItem(f"P{index}", 4242) for index in sensitive
+        } | {
+            105: FakeSensorItem("ID_Soll_BWS_akt", 480),
+            754: FakeSensorItem("ID_DHCPServerAktiv_akt", 1),
+            1028: FakeSensorItem("ID_WP_SN2_INDEX", 2),
+        }
+
+        result = await async_get_config_entry_diagnostics(hass, _entry_for(coordinator))
+
+        dumped = {
+            int(key.split()[0]): value for key, value in result["parameters"].items()
+        }
+        assert {index: dumped[index] for index in sensitive} == dict.fromkeys(
+            sensitive, REDACTED
+        )
+        # Settings next to them say nothing about the user and survive, as
+        # does a serial's INDEX part, like P0876.
+        assert REDACTED not in (dumped[105], dumped[754], dumped[1028])
+
+    @pytest.mark.asyncio
+    async def test_dhcp_discovery_key_keeps_only_the_mac_vendor_prefix(self):
+        """A DHCP-discovered entry carries the full MAC as the key of a
+        DiscoveryKey dataclass. The scrub skipped dataclasses, so the MAC
+        published next to the deliberately masked `data.mac` (#917) - also
+        when the MAC lookup itself fails."""
+        from homeassistant.helpers.discovery_flow import DiscoveryKey
+
+        from custom_components.luxtronik2.diagnostics import (
+            async_get_config_entry_diagnostics,
+        )
+
+        hass = MagicMock()
+        hass.async_add_executor_job = AsyncMock(return_value=None)
+        coordinator = _coordinator_with("330123_0145")
+        entry = _entry_for(coordinator)
+        entry.as_dict.return_value["discovery_keys"] = {
+            "dhcp": (DiscoveryKey(domain="dhcp", key="0019997db049", version=1),)
+        }
+
+        result = await async_get_config_entry_diagnostics(hass, entry)
+
+        assert "0019997db049" not in json.dumps(result, default=str)
+        (discovered,) = result["entry"]["discovery_keys"]["dhcp"]
+        assert discovered == {"domain": "dhcp", "key": "001999*", "version": 1}
+
+    @pytest.mark.asyncio
+    async def test_looked_up_mac_is_masked_wherever_it_appears(self):
+        """`data.mac` keeps the vendor prefix only; the same MAC in a log
+        line or a discovery key must not undo that."""
+        from homeassistant.helpers.discovery_flow import DiscoveryKey
+
+        from custom_components.luxtronik2.diagnostics import (
+            async_get_config_entry_diagnostics,
+        )
+
+        hass = MagicMock()
+        hass.async_add_executor_job = AsyncMock(return_value="00:19:99:7d:b0:49")
+        coordinator = _coordinator_with("330123_0145")
+        entry = _entry_for(coordinator)
+        entry.as_dict.return_value["discovery_keys"] = {
+            "dhcp": (DiscoveryKey(domain="dhcp", key="0019997db049", version=1),)
+        }
+
+        with patch(
+            "custom_components.luxtronik2.diagnostics.get_captured_log_records",
+            return_value=[
+                "Discovered 00:19:99:7d:b0:49 (0019997db049)",
+                "Seen as 00:19:99:7D:B0:49 (0019997DB049)",
+            ],
+        ):
+            result = await async_get_config_entry_diagnostics(hass, entry)
+
+        payload = json.dumps(result, default=str).lower()
+        assert "7d:b0:49" not in payload
+        assert "7db049" not in payload
+        assert result["entry"]["data"]["mac"] == "00:19:99:*"
+        assert result["log_records"] == [
+            "Discovered 00:19:99:* (001999*)",
+            "Seen as 00:19:99:* (001999*)",
+        ]
 
     @pytest.mark.asyncio
     async def test_serial_recorded_on_the_entry_is_scrubbed_too(self):

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from asyncio import timeout
 from collections.abc import Mapping
+from dataclasses import fields, is_dataclass
 from hashlib import sha256
 import json
 import re
@@ -37,6 +38,44 @@ TO_REDACT = {
 # so leaving them readable would undo the redaction of every other copy of it.
 # P0876 ID_WP_SerienNummer_INDEX is not part of the serial and stays visible.
 SERIAL_PARAMETER_INDICES = frozenset({874, 875})
+
+# The controller's own credentials: P0106 ID_Timer_Password, P0107
+# ID_Einst_Zugangscode and the web server password, one digit per register
+# (P0755-P0760 ID_WebserverPasswort_1..6_akt) (#917).
+CREDENTIAL_PARAMETER_INDICES = frozenset({106, 107, 755, 756, 757, 758, 759, 760})
+
+# Other identifiers: the second and third serial number, built like the first
+# from a DATUM and a HEX half (P1026/P1027 ID_WP_SN2_*, P1054/P1055
+# ID_WP_SN3_*; their INDEX parts stay, like P0876), and P1064
+# ID_Einst_SmartHomeID (#917).
+IDENTIFIER_PARAMETER_INDICES = frozenset({1026, 1027, 1054, 1055, 1064})
+
+# The controller's network settings: IP, netmask, broadcast and gateway
+# (P0750-P0753), the primary and secondary DNS server (P1127/P1128, unnamed
+# upstream; the firmware reads them with 750-753 in its network setup), the
+# IPs of follower controllers in a parallel setup (P0766-P0771
+# ID_IP_PB_Slave_0..5) and of the remote-maintenance server (P0861
+# ID_AdresseIPServ_akt). All are integers, so the host substitution never
+# matches them (#917).
+NETWORK_PARAMETER_INDICES = frozenset(
+    {750, 751, 752, 753, 766, 767, 768, 769, 770, 771, 861, 1127, 1128}
+)
+
+# The same settings as the controller reports them: C0091 ID_WEB_AdresseIP_akt
+# (the configured host), netmask, broadcast and gateway.
+NETWORK_CALCULATION_INDICES = frozenset({91, 92, 93, 94})
+
+REDACTED_PARAMETER_INDICES = (
+    SERIAL_PARAMETER_INDICES
+    | IDENTIFIER_PARAMETER_INDICES
+    | CREDENTIAL_PARAMETER_INDICES
+    | NETWORK_PARAMETER_INDICES
+)
+
+# A DHCP discovery key is the MAC in lowercase hex without separators.
+_PLAIN_MAC = re.compile(r"[0-9a-f]{12}")
+# How much of a MAC to keep: the vendor prefix (OUI), as `data.mac` shows it.
+_OUI_HEX_LENGTH = 6
 
 _HEATPUMP_ID_LENGTH = 10
 
@@ -71,6 +110,7 @@ async def async_get_config_entry_diagnostics(
 
     heatpump_id = _heatpump_id(coordinator)
     substitutions = _substitutions(coordinator, entry, host, heatpump_id)
+    substitutions |= _mac_substitutions(mac, entry_dict.get("discovery_keys"))
 
     diag_data = {
         "heatpump_id": heatpump_id,
@@ -78,9 +118,12 @@ async def async_get_config_entry_diagnostics(
         "devices": async_redact_data(coordinator.device_infos, TO_REDACT),
         "parameters": _dump_items(
             coordinator.data.parameters.parameters,
-            redact_indices=SERIAL_PARAMETER_INDICES,
+            redact_indices=REDACTED_PARAMETER_INDICES,
         ),
-        "calculations": _dump_items(coordinator.data.calculations.calculations),
+        "calculations": _dump_items(
+            coordinator.data.calculations.calculations,
+            redact_indices=NETWORK_CALCULATION_INDICES,
+        ),
         "visibilities": _dump_items(coordinator.data.visibilities.visibilities),
         # Values the integration derives rather than reads, so the registers
         # above cannot explain them. The manual SG2 input (#500): the switch
@@ -131,10 +174,10 @@ def _substitutions(
     a sensitive value and nothing else. The serial number and the host also
     turn up embedded inside other strings - `ha_sensor_prefix` is built as
     `luxtronik_<unique_id>`, older entry titles read `<manufacturer> <model>
-    <serial>`, current ones read `<manufacturer> @ <host>:<port>`, log lines
-    quote entity ids built from the prefix, and calculation 91 is the
-    controller's own IP. Keyed redaction cannot see any of those, so they are
-    substituted by value instead.
+    <serial>`, current ones read `<manufacturer> @ <host>:<port>`, and log
+    lines quote entity ids built from the prefix. Keyed redaction cannot see
+    any of those, so they are substituted by value instead. (The controller's
+    own copies of its IP, C0091 and P0750, are blanked by index.)
 
     The serial is replaced by `heatpump_id` rather than by a placeholder, so
     an entity id stays traceable through a dump: `luxtronik_<serial>_flow` and
@@ -155,6 +198,39 @@ def _substitutions(
             substitutions[unique_id.replace("_", "-")] = heatpump_id
     if host:
         substitutions[host] = HOST_PLACEHOLDER
+    return substitutions
+
+
+def _mac_substitutions(mac: str | None, discovery_keys: Any) -> dict[str, str]:
+    """Mask every known spelling of the controller's MAC to its vendor prefix.
+
+    `data.mac` keeps only the OUI, but the same MAC turns up in full as the
+    key of a DHCP `DiscoveryKey` (lowercase hex, no separators), and the
+    lookup can fail while the discovery key is still there (#917). Taking
+    both as needles also puts them under `_warn_if_unscrubbed`. Upper case is
+    covered too, as a log line may quote the MAC either way.
+    """
+    candidates: list[object] = [mac.replace(":", "").lower()] if mac else []
+    if isinstance(discovery_keys, Mapping):
+        for key in discovery_keys.get("dhcp", ()):  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
+            candidates.append(
+                key.get("key")
+                if isinstance(key, Mapping)
+                else getattr(key, "key", None)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+            )
+    substitutions: dict[str, str] = {}
+    for needle in candidates:
+        if not isinstance(needle, str) or not _PLAIN_MAC.fullmatch(needle):
+            continue
+        octets = ":".join(needle[i : i + 2] for i in range(0, 12, 2))
+        # "001999*" and "00:19:99:*", as `data.mac` shows the vendor prefix.
+        masks = {
+            needle: needle[:_OUI_HEX_LENGTH] + "*",
+            octets: octets[: _OUI_HEX_LENGTH + 3] + "*",
+        }
+        for spelling, masked in masks.items():
+            substitutions[spelling] = masked
+            substitutions[spelling.upper()] = masked
     return substitutions
 
 
@@ -182,6 +258,10 @@ def _apply(value: Any, pattern: re.Pattern[str], substitutions: dict[str, str]) 
     """
     if isinstance(value, str):
         return pattern.sub(lambda m: substitutions[m.group(0)], value)
+    if is_dataclass(value) and not isinstance(value, type):
+        # HA's own DiscoveryKey: dumped as an opaque repr otherwise, so the
+        # full MAC in its `key` was never reached (#917).
+        value = {f.name: getattr(value, f.name) for f in fields(value)}
     if isinstance(value, Mapping):
         return {k: _apply(v, pattern, substitutions) for k, v in value.items()}  # pyright: ignore[reportUnknownVariableType]
     if isinstance(value, (list, tuple, set, frozenset)):
