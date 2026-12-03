@@ -796,10 +796,13 @@ async def _async_remove_undetected_solar_entities(
     name, area and labels), and a false negative would do it to a real
     solar install.
 
-    The solar entities sit on the DHW device. On a unit without hot water
-    they were the only thing that put that device in the registry, so it
-    goes too once nothing is left on it - that also tidies an empty DHW
-    device on a heating-only unit that never had phantom solar.
+    Until #880 the solar entities sat on the DHW device itself; they now sit
+    on the Solar child device under it. On a unit without hot water they were
+    the only thing that put the DHW device in the registry, so it goes too
+    once nothing is left on it - that also tidies an empty DHW device on a
+    heating-only unit that never had phantom solar. Without solar the Solar
+    child is not in `device_infos`, so `_async_delete_legacy_devices` has
+    already pruned it.
     """
     if coordinator.get_value(LV.V0250_SOLAR) is None or coordinator.has_solar:
         return

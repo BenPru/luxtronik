@@ -797,8 +797,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 if needed and (device_id := self._register_device(hass, info)):
                     registered[key] = device_id
             for key in MIXING_CIRCUIT_TYPE_PARAMETERS:
-                # Only active parents are registered, so this is exactly
-                # `device_key_active(key)`: configured, and its parent active.
+                # A mixing circuit's parent is registered only when active
+                # (hot water, the one exception, parents no circuit), so this
+                # is exactly `device_key_active(key)`: configured, and its
+                # parent active.
                 parent_key = self._mixing_circuit_parent(key)
                 if parent_key is not None and parent_key in registered:
                     device_infos[key] = self._register_child_device(
