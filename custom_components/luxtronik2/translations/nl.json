@@ -43,7 +43,7 @@
                 "name": "Extra omloppomp (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Warmwater-omloppomp (BUP)"
+                "name": "Warmwateromloppomp (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Circulatiepomp"
@@ -558,7 +558,7 @@
                             "728": "Controleer warmtebronsensor, stekker en aansluitkabel.",
                             "729": "Controleer draaiveld en compressor.",
                             "730": "Controleer de stroombehoefte tijdens het uitwarmen.",
-                            "732": "Meneerklep en CV-circulatiepomp controleren.",
+                            "732": "Mengklep en CV-circulatiepomp controleren.",
                             "733": "Controleer de verbindingskabel tussen anode en potentiostaat. Vul de warmwatertank.",
                             "734": "Bevestig de fout tijdelijk om de warmwaterbereiding weer in te schakelen. Fout 733 oplossen.",
                             "735": "Foutcontrole externe energiebron, stekker en verbindingskabel.",
@@ -1088,7 +1088,7 @@
                 }
             },
             "pump_flow_delta_target": {
-                "name": "Bron-/brinepomp delta doel (VBO)"
+                "name": "Bron-/brinepomp delta streefwaarde (VBO)"
             },
             "pump_flow_delta": {
                 "name": "Bron-/brinepomp delta (VBO)"
@@ -1100,7 +1100,7 @@
                 "name": "Verwarmingsomloppomp PWM"
             },
             "circulation_pump_delta_target": {
-                "name": "Verwarmingsomloppomp delta doel (HUP)"
+                "name": "Verwarmingsomloppomp delta streefwaarde (HUP)"
             },
             "circulation_pump_delta": {
                 "name": "Verwarmingsomloppomp delta (HUP)"

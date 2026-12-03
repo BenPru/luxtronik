@@ -588,10 +588,10 @@ class TestEnergyManagementDevice:
 class TestPumpNames:
     """Each pump is named after the HMD2 manual's outputs list (83055600d, p16).
 
-    "Circulation" is the tap-water circulation pump (ZIP) alone. The pumps that
-    move heating water (HUP, ZUP, BUP, the heat source pump VBO) are
-    circulating pumps (Umwälzpumpe), and each carries the output abbreviation
-    the controller shows, so the names can't be mistaken for each other (#880).
+    "Circulation" is the tap-water circulation pump (ZIP) alone. The other
+    pumps (HUP, ZUP, BUP and the heat source pump VBO) are circulating pumps
+    (Umwälzpumpe), and each carries the output abbreviation the controller
+    shows, so the names can't be mistaken for each other.
     """
 
     _TRANSLATIONS = Path(luxtronik2.__file__).parent / "translations"
@@ -626,9 +626,9 @@ class TestPumpNames:
         expected = {
             "en": "Hot water circulating pump (BUP)",
             "de": "Trinkwarmwasserumwälzpumpe (BUP)",
-            "nl": "Warmwater-omloppomp (BUP)",
+            "nl": "Warmwateromloppomp (BUP)",
             "cs": "Oběhové čerpadlo TUV (BUP)",
-            "pl": "Pompa obiegu c.w.u. (BUP)",
+            "pl": "Pompa obiegowa podgrzewu c.w.u. (BUP)",
         }
         for language, name in expected.items():
             entities = self._names(language)["binary_sensor"]
@@ -647,6 +647,7 @@ class TestPumpNames:
             for platform, key in [
                 *self._ABBREVIATIONS,
                 ("number", "heating_maximum_circulation_pump_speed"),
+                ("sensor", "heating_pump_pwm"),
             ]:
                 name = entities[platform][key]["name"].lower()
                 assert word not in name, (language, key, name)

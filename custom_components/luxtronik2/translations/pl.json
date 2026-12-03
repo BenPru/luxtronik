@@ -40,10 +40,10 @@
                 "name": "Dodatkowa pompa obiegowa (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Pompa obiegu c.w.u. (BUP)"
+                "name": "Pompa obiegowa podgrzewu c.w.u. (BUP)"
             },
             "dhw_circulation_pump": {
-                "name": "Pompa obiegowa ciepłej wody"
+                "name": "Pompa cyrkulacyjna c.w.u."
             },
             "dhw_charging_pump": {
                 "name": "Pompa ładująca c.w.u. (BLP)"
