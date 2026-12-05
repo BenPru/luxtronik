@@ -1169,7 +1169,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.SOLAR_COLLECTOR_TEMPERATURE,
         luxtronik_key=LC.C0026_SOLAR_COLLECTOR_TEMPERATURE,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         entity_category=None,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -1178,7 +1178,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.SOLAR_BUFFER_TEMPERATURE,
         luxtronik_key=LC.C0027_SOLAR_BUFFER_TEMPERATURE,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         entity_category=None,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -1187,7 +1187,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.OPERATION_HOURS_SOLAR,
         luxtronik_key=LP.P0882_SOLAR_OPERATION_HOURS,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,

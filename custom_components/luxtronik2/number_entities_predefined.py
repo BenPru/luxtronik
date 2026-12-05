@@ -647,7 +647,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_ON_DIFFERENCE_TEMPERATURE,
         luxtronik_key=LP.P0122_SOLAR_PUMP_ON_DIFFERENCE_TEMPERATURE,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         native_min_value=2.0,
@@ -660,7 +660,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_OFF_DIFFERENCE_TEMPERATURE,
         luxtronik_key=LP.P0123_SOLAR_PUMP_OFF_DIFFERENCE_TEMPERATURE,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         native_min_value=0.5,
@@ -673,7 +673,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_OFF_MAX_DIFFERENCE_TEMPERATURE_BOILER,
         luxtronik_key=LP.P0124_SOLAR_PUMP_OFF_MAX_DIFFERENCE_TEMPERATURE_BOILER,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=20,
@@ -686,7 +686,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_MAX_TEMPERATURE_COLLECTOR,
         luxtronik_key=LP.P0883_SOLAR_PUMP_MAX_TEMPERATURE_COLLECTOR,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.solar,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=90,
@@ -706,7 +706,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.CIRCULATION_ON_TIME,
         luxtronik_key=LP.P0697_CIRCULATION_ON_TIME,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.circulation_pump,
         device_class=NumberDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         native_min_value=1,
@@ -719,7 +719,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.CIRCULATION_OFF_TIME,
         luxtronik_key=LP.P0698_CIRCULATION_OFF_TIME,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.circulation_pump,
         device_class=NumberDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         native_min_value=0,

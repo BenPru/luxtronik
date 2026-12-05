@@ -326,7 +326,7 @@ class TestTimerProgramSelects:
         """Gated like the circulation schedules: only on a ZIP output (#310)."""
         description = self._description(SensorKey.TIMER_CIRCULATION_PROGRAM)
         assert description.luxtronik_key == LuxParameter.P0506_TIMER_PROGRAM_CIRCULATION
-        assert description.device_key is DeviceKey.domestic_water
+        assert description.device_key is DeviceKey.circulation_pump
         assert description.options == ["week", "weekday_weekend", "daily"]
         assert description.entity_active == (
             (LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),

@@ -1074,3 +1074,88 @@ async def test_one_returned_summand_still_creates_the_heat_generator_total(
         )
         is not None
     )
+
+
+def _dhw_client() -> FakeLuxtronikClient:
+    """A unit with hot water, a circulation pump output (ZIP) and solar."""
+    return FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+        parameters={
+            **DEFAULT_PARAMETERS,
+            "ID_Einst_BWZIP_akt": 0,
+            # The circulation registers, which only exist when returned.
+            "ID_Einst_SuZIP_akt": 0,
+            "ID_Einst_Zirk_Ein_akt": 5,
+            "ID_Einst_Zirk_Aus_akt": 15,
+        },
+        calculations={**DEFAULT_CALCULATIONS, "ID_WEB_Temperatur_TSS": 40.0},
+    )
+
+
+async def test_circulation_and_solar_devices_sit_under_hot_water(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _patch_client(monkeypatch, _dhw_client())
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    dhw = _device(hass, entry, DeviceKey.domestic_water)
+    circulation = _device(hass, entry, DeviceKey.circulation_pump)
+    solar = _device(hass, entry, DeviceKey.solar)
+    assert isinstance(circulation, dr.ChildDeviceEntry)
+    assert circulation.parent_device_id == dhw.id
+    assert isinstance(solar, dr.ChildDeviceEntry)
+    assert solar.parent_device_id == dhw.id
+    ent_reg = er.async_get(hass)
+    for entity_id, device in (
+        (f"number.{DOMAIN}_{SensorKey.CIRCULATION_ON_TIME}", circulation),
+        (f"select.{DOMAIN}_{SensorKey.TIMER_CIRCULATION_PROGRAM}", circulation),
+        (f"sensor.{DOMAIN}_{SensorKey.SOLAR_BUFFER_TEMPERATURE}", solar),
+    ):
+        entity = ent_reg.async_get(entity_id)
+        assert entity is not None, entity_id
+        assert entity.device_id == device.id, entity_id
+
+
+async def test_existing_dhw_entity_moves_to_the_circulation_device_and_keeps_its_area(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An upgrade re-links the entry; the child inherits hot water's area."""
+    from homeassistant.helpers import area_registry as ar
+
+    _patch_client(monkeypatch, _dhw_client())
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    bathroom = ar.async_get(hass).async_create("Bathroom")
+    dev_reg = dr.async_get(hass)
+    dhw_before = dev_reg.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, f"20230101_0ff_{DeviceKey.domestic_water}")},
+    )
+    dev_reg.async_update_device(dhw_before.id, area_id=bathroom.id)
+    ent_reg = er.async_get(hass)
+    unique_id = f"select.{DOMAIN}_{SensorKey.TIMER_CIRCULATION_PROGRAM}"
+    before = ent_reg.async_get_or_create(
+        "select",
+        DOMAIN,
+        unique_id,
+        config_entry=entry,
+        device_id=dhw_before.id,
+        suggested_object_id="my_circulation_program",
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    circulation = _device(hass, entry, DeviceKey.circulation_pump)
+    assert isinstance(circulation, dr.ChildDeviceEntry)
+    after = ent_reg.async_get(before.entity_id)
+    assert after is not None
+    assert after.unique_id == unique_id
+    assert after.device_id == circulation.id
+    assert er.async_get_effective_area_id(hass, after) == bathroom.id

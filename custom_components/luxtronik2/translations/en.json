@@ -46,13 +46,13 @@
                 "name": "Hot water circulating pump (BUP)"
             },
             "dhw_circulation_pump": {
-                "name": "Circulation pump"
+                "name": "Pump"
             },
             "dhw_charging_pump": {
                 "name": "Hot water charging pump (BLP)"
             },
             "solar_pump": {
-                "name": "Solarpump"
+                "name": "Pump"
             },
             "approval_cooling": {
                 "name": "Approval"
@@ -127,10 +127,10 @@
                 "name": "Pump optimization"
             },
             "circulation_on_time": {
-                "name": "Circulation pump run time per cycle"
+                "name": "Run time per cycle"
             },
             "circulation_off_time": {
-                "name": "Circulation pump pause per cycle"
+                "name": "Pause per cycle"
             },
             "electrical_power_limitation_value": {
                 "name": "Power limit"
@@ -199,16 +199,16 @@
                 "name": "Thermal desinfection target temperature"
             },
             "solar_pump_max_temperature_collector": {
-                "name": "Max. temperature solar collector"
+                "name": "Max. collector temperature"
             },
             "solar_pump_off_max_difference_temperature_boiler": {
-                "name": "Switch-off max. differential collector/boiler (solarpump)"
+                "name": "Switch-off max. differential collector/boiler"
             },
             "solar_pump_off_difference_temperature": {
-                "name": "Switch-off differential collector/boiler (solarpump)"
+                "name": "Switch-off differential collector/boiler"
             },
             "solar_pump_on_difference_temperature": {
-                "name": "Switch-on differential collector/boiler (solarpump)"
+                "name": "Switch-on differential collector/boiler"
             },
             "dhw_hysteresis": {
                 "name": "Hysteresis"
@@ -1075,13 +1075,13 @@
                 "name": "Flow out temperature external"
             },
             "solar_collector_temperature": {
-                "name": "Solar collector"
+                "name": "Collector"
             },
             "solar_buffer_temperature": {
-                "name": "Solar buffer"
+                "name": "Buffer"
             },
             "operation_hours_solar": {
-                "name": "Solar operation hours"
+                "name": "Operation hours"
             },
             "operation_hours_cooling": {
                 "name": "Operation hours"
@@ -1313,34 +1313,34 @@
                 "name": "Ventilation Night Schedule (Sunday)"
             },
             "timer_circulation_schedule_week": {
-                "name": "Circulation Pump Release Times (Week)"
+                "name": "Release times (Week)"
             },
             "timer_circulation_schedule_weekday": {
-                "name": "Circulation Pump Release Times (Weekdays)"
+                "name": "Release times (Weekdays)"
             },
             "timer_circulation_schedule_weekend": {
-                "name": "Circulation Pump Release Times (Weekend)"
+                "name": "Release times (Weekend)"
             },
             "timer_circulation_schedule_monday": {
-                "name": "Circulation Pump Release Times (Monday)"
+                "name": "Release times (Monday)"
             },
             "timer_circulation_schedule_tuesday": {
-                "name": "Circulation Pump Release Times (Tuesday)"
+                "name": "Release times (Tuesday)"
             },
             "timer_circulation_schedule_wednesday": {
-                "name": "Circulation Pump Release Times (Wednesday)"
+                "name": "Release times (Wednesday)"
             },
             "timer_circulation_schedule_thursday": {
-                "name": "Circulation Pump Release Times (Thursday)"
+                "name": "Release times (Thursday)"
             },
             "timer_circulation_schedule_friday": {
-                "name": "Circulation Pump Release Times (Friday)"
+                "name": "Release times (Friday)"
             },
             "timer_circulation_schedule_saturday": {
-                "name": "Circulation Pump Release Times (Saturday)"
+                "name": "Release times (Saturday)"
             },
             "timer_circulation_schedule_sunday": {
-                "name": "Circulation Pump Release Times (Sunday)"
+                "name": "Release times (Sunday)"
             },
             "timer_silent_mode_schedule_week": {
                 "name": "Silent mode times (Week)"
@@ -1421,7 +1421,7 @@
                 }
             },
             "timer_circulation_program": {
-                "name": "Circulation pump timer program",
+                "name": "Timer program",
                 "state": {
                     "week": "Whole week",
                     "weekday_weekend": "Weekdays + weekend",
@@ -1553,6 +1553,12 @@
         },
         "mixing_circuit_3": {
             "name": "MC3"
+        },
+        "circulation_pump": {
+            "name": "Circulation"
+        },
+        "solar": {
+            "name": "Solar"
         }
     },
     "config": {

@@ -24,6 +24,7 @@ from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity
 from .common import get_sensor_data, key_exists
 from .const import (
+    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONF_SUPPORTS_TIME_24_00,
     DOMAIN,
@@ -100,6 +101,15 @@ def _active_schedule_descriptions(
         # its own register, so it would read an undecodable selector as "not
         # active" and tear the blocks down instead of freezing them (#310).
         if not coordinator.device_key_active(description.device_key):
+            continue
+        if (
+            description.device_key in CHILD_DEVICE_KEYS
+            and description.device_key not in coordinator.device_infos
+        ):
+            # Child devices are only registered at setup; one that became
+            # active mid-run (P0085 turned BLP -> ZIP) would otherwise get a
+            # bare, unparented device. Its circuit waits for the next setup,
+            # like the circuit's numbers and select (#880).
             continue
         selector_name = description.mode_selector_name
         if selector_name in unreadable:

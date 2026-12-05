@@ -87,6 +87,8 @@ class TestDeviceKey:
             DeviceKey.mixing_circuit_1,
             DeviceKey.mixing_circuit_2,
             DeviceKey.mixing_circuit_3,
+            DeviceKey.circulation_pump,
+            DeviceKey.solar,
         ) == CHILD_DEVICE_KEYS
 
     def test_mixing_circuit_keys(self):
@@ -132,6 +134,26 @@ class TestDeviceKey:
         for lang, name in expected.items():
             translations = json.loads((folder / f"{lang}.json").read_text("utf-8"))
             assert translations["device"]["energy_management"]["name"] == name, lang
+
+    def test_circulation_and_solar_device_names_in_every_language(self):
+        """Short labels, like the other device names (HP / Heat / DHW)."""
+        folder = (
+            Path(__file__).resolve().parent.parent
+            / "custom_components"
+            / "luxtronik2"
+            / "translations"
+        )
+        expected = {
+            "en": ("Circulation", "Solar"),
+            "de": ("Zirkulation", "Solar"),
+            "nl": ("Circulatie", "Zon"),
+            "cs": ("Cirkulace", "Solár"),
+            "pl": ("Cyrkulacja", "Solar"),
+        }
+        for lang, (circulation, solar) in expected.items():
+            device = json.loads((folder / f"{lang}.json").read_text("utf-8"))["device"]
+            assert device["circulation_pump"]["name"] == circulation, lang
+            assert device["solar"]["name"] == solar, lang
 
 
 class TestLuxOperationMode:

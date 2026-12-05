@@ -266,6 +266,8 @@ class TestAsyncDeleteLegacyDevices:
         assert removed == {
             f"child_{DeviceKey.mixing_circuit_2}",
             f"child_{DeviceKey.mixing_circuit_3}",
+            f"child_{DeviceKey.circulation_pump}",
+            f"child_{DeviceKey.solar}",
         }
 
 
@@ -1764,6 +1766,76 @@ class TestRemoveUnconfiguredMixingCircuitEntities:
             f"Removed {entity_id} - its mixing circuit is not configured"
             for entity_id in removed
         )
+
+
+# ===========================================================================
+# _async_remove_charging_pump_circulation_sensor
+# ===========================================================================
+
+
+class TestRemoveChargingPumpCirculationSensor:
+    """The circulation pump sensor goes where P0085 says charging pump (#880).
+
+    It read the same output as dhw_charging_pump there, disabled by default.
+    """
+
+    _SENSOR = "binary_sensor.luxtronik2_dhw_circulation_pump"
+    _CHARGING = "binary_sensor.luxtronik2_dhw_charging_pump"
+
+    @staticmethod
+    def _coordinator(p0085):
+        parameters = {} if p0085 is None else {"ID_Einst_BWZIP_akt": p0085}
+        client = MagicMock()
+        data = make_coordinator_data(parameters=parameters)
+        client.parameters = data.parameters
+        client.calculations = data.calculations
+        client.visibilities = data.visibilities
+        with patch("homeassistant.helpers.frame.report_usage"):
+            coord = LuxtronikCoordinator(
+                hass=MagicMock(),
+                client=client,
+                config={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+            )
+        coord.data = data
+        return coord
+
+    @staticmethod
+    async def _removed(coord, registered) -> set[str]:
+        from custom_components.luxtronik2 import (
+            _async_remove_charging_pump_circulation_sensor,
+        )
+
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch("custom_components.luxtronik2.async_get", return_value=ent_reg):
+            await _async_remove_charging_pump_circulation_sensor(
+                MagicMock(), _mock_entry(), coord
+            )
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    @pytest.mark.asyncio
+    async def test_removes_the_sensor_when_p0085_is_charging_pump(self):
+        assert await self._removed(self._coordinator(1), {self._SENSOR}) == {
+            self._SENSOR
+        }
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_sensor_on_a_circulation_unit(self):
+        assert await self._removed(self._coordinator(0), {self._SENSOR}) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_sensor_when_p0085_is_not_returned(self):
+        assert await self._removed(self._coordinator(None), {self._SENSOR}) == set()
+
+    @pytest.mark.asyncio
+    async def test_leaves_dhw_charging_pump_alone(self):
+        assert await self._removed(self._coordinator(1), {self._CHARGING}) == set()
+
+    @pytest.mark.asyncio
+    async def test_nothing_to_remove_when_the_sensor_is_not_registered(self):
+        assert await self._removed(self._coordinator(1), set()) == set()
 
 
 # ===========================================================================
