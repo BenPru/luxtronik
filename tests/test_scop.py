@@ -35,6 +35,18 @@ from custom_components.luxtronik2.scop import (
 NOW = datetime(2026, 11, 15, 12, tzinfo=UTC)
 HOUR = 3600.0
 
+
+@pytest.fixture(autouse=True)
+def _clock_at_now(freezer) -> None:
+    """Pin the clock to NOW, where the statistics rows below end.
+
+    ScopTracker takes its windows from dt_util.utcnow(). On the real clock
+    the 30-day window slid past the fixed rows and dropped hours (236 of
+    240 kWh on 2026-12-05), so these tests broke with the date.
+    """
+    freezer.move_to(NOW)
+
+
 HEAT_H = "sensor.heat_heating"
 HEAT_DHW = "sensor.heat_dhw"
 ELEC_H = "sensor.elec_heating"
