@@ -19,7 +19,7 @@
                 "name": "Compressor 2"
             },
             "pump_flow": {
-                "name": "Brine-circulatiepomp"
+                "name": "Ventilator/bron-/brinepomp (VBO)"
             },
             "compressor_heater": {
                 "name": "Compressorverwarming"
@@ -37,19 +37,19 @@
                 "name": "Systeemstatus"
             },
             "circulation_pump_heating": {
-                "name": "Circulatiepomp"
+                "name": "Verwarmingsomlooppomp (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Extra circulatiepomp"
+                "name": "Extra omlooppomp (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Recirculatiepomp"
+                "name": "Warmwateromlooppomp (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Pomp"
             },
             "dhw_charging_pump": {
-                "name": "Ketellaadpomp"
+                "name": "Boilerlaadpomp (BLP)"
             },
             "solar_pump": {
                 "name": "Pomp"
@@ -220,7 +220,7 @@
                 "name": "Beïnvloedende factor voor de kamertemperatuur"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maximale pompcirculatiesnelheid (verwarmen)"
+                "name": "Maximaal toerental verwarmingsomlooppomp"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Maximale verhoging van het doelrendement"
@@ -558,7 +558,7 @@
                             "728": "Controleer warmtebronsensor, stekker en aansluitkabel.",
                             "729": "Controleer draaiveld en compressor.",
                             "730": "Controleer de stroombehoefte tijdens het uitwarmen.",
-                            "732": "Meneerklep en CV-circulatiepomp controleren.",
+                            "732": "Mengklep en CV-circulatiepomp controleren.",
                             "733": "Controleer de verbindingskabel tussen anode en potentiostaat. Vul de warmwatertank.",
                             "734": "Bevestig de fout tijdelijk om de warmwaterbereiding weer in te schakelen. Fout 733 oplossen.",
                             "735": "Foutcontrole externe energiebron, stekker en verbindingskabel.",
@@ -1088,25 +1088,25 @@
                 }
             },
             "pump_flow_delta_target": {
-                "name": "Pekelcirculatiepomp Delta Target"
+                "name": "Bron-/brinepomp delta streefwaarde (VBO)"
             },
             "pump_flow_delta": {
-                "name": "Pekelcirculatiepomp Delta"
+                "name": "Bron-/brinepomp delta (VBO)"
             },
             "pump_pwm": {
-                "name": "Pekelcirculatiepomp PWM"
+                "name": "Bron-/brinepomp PWM (VBO)"
             },
             "heating_pump_pwm": {
-                "name": "Verwarmingscirculatiepomp PWM"
+                "name": "Verwarmingsomlooppomp PWM"
             },
             "circulation_pump_delta_target": {
-                "name": "Circulatiepomp Delta doel"
+                "name": "Verwarmingsomlooppomp delta streefwaarde (HUP)"
             },
             "circulation_pump_delta": {
-                "name": "Circulatiepomp Delta"
+                "name": "Verwarmingsomlooppomp delta (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "Circulatiepomp PWM"
+                "name": "Verwarmingsomlooppomp PWM (HUP)"
             },
             "cooling_energy_input": {
                 "name": "Gebruikte energie koeling"

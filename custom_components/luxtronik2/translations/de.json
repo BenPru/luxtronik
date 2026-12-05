@@ -19,7 +19,7 @@
                 "name": "Verdichter 2"
             },
             "pump_flow": {
-                "name": "Soleumwälzpumpe"
+                "name": "Ventilator/Brunnen-/Soleumwälzpumpe (VBO)"
             },
             "compressor_heater": {
                 "name": "Verdichterheizung"
@@ -37,19 +37,19 @@
                 "name": "Systemzustand"
             },
             "circulation_pump_heating": {
-                "name": "Umwälzpumpe"
+                "name": "Heizungsumwälzpumpe (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Zusatzumwälzpumpe"
+                "name": "Zusatzumwälzpumpe (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Umwälzpumpe"
+                "name": "Trinkwarmwasserumwälzpumpe (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Pumpe"
             },
             "dhw_charging_pump": {
-                "name": "Boilerladepumpe"
+                "name": "Boilerladepumpe (BLP)"
             },
             "solar_pump": {
                 "name": "Pumpe"
@@ -220,7 +220,7 @@
                 "name": "Raum Temperatur Einflussfaktor"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maximale Pumpen Zirkulations Geschwindigkeit (Heizen)"
+                "name": "Maximale Drehzahl Heizungsumwälzpumpe"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Max. Soll Rücklauferhöhung"
@@ -1102,25 +1102,25 @@
                 }
             },
             "pump_flow_delta_target": {
-                "name": "Soleumwälzpumpe Delta Ziel"
+                "name": "Brunnen-/Soleumwälzpumpe Delta Soll (VBO)"
             },
             "pump_flow_delta": {
-                "name": "Soleumwälzpumpe Delta"
+                "name": "Brunnen-/Soleumwälzpumpe Delta (VBO)"
             },
             "pump_pwm": {
-                "name": "Soleumwälzpumpe PWM"
+                "name": "Brunnen-/Soleumwälzpumpe PWM (VBO)"
             },
             "heating_pump_pwm": {
                 "name": "Heizungsumwälzpumpe PWM"
             },
             "circulation_pump_delta_target": {
-                "name": "Umwälzpumpe Delta Ziel"
+                "name": "Heizungsumwälzpumpe Delta Soll (HUP)"
             },
             "circulation_pump_delta": {
-                "name": "Umwälzpumpe Delta"
+                "name": "Heizungsumwälzpumpe Delta (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "Umwälzpumpe PWM"
+                "name": "Heizungsumwälzpumpe PWM (HUP)"
             },
             "cooling_energy_input": {
                 "name": "Eingesetzte Energie Kühlung"

@@ -19,7 +19,7 @@
                 "name": "Compressor 2"
             },
             "pump_flow": {
-                "name": "Pump flow"
+                "name": "Heat source pump/fan (VBO)"
             },
             "compressor_heater": {
                 "name": "Compressor heater"
@@ -37,19 +37,19 @@
                 "name": "Systemhealth"
             },
             "circulation_pump_heating": {
-                "name": "Circulation pump heating"
+                "name": "Heating circulating pump (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Additional circulation pump"
+                "name": "Additional circulating pump (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Recirculation pump"
+                "name": "Hot water circulating pump (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Pump"
             },
             "dhw_charging_pump": {
-                "name": "Charging pump"
+                "name": "Hot water charging pump (BLP)"
             },
             "solar_pump": {
                 "name": "Pump"
@@ -220,7 +220,7 @@
                 "name": "Room temperature impact factor"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maximum circulation pump speed (Heating)"
+                "name": "Maximum heating circulating pump speed"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Max. target flow out increase"
@@ -1114,25 +1114,25 @@
                 }
             },
             "pump_flow_delta_target": {
-                "name": "Pump flow delta target"
+                "name": "Heat source pump delta target (VBO)"
             },
             "pump_flow_delta": {
-                "name": "Pump flow delta"
+                "name": "Heat source pump delta (VBO)"
             },
             "pump_pwm": {
-                "name": "Pump PWM"
+                "name": "Heat source pump PWM (VBO)"
             },
             "heating_pump_pwm": {
-                "name": "Heating pump PWM"
+                "name": "Heating circulating pump PWM"
             },
             "circulation_pump_delta_target": {
-                "name": "Circulation pump delta target"
+                "name": "Heating circulating pump delta target (HUP)"
             },
             "circulation_pump_delta": {
-                "name": "Circulation pump delta"
+                "name": "Heating circulating pump delta (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "Circulation pump PWM"
+                "name": "Heating circulating pump PWM (HUP)"
             },
             "ventilation_supply_air_temperature": {
                 "name": "Supply air temperature"

@@ -16,7 +16,7 @@
                 "name": "Kompresor"
             },
             "pump_flow": {
-                "name": "Przepływ pompy"
+                "name": "Wentylator/pompa dolnego źródła (VBO)"
             },
             "compressor_heater": {
                 "name": "Grzałka sprężarki"
@@ -34,19 +34,19 @@
                 "name": "Stan systemu"
             },
             "circulation_pump_heating": {
-                "name": "Ogrzewanie pompy obiegowej"
+                "name": "Pompa obiegu grzewczego (HUP)"
             },
             "additional_circulation_pump": {
-                "name": "Dodatkowa pompa obiegowa"
+                "name": "Dodatkowa pompa obiegowa (ZUP)"
             },
             "dhw_recirculation_pump": {
-                "name": "Pompa obiegowa ciepłej wody"
+                "name": "Pompa obiegowa podgrzewu c.w.u. (BUP)"
             },
             "dhw_circulation_pump": {
                 "name": "Pompa"
             },
             "dhw_charging_pump": {
-                "name": "Pompa ładująca ciepłą wodę"
+                "name": "Pompa ładująca c.w.u. (BLP)"
             },
             "solar_pump": {
                 "name": "Pompa"
@@ -220,7 +220,7 @@
                 "name": "Współczynnik wpływu temperatury pokojowej"
             },
             "heating_maximum_circulation_pump_speed": {
-                "name": "Maksymalna prędkość pompy obiegowej (ogrzewanie)"
+                "name": "Maksymalna prędkość pompy obiegu grzewczego"
             },
             "heating_max_flow_out_increase_temperature": {
                 "name": "Maks. docelowy wzrost odpływu"
@@ -1114,25 +1114,25 @@
                 "name": "Ilość ciepła dodatkowego źródła ciepła (firmware x.88 i nowszy)"
             },
             "circulation_pump_delta": {
-                "name": "Cyrkulacyjna pompdelta"
+                "name": "Delta pompy obiegu grzewczego (HUP)"
             },
             "circulation_pump_pwm": {
-                "name": "PWM pompy cyrkulacyjnej"
+                "name": "PWM pompy obiegu grzewczego (HUP)"
             },
             "circulation_pump_delta_target": {
-                "name": "Cyrkulacyjna pompdelta docelowa"
+                "name": "Delta docelowa pompy obiegu grzewczego (HUP)"
             },
             "pump_flow_delta": {
-                "name": "Delta przepływu pompy"
+                "name": "Delta pompy dolnego źródła (VBO)"
             },
             "pump_pwm": {
-                "name": "PWM pompy"
+                "name": "PWM pompy dolnego źródła (VBO)"
             },
             "heating_pump_pwm": {
-                "name": "PWM pompy obiegowej ogrzewania"
+                "name": "PWM pompy obiegu grzewczego"
             },
             "pump_flow_delta_target": {
-                "name": "Delta docelowa przepływu pompy"
+                "name": "Delta docelowa pompy dolnego źródła (VBO)"
             },
             "ventilation_supply_air_temperature": {
                 "name": "Temperatura powietrza nawiewanego"
