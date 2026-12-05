@@ -885,3 +885,100 @@ class TestFirmwareGatesAreSeriesAgnostic:
             assert len(active) == 1, (
                 f"{key} on {firmware}: {len(active)} active variants, expected 1"
             )
+
+
+# ===========================================================================
+# Buderus parallel shift display offset (#912)
+# ===========================================================================
+
+
+@pytest.mark.parametrize(
+    ("firmware", "expected"),
+    [
+        ("B1.52", True),
+        ("B1.62B", True),
+        ("V1.73", False),
+        ("V3.92.1", False),
+        ("F1.88.3", False),
+        ("", False),
+    ],
+)
+def test_buderus_firmware_detected_by_prefix(firmware: str, expected: bool):
+    """Buderus runs "B" firmware; the series/minor parse can't tell it apart."""
+    assert _coord_on_firmware(firmware).is_buderus_firmware is expected
+
+
+def _parallel_shift_entity(raw: float, buderus: bool) -> LuxtronikNumberEntity:
+    data = make_coordinator_data(
+        parameters={
+            LP.P0012_HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE.split(".")[1]: raw
+        }
+    )
+    entity = _make_number_entity(
+        data,
+        _number_desc(
+            SensorKey.HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE,
+            LP.P0012_HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE,
+        ),
+    )
+    entity.coordinator.is_buderus_firmware = buderus
+    return entity
+
+
+class TestBuderusParallelShiftOffset:
+    """The Buderus menu shows P0012 relative to 20 °C: raw 23 reads +3 (#912)."""
+
+    def test_buderus_shows_shift_relative_to_twenty(self):
+        entity = _parallel_shift_entity(23.0, buderus=True)
+        entity._handle_coordinator_update()
+        assert entity.native_value == 3.0
+
+    def test_buderus_shift_keeps_tenths_exact(self):
+        """22.7 - 20 is 2.6999999999999993 in floats; the state must read 2.7."""
+        entity = _parallel_shift_entity(22.7, buderus=True)
+        entity._handle_coordinator_update()
+        assert entity.native_value == 2.7
+
+    def test_other_firmware_shows_absolute_foot_point(self):
+        entity = _parallel_shift_entity(23.0, buderus=False)
+        entity._handle_coordinator_update()
+        assert entity.native_value == 23.0
+
+    def test_buderus_range_is_relative(self):
+        entity = _parallel_shift_entity(23.0, buderus=True)
+        assert (entity.native_min_value, entity.native_max_value) == (-15.0, 15.0)
+
+    def test_other_firmware_range_is_absolute(self):
+        entity = _parallel_shift_entity(23.0, buderus=False)
+        assert (entity.native_min_value, entity.native_max_value) == (5.0, 35.0)
+
+    @pytest.mark.asyncio
+    async def test_buderus_write_adds_twenty_back(self):
+        entity = _parallel_shift_entity(23.0, buderus=True)
+        entity._pending_value = -2.5
+        await entity._async_set_native_value()
+        entity.coordinator.async_write.assert_awaited_once_with(
+            "ID_Einst_HzHKRANH_akt", 17.5
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("shown", "raw"), [(-14.8, 5.2), (-14.3, 5.7), (-13.8, 6.2)]
+    )
+    async def test_buderus_write_survives_float_noise(self, shown, raw):
+        """-14.8 + 20 is 5.199999999999999; the library truncates that to 5.1."""
+        entity = _parallel_shift_entity(23.0, buderus=True)
+        entity._pending_value = shown
+        await entity._async_set_native_value()
+        entity.coordinator.async_write.assert_awaited_once_with(
+            "ID_Einst_HzHKRANH_akt", raw
+        )
+
+    @pytest.mark.asyncio
+    async def test_other_firmware_writes_value_unchanged(self):
+        entity = _parallel_shift_entity(23.0, buderus=False)
+        entity._pending_value = 22.0
+        await entity._async_set_native_value()
+        entity.coordinator.async_write.assert_awaited_once_with(
+            "ID_Einst_HzHKRANH_akt", 22.0
+        )

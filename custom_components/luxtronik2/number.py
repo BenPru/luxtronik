@@ -142,7 +142,7 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
         elif isinstance(value, float | int):
             factor = self.entity_description.factor or 1
             precision = self.entity_description.native_precision
-            value = float(value) * factor
+            value = float(value) * factor + self._display_offset
             if precision is not None:
                 value = round(value, precision)
             self._attr_native_value = value
@@ -173,6 +173,10 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
         if self._pending_value is None:
             return
         value = self._pending_value
+        if offset := self._display_offset:
+            # Registers hold tenths and the library truncates (int(x * 10)),
+            # so -14.8 + 20 = 5.199999999999999 would be written as 5.1.
+            value = round(value - offset, 1)
 
         if self.entity_description.factor is not None:
             value = int(value / self.entity_description.factor)
@@ -195,8 +199,26 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
         self._handle_coordinator_update(data)
 
     @property
+    def _display_offset(self) -> float:
+        """Return the offset between the shown and the raw value (#912)."""
+        if self.coordinator.is_buderus_firmware:
+            return self.entity_description.buderus_display_offset
+        return 0.0
+
+    @property
     def native_min_value(self) -> float | None:
         """Return the minimum value."""
+        return self._shifted(self._raw_min_value())
+
+    @property
+    def native_max_value(self) -> float | None:
+        """Return the maximum value."""
+        return self._shifted(self._raw_max_value())
+
+    def _shifted(self, value: float | None) -> float | None:
+        return None if value is None else value + self._display_offset
+
+    def _raw_min_value(self) -> float | None:
         min_key = self.entity_description.min_value_luxtronik_key
         if min_key is not None:
             try:
@@ -207,9 +229,7 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
                 pass
         return self.entity_description.native_min_value
 
-    @property
-    def native_max_value(self) -> float | None:
-        """Return the maximum value."""
+    def _raw_max_value(self) -> float | None:
         max_key = self.entity_description.max_value_luxtronik_key
         if max_key is not None:
             try:

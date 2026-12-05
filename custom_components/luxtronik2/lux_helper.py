@@ -141,6 +141,11 @@ def discover(
     return results
 
 
+def is_buderus_firmware(firmware: str | None) -> bool:
+    """Return True for the Buderus "B" firmware line (B1.52, B1.62B; #471, #900)."""
+    return firmware is not None and firmware.startswith("B")
+
+
 def get_manufacturer_by_model(
     model: str | None, firmware: str | None = None
 ) -> str | None:
@@ -150,7 +155,7 @@ def get_manufacturer_by_model(
     Innotec V firmware too), so the B firmware line is the only thing that
     tells them apart and is checked first (#471, #900).
     """
-    if firmware is not None and firmware.startswith("B"):
+    if is_buderus_firmware(firmware):
         return "Buderus"
     if model is None:
         return None
