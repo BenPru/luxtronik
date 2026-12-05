@@ -1065,6 +1065,15 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             return Version("0")
 
     @property
+    def is_buderus_firmware(self) -> bool:
+        """Return True on Buderus firmware ("B1.52", "B1.62B"; #912).
+
+        Tested on the raw prefix: firmware_package_version strips it, and
+        B1.52 then reads as older than any V1 unit.
+        """
+        return self.firmware_version.startswith("B")
+
+    @property
     def firmware_series(self) -> int:
         """Return the controller series, which is the firmware major version.
 

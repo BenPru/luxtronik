@@ -270,6 +270,9 @@ class LuxtronikNumberDescription(
     mode: NumberMode = NumberMode.AUTO
     min_value_luxtronik_key: LuxParameter | None = None
     max_value_luxtronik_key: LuxParameter | None = None
+    # Added to the value (and its range) on Buderus firmware, whose menu
+    # shows some registers relative to a reference; subtracted on write.
+    buderus_display_offset: float = 0.0
 
 
 class LuxtronikBinarySensorEntityDescription(

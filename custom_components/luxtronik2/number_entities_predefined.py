@@ -262,6 +262,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_min_value=5.0,
         native_max_value=35.0,
         native_step=0.1,
+        # The Buderus menu shows the foot point relative to 20 °C (#912).
+        buderus_display_offset=-20.0,
+        native_precision=1,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         mode=NumberMode.BOX,
