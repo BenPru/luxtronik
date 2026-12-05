@@ -49,6 +49,17 @@ INPUTS = ScopInputs(
 NORMAL = {HEAT_H: 2.0, ELEC_H: 0.5, HEAT_DHW: 1.0, ELEC_DHW: 0.25}
 
 
+@pytest.fixture(autouse=True)
+def _clock_at_now(freezer) -> None:
+    """Pin the clock to NOW, where the statistics rows below end.
+
+    ScopTracker takes its windows from dt_util.utcnow(). On the real clock
+    the 30-day window slid past the fixed rows and dropped hours (236 of
+    240 kWh on 2026-12-05), so these tests broke with the date.
+    """
+    freezer.move_to(NOW)
+
+
 def _starts(hours: int) -> list[float]:
     """Start timestamps of `hours` consecutive complete hours ending at NOW."""
     first = NOW.timestamp() - hours * HOUR
