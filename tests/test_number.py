@@ -962,6 +962,19 @@ class TestBuderusParallelShiftOffset:
         )
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("shown", "raw"), [(-14.8, 5.2), (-14.3, 5.7), (-13.8, 6.2)]
+    )
+    async def test_buderus_write_survives_float_noise(self, shown, raw):
+        """-14.8 + 20 is 5.199999999999999; the library truncates that to 5.1."""
+        entity = _parallel_shift_entity(23.0, buderus=True)
+        entity._pending_value = shown
+        await entity._async_set_native_value()
+        entity.coordinator.async_write.assert_awaited_once_with(
+            "ID_Einst_HzHKRANH_akt", raw
+        )
+
+    @pytest.mark.asyncio
     async def test_other_firmware_writes_value_unchanged(self):
         entity = _parallel_shift_entity(23.0, buderus=False)
         entity._pending_value = 22.0

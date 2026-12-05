@@ -71,7 +71,7 @@ from .const import (
     LuxVisibility as LV,
     SensorKey,
 )
-from .lux_helper import Luxtronik, get_manufacturer_by_model
+from .lux_helper import Luxtronik, get_manufacturer_by_model, is_buderus_firmware
 from .lux_overrides import (
     TimeOfDay,
     isolate_instance_data,
@@ -1071,7 +1071,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         Tested on the raw prefix: firmware_package_version strips it, and
         B1.52 then reads as older than any V1 unit.
         """
-        return self.firmware_version.startswith("B")
+        return is_buderus_firmware(self.firmware_version)
 
     @property
     def firmware_series(self) -> int:

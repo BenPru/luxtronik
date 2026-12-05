@@ -172,7 +172,11 @@ class LuxtronikNumberEntity(LuxtronikEntity[LuxtronikNumberDescription], NumberE
     async def _async_set_native_value(self):
         if self._pending_value is None:
             return
-        value = self._pending_value - self._display_offset
+        value = self._pending_value
+        if offset := self._display_offset:
+            # Registers hold tenths and the library truncates (int(x * 10)),
+            # so -14.8 + 20 = 5.199999999999999 would be written as 5.1.
+            value = round(value - offset, 1)
 
         if self.entity_description.factor is not None:
             value = int(value / self.entity_description.factor)
