@@ -46,13 +46,13 @@
                 "name": "Recirculatiepomp"
             },
             "dhw_circulation_pump": {
-                "name": "Circulatiepomp"
+                "name": "Pomp"
             },
             "dhw_charging_pump": {
                 "name": "Ketellaadpomp"
             },
             "solar_pump": {
-                "name": "Zonnepomp"
+                "name": "Pomp"
             },
             "approval_cooling": {
                 "name": "Koelen toegestaan"
@@ -127,10 +127,10 @@
                 "name": "Pompoptimalisatie"
             },
             "circulation_on_time": {
-                "name": "Circulatiepomp looptijd per cyclus"
+                "name": "Looptijd per cyclus"
             },
             "circulation_off_time": {
-                "name": "Circulatiepomp pauze per cyclus"
+                "name": "Pauze per cyclus"
             },
             "electrical_power_limitation_value": {
                 "name": "Stroom limiet"
@@ -199,16 +199,16 @@
                 "name": "Doeltemperatuur thermische desinfectie"
             },
             "solar_pump_max_temperature_collector": {
-                "name": "Maximale temperatuur zonnecollector"
+                "name": "Maximale collectortemperatuur"
             },
             "solar_pump_off_max_difference_temperature_boiler": {
-                "name": "Uitschakeling max. verschil collector/boiler (zonnepomp)"
+                "name": "Uitschakeling max. verschil collector/boiler"
             },
             "solar_pump_off_difference_temperature": {
-                "name": "Uitschakelverschil collector/boiler (zonnepomp)"
+                "name": "Uitschakelverschil collector/boiler"
             },
             "solar_pump_on_difference_temperature": {
-                "name": "Inschakelverschil collector/boiler (zonnepomp)"
+                "name": "Inschakelverschil collector/boiler"
             },
             "dhw_hysteresis": {
                 "name": "Hysterese"
@@ -1058,13 +1058,13 @@
                 "name": "Retourtemperatuur extern"
             },
             "solar_collector_temperature": {
-                "name": "Zonnepaneel"
+                "name": "Collector"
             },
             "solar_buffer_temperature": {
-                "name": "Zonne-buffer"
+                "name": "Buffer"
             },
             "operation_hours_solar": {
-                "name": "Bedrijfsuren zonne-energie"
+                "name": "Bedrijfsuren"
             },
             "operation_hours_cooling": {
                 "name": "Werkuren"
@@ -1313,34 +1313,34 @@
                 "name": "Ventilatie tijdschema nacht (zondag)"
             },
             "timer_circulation_schedule_week": {
-                "name": "Circulatiepomp vrijgavetijden (week)"
+                "name": "Vrijgavetijden (week)"
             },
             "timer_circulation_schedule_weekday": {
-                "name": "Circulatiepomp vrijgavetijden (werkdagen)"
+                "name": "Vrijgavetijden (werkdagen)"
             },
             "timer_circulation_schedule_weekend": {
-                "name": "Circulatiepomp vrijgavetijden (weekend)"
+                "name": "Vrijgavetijden (weekend)"
             },
             "timer_circulation_schedule_monday": {
-                "name": "Circulatiepomp vrijgavetijden (maandag)"
+                "name": "Vrijgavetijden (maandag)"
             },
             "timer_circulation_schedule_tuesday": {
-                "name": "Circulatiepomp vrijgavetijden (dinsdag)"
+                "name": "Vrijgavetijden (dinsdag)"
             },
             "timer_circulation_schedule_wednesday": {
-                "name": "Circulatiepomp vrijgavetijden (woensdag)"
+                "name": "Vrijgavetijden (woensdag)"
             },
             "timer_circulation_schedule_thursday": {
-                "name": "Circulatiepomp vrijgavetijden (donderdag)"
+                "name": "Vrijgavetijden (donderdag)"
             },
             "timer_circulation_schedule_friday": {
-                "name": "Circulatiepomp vrijgavetijden (vrijdag)"
+                "name": "Vrijgavetijden (vrijdag)"
             },
             "timer_circulation_schedule_saturday": {
-                "name": "Circulatiepomp vrijgavetijden (zaterdag)"
+                "name": "Vrijgavetijden (zaterdag)"
             },
             "timer_circulation_schedule_sunday": {
-                "name": "Circulatiepomp vrijgavetijden (zondag)"
+                "name": "Vrijgavetijden (zondag)"
             },
             "timer_silent_mode_schedule_week": {
                 "name": "Tijden stille modus (week)"
@@ -1421,7 +1421,7 @@
                 }
             },
             "timer_circulation_program": {
-                "name": "Circulatiepomp tijdprogramma",
+                "name": "Tijdprogramma",
                 "state": {
                     "week": "Hele week",
                     "weekday_weekend": "Werkdagen + weekend",
@@ -1553,6 +1553,12 @@
         },
         "mixing_circuit_3": {
             "name": "MK3"
+        },
+        "circulation_pump": {
+            "name": "Circulatie"
+        },
+        "solar": {
+            "name": "Zon"
         }
     },
     "config": {

@@ -128,18 +128,18 @@ A night window may cross midnight: `22:00-05:00` is an ordinary entry on the moo
 
 ## Circulation Pump Timer Schedule (Release Times)
 
-**On the DHW device**, and only if the controller drives its circulation output as a circulation pump: the setting *Warmwasser 2* (parameter 85) must be **ZIP**. On **BLP** that output charges the hot water tank instead, the controller hides its own *Zirkulation* menu, and these entities do not exist either.
+**On the Circulation device** (a child of the DHW device, so it shares its area), and only if the controller drives its circulation output as a circulation pump: the setting *Warmwasser 2* (parameter 85) must be **ZIP**. On **BLP** that output charges the hot water tank instead, the controller hides its own *Zirkulation* menu, and these entities do not exist either.
 
 Up to **5 windows per day**, and each window is a **release window**: the pump may run inside it and stays off outside every window. The controller manual describes the windows as "the times in which the circulation pump should run" (*Betriebsanleitung Heizungs- und Wärmepumpenregler 2.0/2.1*, document 83055200oDE, section "Zirkulation"), and owners on V2.88, V3.89 and V3.92 firmware confirmed it in [#310](https://github.com/BenPru/luxtronik/issues/310).
 
 | Name | Entity Type | Description |
 | :--- | :--- | :--- |
-| **Circulation pump timer program** | Select | Which schedule shape the controller uses: *Whole week*, *Weekdays + weekend*, or *Per day*. |
-| **Circulation Pump Release Times (Week)** | Text | Exists while the *Week* shape is active. |
-| **Circulation Pump Release Times (Weekdays)** / **(Weekend)** | Text | Exist while *Weekday/Weekend* is active. |
-| **Circulation Pump Release Times (Monday)** … **(Sunday)** | Text | One entity per day of the week, present while *Per day* is active. |
-| **Circulation pump run time per cycle** | Number | Minutes the pump runs per cycle inside a window (controller: *Taktzeiten*, "Zeit ein"). 1-120, factory default 5. |
-| **Circulation pump pause per cycle** | Number | Minutes the pump pauses per cycle inside a window ("Zeit aus"). 0-120, factory default 5. **`0` runs the pump without a pause for the whole window.** |
+| **Timer program** | Select | Which schedule shape the controller uses: *Whole week*, *Weekdays + weekend*, or *Per day*. |
+| **Release times (Week)** | Text | Exists while the *Week* shape is active. |
+| **Release times (Weekdays)** / **(Weekend)** | Text | Exist while *Weekday/Weekend* is active. |
+| **Release times (Monday)** … **(Sunday)** | Text | One entity per day of the week, present while *Per day* is active. |
+| **Run time per cycle** | Number | Minutes the pump runs per cycle inside a window (controller: *Taktzeiten*, "Zeit ein"). 1-120, factory default 5. |
+| **Pause per cycle** | Number | Minutes the pump pauses per cycle inside a window ("Zeit aus"). 0-120, factory default 5. **`0` runs the pump without a pause for the whole window.** |
 
 **The pump cycles inside a window.** With the factory default of 5/5 it runs five minutes, pauses five, and so on until the window closes; set the pause to `0` for continuous running. The controller's own menu sets these in 1-minute steps up to 10 minutes and in 5-minute steps above that, so a value above 10 entered in Home Assistant is rounded to the nearest 5 before it is written.
 

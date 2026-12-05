@@ -584,6 +584,81 @@ class TestEnergyManagementDevice:
         assert "pv_mode_selector" in self._keys_on(DeviceKey.heatpump)
 
 
+class TestCirculationAndSolarDevices:
+    """Circulation pump and Solar entities sit on their own devices (#880)."""
+
+    _TRANSLATIONS = Path(luxtronik2.__file__).parent / "translations"
+    _CIRCULATION_KEYS = {
+        "circulation_on_time",
+        "circulation_off_time",
+        "timer_circulation_program",
+        "dhw_circulation_pump",
+        *(
+            f"timer_circulation_schedule_{day}"
+            for day in (
+                "week",
+                "weekday",
+                "weekend",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday",
+            )
+        ),
+    }
+    _SOLAR_KEYS = {
+        "solar_pump",
+        "solar_collector_temperature",
+        "solar_buffer_temperature",
+        "operation_hours_solar",
+        "solar_pump_on_difference_temperature",
+        "solar_pump_off_difference_temperature",
+        "solar_pump_off_max_difference_temperature_boiler",
+        "solar_pump_max_temperature_collector",
+    }
+    # The device name carries these words, so the entity names must not.
+    _DEVICE_WORDS = {
+        "en": ("circulation", "solar"),
+        "de": ("zirkulation", "solar"),
+        "nl": ("circulatie", "zonne"),
+        "cs": ("cirkulac", "solár"),
+        "pl": ("cyrkulac", "solar", "obieg"),
+    }
+
+    @staticmethod
+    def _keys_on(device_key: DeviceKey) -> set[str]:
+        return {str(d.key) for d in _all_descriptions() if d.device_key == device_key}
+
+    def test_exactly_these_descriptions_sit_on_the_circulation_device(self):
+        assert self._keys_on(DeviceKey.circulation_pump) == self._CIRCULATION_KEYS
+
+    def test_exactly_these_descriptions_sit_on_the_solar_device(self):
+        assert self._keys_on(DeviceKey.solar) == self._SOLAR_KEYS
+
+    def test_dhw_circulation_pump_carries_the_p0085_gate(self):
+        """It duplicated dhw_charging_pump on charging-pump units."""
+        # Modules that import the list yield it again: check every copy.
+        gates = {
+            d.entity_active
+            for d in _all_descriptions()
+            if str(d.key) == "dhw_circulation_pump"
+        }
+        assert gates == {((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),)}
+
+    def test_circulation_and_solar_names_drop_the_device_word(self):
+        for language, words in self._DEVICE_WORDS.items():
+            entities = json.loads(
+                (self._TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8")
+            )["entity"]
+            for key in self._CIRCULATION_KEYS | self._SOLAR_KEYS:
+                domain = next(d for d, v in entities.items() if key in v)
+                name = entities[domain][key]["name"].lower()
+                assert not any(w in name for w in words), (language, key, name)
+
+
 class TestMixingCircuitDevices:
     """Each mixing circuit's entities sit on that circuit's own device (#880)."""
 

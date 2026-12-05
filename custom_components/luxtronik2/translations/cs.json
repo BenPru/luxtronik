@@ -46,13 +46,13 @@
                 "name": "Recirkulace TUV"
             },
             "dhw_circulation_pump": {
-                "name": "Cirkulace TUV"
+                "name": "Čerpadlo"
             },
             "dhw_charging_pump": {
                 "name": "Čerpadlo pro dobíjení ohřívače vody"
             },
             "solar_pump": {
-                "name": "Solární čerpadlo"
+                "name": "Čerpadlo"
             },
             "approval_cooling": {
                 "name": "Ověření chladicího systému"
@@ -127,10 +127,10 @@
                 "name": "Optimalizace čerpadla"
             },
             "circulation_on_time": {
-                "name": "Cirkulace TUV doba chodu v cyklu"
+                "name": "Doba chodu v cyklu"
             },
             "circulation_off_time": {
-                "name": "Cirkulace TUV pauza v cyklu"
+                "name": "Pauza v cyklu"
             },
             "electrical_power_limitation_value": {
                 "name": "Limit výkonu"
@@ -199,16 +199,16 @@
                 "name": "požadovaná teplota termální dezinfekce TUV"
             },
             "solar_pump_max_temperature_collector": {
-                "name": "Maximální teplota solárního kolektoru čerpadla"
+                "name": "Maximální teplota kolektoru"
             },
             "solar_pump_off_max_difference_temperature_boiler": {
-                "name": "Max. rozdíl teploty vypnutí solárního čerpadla kolektor/bojler"
+                "name": "Max. rozdíl teploty vypnutí kolektor/bojler"
             },
             "solar_pump_off_difference_temperature": {
-                "name": "Rozdíl teploty vypnutí solárního čerpadla kolektor/bojler"
+                "name": "Rozdíl teploty vypnutí kolektor/bojler"
             },
             "solar_pump_on_difference_temperature": {
-                "name": "Rozdíl teploty zapnutí solárního čerpadla kolektor/bojler"
+                "name": "Rozdíl teploty zapnutí kolektor/bojler"
             },
             "dhw_hysteresis": {
                 "name": "Hystereze TUV"
@@ -1075,13 +1075,13 @@
                 "name": "Teplota vnějšího zpátečky"
             },
             "solar_collector_temperature": {
-                "name": "Teplota solárního kolektoru"
+                "name": "Teplota kolektoru"
             },
             "solar_buffer_temperature": {
-                "name": "Teplota solárního zásobníku"
+                "name": "Teplota zásobníku"
             },
             "operation_hours_solar": {
-                "name": "Hodiny provozu solárního zařízení"
+                "name": "Hodiny provozu"
             },
             "operation_hours_cooling": {
                 "name": "Hodiny provozu chlazení"
@@ -1313,34 +1313,34 @@
                 "name": "Časový plán větrání noc (neděle)"
             },
             "timer_circulation_schedule_week": {
-                "name": "Časy chodu cirkulace TUV (týden)"
+                "name": "Časy chodu (týden)"
             },
             "timer_circulation_schedule_weekday": {
-                "name": "Časy chodu cirkulace TUV (pracovní dny)"
+                "name": "Časy chodu (pracovní dny)"
             },
             "timer_circulation_schedule_weekend": {
-                "name": "Časy chodu cirkulace TUV (víkend)"
+                "name": "Časy chodu (víkend)"
             },
             "timer_circulation_schedule_monday": {
-                "name": "Časy chodu cirkulace TUV (pondělí)"
+                "name": "Časy chodu (pondělí)"
             },
             "timer_circulation_schedule_tuesday": {
-                "name": "Časy chodu cirkulace TUV (úterý)"
+                "name": "Časy chodu (úterý)"
             },
             "timer_circulation_schedule_wednesday": {
-                "name": "Časy chodu cirkulace TUV (středa)"
+                "name": "Časy chodu (středa)"
             },
             "timer_circulation_schedule_thursday": {
-                "name": "Časy chodu cirkulace TUV (čtvrtek)"
+                "name": "Časy chodu (čtvrtek)"
             },
             "timer_circulation_schedule_friday": {
-                "name": "Časy chodu cirkulace TUV (pátek)"
+                "name": "Časy chodu (pátek)"
             },
             "timer_circulation_schedule_saturday": {
-                "name": "Časy chodu cirkulace TUV (sobota)"
+                "name": "Časy chodu (sobota)"
             },
             "timer_circulation_schedule_sunday": {
-                "name": "Časy chodu cirkulace TUV (neděle)"
+                "name": "Časy chodu (neděle)"
             },
             "timer_silent_mode_schedule_week": {
                 "name": "Časy tichého režimu (týden)"
@@ -1421,7 +1421,7 @@
                 }
             },
             "timer_circulation_program": {
-                "name": "Časový program cirkulace TUV",
+                "name": "Časový program",
                 "state": {
                     "week": "Celý týden",
                     "weekday_weekend": "Pracovní dny + víkend",
@@ -1553,6 +1553,12 @@
         },
         "mixing_circuit_3": {
             "name": "MK3"
+        },
+        "circulation_pump": {
+            "name": "Cirkulace"
+        },
+        "solar": {
+            "name": "Solár"
         }
     },
     "config": {

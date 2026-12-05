@@ -28,6 +28,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    DeviceKey,
     SensorKey as SK,
 )
 from custom_components.luxtronik2.lux_overrides import update_Luxtronik_Parameters
@@ -58,6 +59,8 @@ def _mock_coordinator(data=None, *, last_update_success: bool = True):
     coord.last_update_success = last_update_success
     coord.entity_active.return_value = True
     coord.get_device.return_value = MagicMock()
+    # Every device registered at setup, as on a unit that has them all.
+    coord.device_infos = {key: MagicMock() for key in DeviceKey}
     coord.async_write = AsyncMock(return_value=data)
     coord.async_write_many = AsyncMock(return_value=data)
     return coord
@@ -235,7 +238,7 @@ class TestTimerScheduleTable:
 
         by_key = {d.key: d for d in TIMER_SCHEDULE_ENTITIES}
         week = by_key[SK.TIMER_CIRCULATION_SCHEDULE_WEEK]
-        assert week.device_key is DeviceKey.domestic_water
+        assert week.device_key is DeviceKey.circulation_pump
         assert week.mode_selector_name == "ID_Einst_SuZIP_akt"
         assert len(week.row_names) == 5
         assert week.row_names[0] == (
@@ -923,6 +926,23 @@ class TestActiveScheduleDescriptions:
         active, unreadable = _active_schedule_descriptions(coord, data)
         keys = [d.key for d in active]
         assert keys == [SK.TIMER_DHW_SCHEDULE_WEEK]
+        assert unreadable == set()
+
+    def test_child_device_missing_since_setup_waits_for_the_reload(self):
+        """No bare, unparented device for a circuit that came up mid-run.
+
+        Child devices are only registered at setup. When P0085 turns from
+        charging pump to circulation pump while running, the circulation
+        device is active but has no device info yet; its schedules wait for
+        the next setup, like the circuit's numbers and select (#880).
+        """
+        from custom_components.luxtronik2.text import _active_schedule_descriptions
+
+        data = make_coordinator_data(parameters={"ID_Einst_SuZIP_akt": "week"})
+        coord = _mock_coordinator(data)
+        del coord.device_infos[DeviceKey.circulation_pump]
+        active, unreadable = _active_schedule_descriptions(coord, data)
+        assert active == []
         assert unreadable == set()
 
     def test_data_none_still_yields_no_information(self):

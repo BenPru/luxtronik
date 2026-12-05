@@ -46,13 +46,13 @@
                 "name": "Umwälzpumpe"
             },
             "dhw_circulation_pump": {
-                "name": "Zirkulationspumpe"
+                "name": "Pumpe"
             },
             "dhw_charging_pump": {
                 "name": "Boilerladepumpe"
             },
             "solar_pump": {
-                "name": "Solar Pumpe"
+                "name": "Pumpe"
             },
             "approval_cooling": {
                 "name": "Freigabe"
@@ -127,10 +127,10 @@
                 "name": "Pumpenoptimierung"
             },
             "circulation_on_time": {
-                "name": "Zirkulation Taktzeit Ein"
+                "name": "Taktzeit Ein"
             },
             "circulation_off_time": {
-                "name": "Zirkulation Taktzeit Aus"
+                "name": "Taktzeit Aus"
             },
             "electrical_power_limitation_value": {
                 "name": "Leistungslimit"
@@ -199,16 +199,16 @@
                 "name": "Thermische Desinfektion Soll Temperatur"
             },
             "solar_pump_max_temperature_collector": {
-                "name": "Max. Temperatur Solar Kollektor"
+                "name": "Max. Temperatur Kollektor"
             },
             "solar_pump_off_max_difference_temperature_boiler": {
-                "name": "Ausschalt max. Differenz Kollektor/Speicher (Solar Pumpe)"
+                "name": "Ausschalt max. Differenz Kollektor/Speicher"
             },
             "solar_pump_off_difference_temperature": {
-                "name": "Ausschalt Differenz Kollektor/Speicher (Solar Pumpe)"
+                "name": "Ausschalt Differenz Kollektor/Speicher"
             },
             "solar_pump_on_difference_temperature": {
-                "name": "Einschalt Differenz Kollektor/Speicher (Solar Pumpe)"
+                "name": "Einschalt Differenz Kollektor/Speicher"
             },
             "dhw_hysteresis": {
                 "name": "Hysterese"
@@ -1072,13 +1072,13 @@
                 "name": "Rücklauf Temperatur extern"
             },
             "solar_collector_temperature": {
-                "name": "Solar Kollektor"
+                "name": "Kollektor"
             },
             "solar_buffer_temperature": {
-                "name": "Solar Puffer"
+                "name": "Puffer"
             },
             "operation_hours_solar": {
-                "name": "Solar Betriebsstunden"
+                "name": "Betriebsstunden"
             },
             "operation_hours_cooling": {
                 "name": "Betriebsstunden"
@@ -1313,34 +1313,34 @@
                 "name": "Lüftungs-Zeitschaltplan Nacht (Sonntag)"
             },
             "timer_circulation_schedule_week": {
-                "name": "Zirkulation Schaltzeiten (Woche)"
+                "name": "Schaltzeiten (Woche)"
             },
             "timer_circulation_schedule_weekday": {
-                "name": "Zirkulation Schaltzeiten (Werktage)"
+                "name": "Schaltzeiten (Werktage)"
             },
             "timer_circulation_schedule_weekend": {
-                "name": "Zirkulation Schaltzeiten (Wochenende)"
+                "name": "Schaltzeiten (Wochenende)"
             },
             "timer_circulation_schedule_monday": {
-                "name": "Zirkulation Schaltzeiten (Montag)"
+                "name": "Schaltzeiten (Montag)"
             },
             "timer_circulation_schedule_tuesday": {
-                "name": "Zirkulation Schaltzeiten (Dienstag)"
+                "name": "Schaltzeiten (Dienstag)"
             },
             "timer_circulation_schedule_wednesday": {
-                "name": "Zirkulation Schaltzeiten (Mittwoch)"
+                "name": "Schaltzeiten (Mittwoch)"
             },
             "timer_circulation_schedule_thursday": {
-                "name": "Zirkulation Schaltzeiten (Donnerstag)"
+                "name": "Schaltzeiten (Donnerstag)"
             },
             "timer_circulation_schedule_friday": {
-                "name": "Zirkulation Schaltzeiten (Freitag)"
+                "name": "Schaltzeiten (Freitag)"
             },
             "timer_circulation_schedule_saturday": {
-                "name": "Zirkulation Schaltzeiten (Samstag)"
+                "name": "Schaltzeiten (Samstag)"
             },
             "timer_circulation_schedule_sunday": {
-                "name": "Zirkulation Schaltzeiten (Sonntag)"
+                "name": "Schaltzeiten (Sonntag)"
             },
             "timer_silent_mode_schedule_week": {
                 "name": "Silent Mode Zeiten (Woche)"
@@ -1421,7 +1421,7 @@
                 }
             },
             "timer_circulation_program": {
-                "name": "Zirkulation Zeitprogramm",
+                "name": "Zeitprogramm",
                 "state": {
                     "week": "Ganze Woche",
                     "weekday_weekend": "Werktage + Wochenende",
@@ -1553,6 +1553,12 @@
         },
         "mixing_circuit_3": {
             "name": "MK3"
+        },
+        "circulation_pump": {
+            "name": "Zirkulation"
+        },
+        "solar": {
+            "name": "Solar"
         }
     },
     "config": {

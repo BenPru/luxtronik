@@ -110,7 +110,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
     # pump (ZIP); on BLP it charges the DHW tank and has no program (#310).
     LuxtronikSelectEntityDescription(
         key=SK.TIMER_CIRCULATION_PROGRAM,
-        device_key=DeviceKey.domestic_water,
+        device_key=DeviceKey.circulation_pump,
         luxtronik_key=LuxParameter.P0506_TIMER_PROGRAM_CIRCULATION,
         entity_category=EntityCategory.CONFIG,
         options=timer_program_options,
