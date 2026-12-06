@@ -945,6 +945,26 @@ class TestActiveScheduleDescriptions:
         assert active == []
         assert unreadable == set()
 
+    def test_active_schedule_descriptions_skip_disabled_group(self):
+        """A switched-off group (#880) is not active, so the sync never
+        re-creates its blocks; it is not frozen either, so nothing flaps."""
+        from custom_components.luxtronik2.const import CONF_DISABLED_ENTITY_GROUPS
+        from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
+        from custom_components.luxtronik2.text import _active_schedule_descriptions
+
+        data = make_coordinator_data(
+            parameters={self._SELECTOR: "week", "ID_Einst_SuHkr_akt": "week"}
+        )
+        coord = _mock_coordinator(data)
+        coord.config_entry.options = {CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
+        coord.entity_supported.return_value = True
+        coord.entity_active.side_effect = lambda description: (
+            LuxtronikCoordinator.entity_active(coord, description)
+        )
+        active, unreadable = _active_schedule_descriptions(coord, data)
+        assert [d.key for d in active] == [SK.TIMER_HEATING_SCHEDULE_WEEK]
+        assert unreadable == set()
+
     def test_data_none_still_yields_no_information(self):
         """No coordinator data at all is "unknown" for every circuit."""
         from custom_components.luxtronik2.text import _active_schedule_descriptions
@@ -1567,6 +1587,49 @@ class TestTimerScheduleSyncAgainstRealHass:
         week_entry = registry.async_get(self._WEEK_ID)
         assert week_entry is not None
         assert week_entry.disabled_by is None
+
+    async def test_a_shape_inactive_when_its_group_was_hidden_comes_back(
+        self, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Hiding and showing a group again (#880) must not lose a shape.
+
+        The setup remover deletes the inactive shapes' entries while they
+        are disabled by the integration, and HA restores that `disabled_by`
+        when the entity is created again, which aborts the add. The sync
+        must not take the aborted entity for a live one.
+        """
+        from custom_components.luxtronik2.const import CONF_DISABLED_ENTITY_GROUPS
+
+        monkeypatch.setattr("homeassistant.config_entries.RELOAD_AFTER_UPDATE_DELAY", 0)
+        client = self._client("week")
+        entry = await self._setup(hass, monkeypatch, client)
+        registry = er.async_get(hass)
+        await self._switch_to(hass, entry, client, "5+2")
+        week_entry = registry.async_get(self._WEEK_ID)
+        assert week_entry is not None
+        assert week_entry.disabled_by is RegistryEntryDisabler.INTEGRATION
+
+        # Untick, then tick DHW schedules again; each save reloads the entry.
+        hass.config_entries.async_update_entry(
+            entry, options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
+        )
+        await hass.async_block_till_done()
+        assert registry.async_get(self._WEEK_ID) is None
+        assert registry.async_get(self._WEEKDAY_ID) is None
+        hass.config_entries.async_update_entry(entry, options={})
+        await hass.async_block_till_done()
+        assert hass.states.get(self._WEEKDAY_ID) is not None
+
+        await self._switch_to(hass, entry, client, "week")
+        await self._switch_to(hass, entry, client, "week")
+        await hass.async_block_till_done()
+
+        week_entry = registry.async_get(self._WEEK_ID)
+        assert week_entry is not None
+        assert week_entry.disabled_by is None
+        week_state = hass.states.get(self._WEEK_ID)
+        assert week_state is not None
+        assert week_state.attributes.get("restored") is not True
 
     async def test_a_user_rename_survives_the_round_trip(
         self, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch

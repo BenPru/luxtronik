@@ -1634,7 +1634,7 @@
         "step": {
             "user": {
                 "title": "Configure options for {name}",
-                "description": "Settings for the Luxtronik heat pump {name}.",
+                "description": "Settings for the Luxtronik heat pump {name}.\n\nTo hide a whole device, such as Solar or a mixing circuit, disable it on its device page.",
                 "data": {
                     "ha_sensor_indoor_temperature": "Sensor ID for the indoor temperature",
                     "ha_sensor_current_power_consumption": "Sensor ID for the current power consumption",
@@ -1646,6 +1646,27 @@
                     "ha_sensor_current_power_consumption": "If the heat pump's built-in current power consumption reading is inaccurate, an external Home Assistant power sensor (e.g. a smart plug) can be used instead for the Heating/DHW COP calculations. This does not change what the Current power consumption sensor itself displays.\nLeave empty to use the heat pump's built-in reading.",
                     "update_interval": "How often to poll the heat pump for new data.",
                     "rbe_calculated_room_target": "The Heating thermostat's target becomes a room temperature. Home Assistant adjusts the heating curve correction (Temperature +/-) so the heat pump behaves as if the RBE dial were set to that target. The target can be at most 5 K divided by the room temperature impact factor away from the RBE dial. The RBE's own setback schedule is overridden. The heat pump regulates on the RBE's own room reading: an indoor temperature sensor selected above is only displayed on the card and is not used for this."
+                },
+                "sections": {
+                    "timer_schedules": {
+                        "name": "Timer schedules",
+                        "description": "The controller's own week schedules. Hide a circuit's schedules if you schedule from Home Assistant: its timer program select stays (for silent mode also the Silent mode switch), so you can still tell the controller to ignore its timer. Hidden schedules are removed, and automations, scripts and dashboard cards that use them stop working.",
+                        "data": {
+                            "schedules_dhw": "Hot water",
+                            "schedules_heating": "Heating",
+                            "schedules_circulation": "Circulation pump",
+                            "schedules_ventilation": "Ventilation",
+                            "schedules_silent_mode": "Silent mode"
+                        }
+                    },
+                    "away_dates": {
+                        "name": "Away dates",
+                        "description": "Start and end date of the controller's away mode. Hidden dates are removed, and automations, scripts and dashboard cards that use them stop working.",
+                        "data": {
+                            "away_heating": "Heating",
+                            "away_dhw": "Hot water"
+                        }
+                    }
                 }
             }
         },

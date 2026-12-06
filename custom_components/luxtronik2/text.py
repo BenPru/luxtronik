@@ -226,6 +226,17 @@ class _TimerScheduleSync:
                 for description in TIMER_SCHEDULE_ENTITIES
                 if description.mode_selector_name in unreadable
             }
+            registry = er.async_get(self.hass)
+            # An entity whose add HA aborted because its registry entry came
+            # back disabled by the integration is not live: HA restores
+            # `disabled_by` when it re-creates an entry the setup remover
+            # deleted while its shape was inactive (#880). Add it again;
+            # `_enable_active` clears the flag first.
+            for key, description in desired.items():
+                if key in self._entities and self._integration_disabled(
+                    registry, description
+                ):
+                    del self._entities[key]
             to_add = [
                 description
                 for key, description in desired.items()
@@ -239,7 +250,6 @@ class _TimerScheduleSync:
             if not to_add and not to_remove:
                 return
 
-            registry = er.async_get(self.hass)
             # Enable before adding: EntityPlatform._async_add_entity calls
             # add_to_platform_abort() for a disabled registry entry, so an
             # entity added while its registry entry is still disabled would
@@ -295,6 +305,23 @@ class _TimerScheduleSync:
             await entity.async_remove()
         except Exception:  # pylint: disable=broad-except
             LOGGER.exception("Error removing timer schedule entity %s", key)
+
+    def _integration_disabled(
+        self,
+        registry: er.EntityRegistry,
+        description: LuxtronikTimerScheduleTextDescription,
+    ) -> bool:
+        """Is this block's registry entry disabled by the integration?"""
+        entity_id = registry.async_get_entity_id(
+            TEXT_DOMAIN, DOMAIN, _timer_schedule_unique_id(self.entry, description)
+        )
+        if entity_id is None:
+            return False
+        registry_entry = registry.async_get(entity_id)
+        return (
+            registry_entry is not None
+            and registry_entry.disabled_by is RegistryEntryDisabler.INTEGRATION
+        )
 
     def _enable_active(
         self, registry: er.EntityRegistry, desired_keys: set[str]

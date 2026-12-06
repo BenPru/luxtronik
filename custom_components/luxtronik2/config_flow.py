@@ -21,6 +21,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .const import (
+    CONF_DISABLED_ENTITY_GROUPS,
     CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION,
     CONF_HA_SENSOR_INDOOR_TEMPERATURE,
     CONF_HA_SENSOR_PREFIX,
@@ -34,8 +35,10 @@ from .const import (
     DEFAULT_TIMEOUT,
     DEFAULT_UPDATE_INTERVAL_OPTION,
     DOMAIN,
+    ENTITY_GROUP_SECTIONS,
     LOGGER,
     MIN_HA_VERSION,
+    EntityGroup,
     LuxRoomThermostatType,
 )
 from .coordinator import (
@@ -44,6 +47,7 @@ from .coordinator import (
     LuxtronikSerialNumberError,
     connect_and_get_coordinator,
 )
+from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
 from .lux_helper import discover
 from .schema_compat import vol
 from .schema_helper import build_options_schema, build_user_data_schema
@@ -597,6 +601,50 @@ class LuxtronikOptionsFlowHandler(config_entries.OptionsFlow):
             is LuxRoomThermostatType.rbe
         )
 
+    def _available_entity_groups(self) -> frozenset[EntityGroup]:
+        """The groups whose entities can exist on this unit (#880).
+
+        A group's switch is only offered then. Unloaded entries have no
+        runtime data: no switch is offered and `async_step_user` keeps the
+        stored groups.
+        """
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        if coordinator is None:
+            return frozenset()
+        return frozenset(
+            description.entity_group
+            for _, descriptions in GROUPED_ENTITIES
+            for description in descriptions
+            if description.entity_group is not None
+            and coordinator.entity_supported(description)
+        )
+
+    def _save_disabled_entity_groups(
+        self, user_input: dict[str, Any], new_options: dict[str, Any]
+    ) -> None:
+        """Store the switched-off groups from the submitted sections.
+
+        A group whose switch was not offered keeps its stored state; an
+        offered one takes its checkbox. Absent means none.
+        """
+        offered: dict[EntityGroup, bool] = {}
+        for section_key, groups in ENTITY_GROUP_SECTIONS.items():
+            submitted = user_input.get(section_key) or {}
+            for group in groups:
+                if group.value in submitted:
+                    offered[group] = bool(submitted[group.value])
+        disabled = {
+            group
+            for group in disabled_entity_groups(self.config_entry.options)
+            if group not in offered
+        } | {group for group, shown in offered.items() if not shown}
+        if disabled:
+            new_options[CONF_DISABLED_ENTITY_GROUPS] = sorted(
+                group.value for group in disabled
+            )
+        else:
+            new_options.pop(CONF_DISABLED_ENTITY_GROUPS, None)
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -642,6 +690,8 @@ class LuxtronikOptionsFlowHandler(config_entries.OptionsFlow):
                         user_input[CONF_RBE_CALCULATED_ROOM_TARGET]
                     )
 
+                self._save_disabled_entity_groups(user_input, new_options)
+
                 return self.async_create_entry(title="", data=new_options)
 
             current_indoor_temp = self._get_value(CONF_HA_SENSOR_INDOOR_TEMPERATURE)
@@ -662,6 +712,8 @@ class LuxtronikOptionsFlowHandler(config_entries.OptionsFlow):
                     current_rbe_calculated_room_target=bool(
                         self._get_value(CONF_RBE_CALCULATED_ROOM_TARGET, False)
                     ),
+                    available_groups=self._available_entity_groups(),
+                    disabled_groups=disabled_entity_groups(self.config_entry.options),
                 ),
                 description_placeholders={"name": self.config_entry.title},
             )

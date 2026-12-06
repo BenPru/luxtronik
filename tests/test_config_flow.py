@@ -16,6 +16,7 @@ from custom_components.luxtronik2.config_flow import (
     LuxtronikOptionsFlowHandler,
 )
 from custom_components.luxtronik2.const import (
+    CONF_DISABLED_ENTITY_GROUPS,
     CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION,
     CONF_HA_SENSOR_INDOOR_TEMPERATURE,
     CONF_HA_SENSOR_PREFIX,
@@ -26,6 +27,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    DeviceKey,
     LuxRoomThermostatType,
 )
 from custom_components.luxtronik2.coordinator import (
@@ -843,6 +845,95 @@ class TestOptionsFlow:
         await flow.async_step_user({})
         data = flow.async_create_entry.call_args[1]["data"]
         assert data[CONF_RBE_CALCULATED_ROOM_TARGET] is True
+
+    @staticmethod
+    def _entry_with_groups(options=None, supported=lambda description: True):
+        entry = MagicMock()
+        entry.data = {CONF_HOST: "1.2.3.4", CONF_PORT: 8889}
+        entry.options = options or {}
+        entry.title = "Test HP"
+        entry.runtime_data.entity_supported.side_effect = supported
+        return entry
+
+    @staticmethod
+    async def _offered_groups(flow) -> dict[str, set[str]]:
+        flow.hass = MagicMock()
+        flow.async_show_form = MagicMock(return_value={"type": "form"})
+        await flow.async_step_user(None)
+        schema = flow.async_show_form.call_args[1]["data_schema"]
+        return {
+            str(key): {str(k) for k in value.schema.schema}
+            for key, value in schema.schema.items()
+            if str(key) in ("timer_schedules", "away_dates")
+        }
+
+    @staticmethod
+    async def _saved(flow, user_input) -> dict:
+        flow.hass = MagicMock()
+        flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+        await flow.async_step_user(user_input)
+        return flow.async_create_entry.call_args[1]["data"]
+
+    @pytest.mark.asyncio
+    async def test_unloaded_entry_shows_no_group_sections(self):
+        """Without runtime data nothing tells which features exist (#880)."""
+        entry = self._entry_with_groups()
+        del entry.runtime_data
+        assert await self._offered_groups(_make_options_flow(entry)) == {}
+
+    @pytest.mark.asyncio
+    async def test_offers_only_supported_groups(self):
+        """A unit with hot water only: no heating, circulation, ventilation or
+        silent mode switches."""
+        entry = self._entry_with_groups(
+            supported=lambda d: d.device_key is DeviceKey.domestic_water
+        )
+        assert await self._offered_groups(_make_options_flow(entry)) == {
+            "timer_schedules": {"schedules_dhw"},
+            "away_dates": {"away_dhw"},
+        }
+
+    @pytest.mark.asyncio
+    async def test_untick_stores_disabled_group(self):
+        data = await self._saved(
+            _make_options_flow(self._entry_with_groups()),
+            {"timer_schedules": {"schedules_dhw": False, "schedules_heating": True}},
+        )
+        assert data[CONF_DISABLED_ENTITY_GROUPS] == ["schedules_dhw"]
+
+    @pytest.mark.asyncio
+    async def test_save_keeps_hidden_groups(self):
+        """A group switched off earlier whose switch is not offered now (the
+        feature is gone, or the entry is unloaded) stays off."""
+        entry = self._entry_with_groups(
+            options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_ventilation"]}
+        )
+        data = await self._saved(
+            _make_options_flow(entry), {"timer_schedules": {"schedules_dhw": False}}
+        )
+        assert data[CONF_DISABLED_ENTITY_GROUPS] == [
+            "schedules_dhw",
+            "schedules_ventilation",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_retick_pops_the_key(self):
+        """Absent means none: an entry with every group on stores nothing."""
+        entry = self._entry_with_groups(
+            options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
+        )
+        data = await self._saved(
+            _make_options_flow(entry), {"timer_schedules": {"schedules_dhw": True}}
+        )
+        assert CONF_DISABLED_ENTITY_GROUPS not in data
+
+    @pytest.mark.asyncio
+    async def test_save_drops_unknown_groups(self):
+        entry = self._entry_with_groups(
+            options={CONF_DISABLED_ENTITY_GROUPS: ["gone", "away_dhw"]}
+        )
+        data = await self._saved(_make_options_flow(entry), {})
+        assert data[CONF_DISABLED_ENTITY_GROUPS] == ["away_dhw"]
 
     @pytest.mark.asyncio
     async def test_step_user_clears_legacy_indoor_temp_from_data(self):

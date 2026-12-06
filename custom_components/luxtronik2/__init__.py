@@ -57,6 +57,7 @@ from .const import (
     SensorKey as SK,
 )
 from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
+from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
 from .model import LuxtronikEntityDescription
 from .number_entities_predefined import NUMBER_SENSORS
 from .select_entities_predefined import SELECT_ENTITIES
@@ -142,6 +143,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     await _async_remove_unconfigured_mixing_circuit_entities(hass, entry, coordinator)
     await _async_remove_charging_pump_circulation_sensor(hass, entry, coordinator)
     await _async_remove_unsupported_entities(hass, entry, coordinator)
+    await _async_remove_disabled_group_entities(hass, entry)
     await _async_remove_replaced_compressor_frequency(hass, entry, coordinator)
 
     entry.async_on_unload(entry.add_update_listener(update_listener))
@@ -990,6 +992,38 @@ async def _async_remove_unsupported_entities(
             if entity_id is not None:
                 ent_reg.async_remove(entity_id)
                 LOGGER.info("Removed %s - %s", entity_id, key_reasons[0])
+
+
+async def _async_remove_disabled_group_entities(
+    hass: HomeAssistant, config_entry: ConfigEntry
+) -> None:
+    """Drop the entities of groups switched off in the options dialog (#880).
+
+    While a group is off its entities are not created
+    (`LuxtronikCoordinator.entity_active`); this removes the registry entries
+    an earlier setup made, so they don't linger as "no longer provided".
+    Ticking the group again creates them at the next setup. Saving the
+    options reloads the entry, so this runs right after the change.
+    """
+    disabled = disabled_entity_groups(config_entry.options)
+    if not disabled:
+        return
+    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
+    ent_reg = async_get(hass)
+    for platform, descriptions in GROUPED_ENTITIES:
+        for description in descriptions:
+            if description.entity_group not in disabled:
+                continue
+            # Mirrors the entity_id/unique_id the platforms assign.
+            unique_id = f"{platform}.{prefix}_{description.key}"
+            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
+            if entity_id is not None:
+                ent_reg.async_remove(entity_id)
+                LOGGER.info(
+                    "Removed %s - its group %s is switched off",
+                    entity_id,
+                    description.entity_group,
+                )
 
 
 async def _fix_select_entity_unique_ids(
