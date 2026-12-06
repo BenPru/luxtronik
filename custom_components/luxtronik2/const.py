@@ -99,6 +99,28 @@ CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION: Final = "ha_sensor_current_power_consu
 # temperature that is turned into the P0001 curve correction (issue #684).
 CONF_RBE_CALCULATED_ROOM_TARGET: Final = "rbe_calculated_room_target"
 
+# Group switches in the options dialog (#880): one checkbox per group of
+# entities that cut across devices - timer schedules per device and away
+# dates for heating and hot water. All are on by default, so existing
+# installs keep every entity; turning one off removes its entities at
+# setup (see `_async_remove_disabled_group_entities`).
+CONF_GROUP_TIMER_SCHEDULE_DHW: Final = "timer_schedule_dhw"
+CONF_GROUP_TIMER_SCHEDULE_HEATING: Final = "timer_schedule_heating"
+CONF_GROUP_TIMER_SCHEDULE_VENTILATION: Final = "timer_schedule_ventilation"
+CONF_GROUP_TIMER_SCHEDULE_CIRCULATION: Final = "timer_schedule_circulation"
+CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE: Final = "timer_schedule_silent_mode"
+CONF_GROUP_AWAY_DATES_DHW: Final = "away_dates_dhw"
+CONF_GROUP_AWAY_DATES_HEATING: Final = "away_dates_heating"
+GROUP_OPTION_KEYS: Final = (
+    CONF_GROUP_TIMER_SCHEDULE_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_HEATING,
+    CONF_GROUP_TIMER_SCHEDULE_VENTILATION,
+    CONF_GROUP_TIMER_SCHEDULE_CIRCULATION,
+    CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE,
+    CONF_GROUP_AWAY_DATES_DHW,
+    CONF_GROUP_AWAY_DATES_HEATING,
+)
+
 CONF_MAX_DATA_LENGTH: Final = "max_data_length"
 
 # Latched into the config entry the first time a schedule register is seen
