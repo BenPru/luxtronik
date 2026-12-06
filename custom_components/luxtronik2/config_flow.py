@@ -34,6 +34,7 @@ from .const import (
     DEFAULT_TIMEOUT,
     DEFAULT_UPDATE_INTERVAL_OPTION,
     DOMAIN,
+    GROUP_OPTION_KEYS,
     LOGGER,
     MIN_HA_VERSION,
     LuxRoomThermostatType,
@@ -642,6 +643,12 @@ class LuxtronikOptionsFlowHandler(config_entries.OptionsFlow):
                         user_input[CONF_RBE_CALCULATED_ROOM_TARGET]
                     )
 
+                # Group switches (#880): all on by default, so an absent
+                # key keeps the stored value (or on, for older entries).
+                for group_key in GROUP_OPTION_KEYS:
+                    if group_key in user_input:
+                        new_options[group_key] = bool(user_input[group_key])
+
                 return self.async_create_entry(title="", data=new_options)
 
             current_indoor_temp = self._get_value(CONF_HA_SENSOR_INDOOR_TEMPERATURE)
@@ -662,6 +669,10 @@ class LuxtronikOptionsFlowHandler(config_entries.OptionsFlow):
                     current_rbe_calculated_room_target=bool(
                         self._get_value(CONF_RBE_CALCULATED_ROOM_TARGET, False)
                     ),
+                    current_groups={
+                        group_key: bool(self._get_value(group_key, True))
+                        for group_key in GROUP_OPTION_KEYS
+                    },
                 ),
                 description_placeholders={"name": self.config_entry.title},
             )
