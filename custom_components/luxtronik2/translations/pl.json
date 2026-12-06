@@ -1639,13 +1639,27 @@
                     "ha_sensor_indoor_temperature": "ID czujnika temperatury wewnętrznej",
                     "ha_sensor_current_power_consumption": "ID czujnika bieżącego poboru mocy",
                     "update_interval": "Interwał aktualizacji",
-                    "rbe_calculated_room_target": "Ustaw docelową temperaturę pomieszczenia w Home Assistant (RBE)"
+                    "rbe_calculated_room_target": "Ustaw docelową temperaturę pomieszczenia w Home Assistant (RBE)",
+                    "timer_schedule_dhw": "Harmonogramy czasowe CWU",
+                    "timer_schedule_heating": "Harmonogramy czasowe ogrzewania",
+                    "timer_schedule_ventilation": "Harmonogramy czasowe wentylacji",
+                    "timer_schedule_circulation": "Harmonogramy czasowe pompy cyrkulacyjnej",
+                    "timer_schedule_silent_mode": "Harmonogramy czasowe trybu cichego",
+                    "away_dates_dhw": "Daty nieobecności CWU",
+                    "away_dates_heating": "Daty nieobecności ogrzewania"
                 },
                 "data_description": {
                     "ha_sensor_indoor_temperature": "Termostat do sterowania ogrzewaniem jest tworzony w Home Assistant. Rzeczywista temperatura jest ustawiana przez czujnik Home Assistant.\nJeśli Luxtronik jest podłączony do sprzętowego termostatu pokojowego, pozostaw to pole puste.",
                     "ha_sensor_current_power_consumption": "Jeśli wbudowany pomiar bieżącego poboru mocy pompy ciepła jest niedokładny, do obliczeń COP (ogrzewanie/CWU) można zamiast tego użyć zewnętrznego czujnika mocy Home Assistant (np. inteligentnego gniazdka). Nie zmienia to wartości wyświetlanej przez sam czujnik bieżącego poboru mocy.\nPozostaw puste, aby używać wbudowanego pomiaru pompy ciepła.",
                     "update_interval": "Jak często odpytywać pompę ciepła o nowe dane.",
-                    "rbe_calculated_room_target": "Cel termostatu ogrzewania staje się temperaturą pomieszczenia. Home Assistant dostosowuje korektę krzywej grzewczej (Temperatura +/-) tak, aby pompa ciepła zachowywała się, jakby pokrętło RBE było ustawione na ten cel. Cel może odbiegać od pokrętła RBE najwyżej o 5 K podzielone przez współczynnik wpływu temperatury pomieszczenia. Własny program obniżenia RBE jest nadpisywany. Pompa ciepła reguluje według własnego pomiaru temperatury pomieszczenia w RBE: wybrany powyżej czujnik temperatury wewnętrznej jest tylko wyświetlany na karcie i nie jest do tego używany."
+                    "rbe_calculated_room_target": "Cel termostatu ogrzewania staje się temperaturą pomieszczenia. Home Assistant dostosowuje korektę krzywej grzewczej (Temperatura +/-) tak, aby pompa ciepła zachowywała się, jakby pokrętło RBE było ustawione na ten cel. Cel może odbiegać od pokrętła RBE najwyżej o 5 K podzielone przez współczynnik wpływu temperatury pomieszczenia. Własny program obniżenia RBE jest nadpisywany. Pompa ciepła reguluje według własnego pomiaru temperatury pomieszczenia w RBE: wybrany powyżej czujnik temperatury wewnętrznej jest tylko wyświetlany na karcie i nie jest do tego używany.",
+                    "timer_schedule_dhw": "Pokazuje encje harmonogramu czasowego dla ciepłej wody użytkowej. Wyłączenie usuwa je; selektor programu czasowego pozostaje.",
+                    "timer_schedule_heating": "Pokazuje encje harmonogramu czasowego dla ogrzewania. Wyłączenie usuwa je; selektor programu czasowego pozostaje.",
+                    "timer_schedule_ventilation": "Pokazuje encje harmonogramu czasowego dla wentylacji. Wyłączenie usuwa je; selektor programu czasowego pozostaje.",
+                    "timer_schedule_circulation": "Pokazuje encje harmonogramu czasowego dla pompy cyrkulacyjnej. Wyłączenie usuwa je; selektor programu czasowego pozostaje.",
+                    "timer_schedule_silent_mode": "Pokazuje encje harmonogramu czasowego dla trybu cichego. Wyłączenie usuwa je; selektor programu czasowego pozostaje.",
+                    "away_dates_dhw": "Pokazuje encje dat nieobecności dla ciepłej wody użytkowej. Wyłączenie je usuwa.",
+                    "away_dates_heating": "Pokazuje encje dat nieobecności dla ogrzewania. Wyłączenie je usuwa."
                 }
             }
         },
