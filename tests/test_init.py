@@ -38,6 +38,9 @@ from custom_components.luxtronik2.const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
     CHILD_DEVICE_KEYS,
+    CONF_GROUP_AWAY_DATES_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_HEATING,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
     CONFIG_ENTRY_VERSION,
@@ -45,6 +48,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    GROUP_OPTION_KEYS,
     MIN_HA_VERSION,
     PLATFORMS,
     SERVICE_WRITE,
@@ -2303,6 +2307,121 @@ class TestRemoveUnsupportedFanSpeed:
             ent_reg.async_remove.assert_called_once_with("sensor.heat_pump_fan_speed")
         else:
             ent_reg.async_remove.assert_not_called()
+
+
+# ===========================================================================
+# _async_remove_disabled_group_entities
+# ===========================================================================
+
+
+class TestRemoveDisabledGroupEntities:
+    """Switching a group off in the options dialog removes its entities
+    from the registry (#880), so they don't linger as "no longer
+    provided" after the reload. The timer program selectors are not part
+    of any group and stay."""
+
+    @staticmethod
+    async def _removed(entry, registered) -> set[str]:
+        from custom_components.luxtronik2 import (
+            _async_remove_disabled_group_entities,
+        )
+
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch("custom_components.luxtronik2.async_get", return_value=ent_reg):
+            await _async_remove_disabled_group_entities(MagicMock(), entry)
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    @staticmethod
+    def _entry_with_options(options):
+        entry = _mock_entry()
+        entry.options = options
+        return entry
+
+    @pytest.mark.asyncio
+    async def test_removes_schedule_entities_of_switched_off_group(self):
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        dhw_keys = {
+            d.key
+            for d in TIMER_SCHEDULE_ENTITIES
+            if d.device_key == DeviceKey.domestic_water
+        }
+        assert dhw_keys
+        registered = {f"text.luxtronik2_{key}" for key in dhw_keys} | {
+            "text.luxtronik2_timer_heating_schedule_week"
+        }
+        entry = self._entry_with_options({CONF_GROUP_TIMER_SCHEDULE_DHW: False})
+        removed = await self._removed(entry, registered)
+        assert removed == {f"text.luxtronik2_{key}" for key in dhw_keys}
+
+    @pytest.mark.asyncio
+    async def test_removes_away_dates_of_switched_off_group(self):
+        registered = {
+            "date.luxtronik2_away_dhw_startdate",
+            "date.luxtronik2_away_dhw_enddate",
+            "date.luxtronik2_away_heating_startdate",
+            "date.luxtronik2_away_heating_enddate",
+        }
+        entry = self._entry_with_options({CONF_GROUP_AWAY_DATES_DHW: False})
+        removed = await self._removed(entry, registered)
+        assert removed == {
+            "date.luxtronik2_away_dhw_startdate",
+            "date.luxtronik2_away_dhw_enddate",
+        }
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_when_all_groups_on(self):
+        from custom_components.luxtronik2.date_entities_predefined import (
+            CALENDAR_ENTITIES,
+        )
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        registered = {f"text.luxtronik2_{d.key}" for d in TIMER_SCHEDULE_ENTITIES} | {
+            f"date.luxtronik2_{d.key}" for d in CALENDAR_ENTITIES
+        }
+        entry = self._entry_with_options(dict.fromkeys(GROUP_OPTION_KEYS, True))
+        assert await self._removed(entry, registered) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_when_options_are_absent(self):
+        """Entries created before the group switches exist (#880) lose
+        nothing."""
+        from custom_components.luxtronik2.date_entities_predefined import (
+            CALENDAR_ENTITIES,
+        )
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        registered = {f"text.luxtronik2_{d.key}" for d in TIMER_SCHEDULE_ENTITIES} | {
+            f"date.luxtronik2_{d.key}" for d in CALENDAR_ENTITIES
+        }
+        assert await self._removed(self._entry_with_options({}), registered) == set()
+
+    @pytest.mark.asyncio
+    async def test_timer_program_select_is_never_removed(self):
+        """The program selector stays even with its schedules off (#880):
+        it tells the controller to ignore its own timer."""
+        from custom_components.luxtronik2.const import SensorKey as SK
+
+        registered = {
+            f"select.luxtronik2_{SK.TIMER_DHW_PROGRAM}",
+            f"select.luxtronik2_{SK.TIMER_HEATING_PROGRAM}",
+        }
+        entry = self._entry_with_options(
+            {
+                CONF_GROUP_TIMER_SCHEDULE_DHW: False,
+                CONF_GROUP_TIMER_SCHEDULE_HEATING: False,
+            }
+        )
+        assert await self._removed(entry, registered) == set()
 
 
 class TestHomeAssistantVersionGuard:
