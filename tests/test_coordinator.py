@@ -19,11 +19,19 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from conftest import make_coordinator_data
 from custom_components.luxtronik2.const import (
+    CONF_GROUP_AWAY_DATES_DHW,
+    CONF_GROUP_AWAY_DATES_HEATING,
+    CONF_GROUP_TIMER_SCHEDULE_CIRCULATION,
+    CONF_GROUP_TIMER_SCHEDULE_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_HEATING,
+    CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE,
+    CONF_GROUP_TIMER_SCHEDULE_VENTILATION,
     CONF_SUPPORTS_TIME_24_00,
     CONF_UPDATE_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
+    GROUP_OPTION_KEYS,
     DeviceKey,
     LuxCalculation as LC,
     LuxMkTypes,
@@ -1071,6 +1079,107 @@ class TestEntityActive:
             entity_active=((LP.P0003_MODE_HEATING, "== Off"),),
         )
         assert coord.entity_active(desc) is False
+
+    def test_option_group_off_disables_entity(self):
+        """A group switched off in the options dialog (#880) removes its
+        entities from existence."""
+        coord = _make_coordinator()
+        coord.config_entry = MagicMock(options={CONF_GROUP_TIMER_SCHEDULE_DHW: False})
+        desc = LuxtronikEntityDescription(
+            key="test", option_group=CONF_GROUP_TIMER_SCHEDULE_DHW
+        )
+        assert coord.entity_active(desc) is False
+
+    def test_option_group_on_keeps_entity(self):
+        coord = _make_coordinator()
+        coord.config_entry = MagicMock(options={CONF_GROUP_TIMER_SCHEDULE_DHW: True})
+        desc = LuxtronikEntityDescription(
+            key="test", option_group=CONF_GROUP_TIMER_SCHEDULE_DHW
+        )
+        assert coord.entity_active(desc) is True
+
+    def test_option_group_absent_defaults_to_on(self):
+        """Entries created before the group switches exist (#880) keep
+        every entity."""
+        coord = _make_coordinator()
+        coord.config_entry = MagicMock(options={})
+        desc = LuxtronikEntityDescription(
+            key="test", option_group=CONF_GROUP_TIMER_SCHEDULE_DHW
+        )
+        assert coord.entity_active(desc) is True
+
+    def test_option_group_without_config_entry_defaults_to_on(self):
+        coord = _make_coordinator()
+        assert coord.config_entry is None
+        desc = LuxtronikEntityDescription(
+            key="test", option_group=CONF_GROUP_TIMER_SCHEDULE_DHW
+        )
+        assert coord.entity_active(desc) is True
+
+    def test_timer_schedule_entities_carry_their_circuit_group(self):
+        """Every schedule block belongs to its circuit's group (#880)."""
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        by_key = {
+            CONF_GROUP_TIMER_SCHEDULE_DHW: DeviceKey.domestic_water,
+            CONF_GROUP_TIMER_SCHEDULE_HEATING: DeviceKey.heating,
+            CONF_GROUP_TIMER_SCHEDULE_VENTILATION: DeviceKey.ventilation,
+            CONF_GROUP_TIMER_SCHEDULE_CIRCULATION: DeviceKey.circulation_pump,
+        }
+        for description in TIMER_SCHEDULE_ENTITIES:
+            if description.device_key == DeviceKey.heatpump:
+                assert (
+                    description.option_group == CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE
+                ), description.key
+            else:
+                assert description.option_group == next(
+                    group
+                    for group, key in by_key.items()
+                    if key == description.device_key
+                ), description.key
+
+    def test_away_date_entities_carry_their_device_group(self):
+        """The four away dates belong to the DHW / heating groups (#880)."""
+        from custom_components.luxtronik2.date_entities_predefined import (
+            CALENDAR_ENTITIES,
+        )
+
+        for description in CALENDAR_ENTITIES:
+            if description.device_key == DeviceKey.domestic_water:
+                assert description.option_group == CONF_GROUP_AWAY_DATES_DHW
+            else:
+                assert description.option_group == CONF_GROUP_AWAY_DATES_HEATING
+
+    def test_timer_program_selects_have_no_option_group(self):
+        """Switching a schedule group off removes the schedule blocks, but
+        the timer program selector stays (#880): it is how the user tells
+        the controller to ignore its own timer."""
+        from custom_components.luxtronik2.const import SensorKey as SK
+
+        program_keys = {
+            SK.TIMER_DHW_PROGRAM,
+            SK.TIMER_HEATING_PROGRAM,
+            SK.TIMER_VENTILATION_PROGRAM,
+            SK.TIMER_CIRCULATION_PROGRAM,
+            SK.TIMER_SILENT_MODE_PROGRAM,
+        }
+        for description in SELECT_ENTITIES:
+            if description.key in program_keys:
+                assert description.option_group is None, description.key
+
+    def test_option_groups_are_the_known_option_keys(self):
+        """No description may name a group the options dialog doesn't offer."""
+        from custom_components.luxtronik2.date_entities_predefined import (
+            CALENDAR_ENTITIES,
+        )
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        groups = {d.option_group for d in TIMER_SCHEDULE_ENTITIES + CALENDAR_ENTITIES}
+        assert groups == set(GROUP_OPTION_KEYS)
 
     def test_last_defrost_needs_a_populated_register(self):
         """P1119 is 0 on every V1/V2 and brine unit in the corpus and absent
