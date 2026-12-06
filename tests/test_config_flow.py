@@ -16,6 +16,8 @@ from custom_components.luxtronik2.config_flow import (
     LuxtronikOptionsFlowHandler,
 )
 from custom_components.luxtronik2.const import (
+    CONF_GROUP_TIMER_SCHEDULE_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_HEATING,
     CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION,
     CONF_HA_SENSOR_INDOOR_TEMPERATURE,
     CONF_HA_SENSOR_PREFIX,
@@ -26,6 +28,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    GROUP_OPTION_KEYS,
     LuxRoomThermostatType,
 )
 from custom_components.luxtronik2.coordinator import (
@@ -843,6 +846,48 @@ class TestOptionsFlow:
         await flow.async_step_user({})
         data = flow.async_create_entry.call_args[1]["data"]
         assert data[CONF_RBE_CALCULATED_ROOM_TARGET] is True
+
+    @pytest.mark.asyncio
+    async def test_group_switches_shown_in_form(self):
+        """All group switches (#880) are offered in the options form."""
+        flow = _make_options_flow()
+        flow.hass = MagicMock()
+        flow.async_show_form = MagicMock(return_value={"type": "form"})
+        await flow.async_step_user(None)
+        schema = flow.async_show_form.call_args[1]["data_schema"]
+        keys = {str(k) for k in schema.schema}
+        for group_key in GROUP_OPTION_KEYS:
+            assert group_key in keys
+
+    @pytest.mark.asyncio
+    async def test_group_switch_off_saved(self):
+        """Switching a group off (#880) stores False for that group only."""
+        flow = _make_options_flow()
+        flow.hass = MagicMock()
+        flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+        await flow.async_step_user(
+            {
+                CONF_GROUP_TIMER_SCHEDULE_DHW: False,
+                CONF_GROUP_TIMER_SCHEDULE_HEATING: True,
+            }
+        )
+        data = flow.async_create_entry.call_args[1]["data"]
+        assert data[CONF_GROUP_TIMER_SCHEDULE_DHW] is False
+        assert data[CONF_GROUP_TIMER_SCHEDULE_HEATING] is True
+
+    @pytest.mark.asyncio
+    async def test_group_switch_kept_when_absent(self):
+        """An absent group key keeps its stored value (#880)."""
+        entry = MagicMock()
+        entry.data = {CONF_HOST: "1.2.3.4", CONF_PORT: 8889}
+        entry.options = {CONF_GROUP_TIMER_SCHEDULE_DHW: False}
+        entry.title = "Test HP"
+        flow = _make_options_flow(entry)
+        flow.hass = MagicMock()
+        flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+        await flow.async_step_user({})
+        data = flow.async_create_entry.call_args[1]["data"]
+        assert data[CONF_GROUP_TIMER_SCHEDULE_DHW] is False
 
     @pytest.mark.asyncio
     async def test_step_user_clears_legacy_indoor_temp_from_data(self):
