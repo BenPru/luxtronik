@@ -1328,6 +1328,14 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             description.device_gate
         ):
             return False
+        if description.option_group is not None:
+            # A group switched off in the options dialog (#880). No config
+            # entry (tests, direct construction) reads as on by default.
+            entry = getattr(self, "config_entry", None)
+            if entry is not None and not entry.options.get(
+                description.option_group, True
+            ):
+                return False
         if not description.entity_active:
             return True
         if self.get_value(description.luxtronik_key) is None:
