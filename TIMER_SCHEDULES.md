@@ -167,13 +167,13 @@ Writing a schedule from an automation is how to switch the pump on demand — se
 
 | Entity | Type | Description |
 |---|---|---|
-| **Silent mode** | Switch | Turns the silent mode on or off. |
+| **Silent mode** | Switch | Master enable for silent mode. The unit only runs quietly inside the windows below. |
 | **Silent mode timer program** | Select | Which schedule shape the controller uses: *Whole week*, *Weekdays + weekend*, or *Per day*. |
 | **Silent mode times (Week)** | Text | Up to **3 windows per day**. Exists while the *Week* shape is active. |
 | **Silent mode times (Weekdays)** / **(Weekend)** | Text | Exist while *Weekday/Weekend* is active. |
 | **Silent mode times (Monday)** … **(Sunday)** | Text | One entity per day of the week, present while *Per day* is active. |
 
-Each window is a period in which the unit runs in silent mode; all three units this was read from use night windows. How the switch and the windows combine (whether the switch must be on for the windows to apply) is not confirmed yet.
+Each window is a period in which the unit runs in silent mode; all three units this was read from use night windows. The switch and the windows work together: with the switch on, the unit goes quiet inside a window (fan and compressor drop after a short delay) and runs normally outside them; with the switch off, the windows are ignored. So silent mode never applies around the clock unless a window covers the whole day.
 
 Unlike the other circuits, silent mode stores every shape in the same seven day slots, and the controller keeps a shared schedule as a copy in each day it covers. Writing the *Week* entity therefore writes all seven days, *Weekdays* writes Monday to Friday, and *Weekend* writes Saturday and Sunday. The day slots run Sunday first, as on the other circuits ([#842](https://github.com/BenPru/luxtronik/issues/842)); a "5+2" program with separate weekend times confirmed this on a real unit ([#882](https://github.com/BenPru/luxtronik/issues/882)). Units store a window that crosses midnight either as one window, such as `20:00-07:00`, or split in two, such as `00:00-05:30/22:30-00:00` for 22:30–05:30.
 
