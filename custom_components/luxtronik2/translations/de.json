@@ -1634,7 +1634,7 @@
         "step": {
             "user": {
                 "title": "Optionen für {name} konfigurieren",
-                "description": "Einstellungen für die Luxtronik-Wärmepumpe {name}.",
+                "description": "Einstellungen für die Luxtronik-Wärmepumpe {name}.\n\nUm ein ganzes Gerät wie Solar oder einen Mischkreis auszublenden, das Gerät auf seiner Geräteseite deaktivieren.",
                 "data": {
                     "ha_sensor_indoor_temperature": "Sensor-ID für die Raumtemperatur",
                     "ha_sensor_current_power_consumption": "Sensor-ID für den aktuellen Stromverbrauch",
@@ -1646,6 +1646,27 @@
                     "ha_sensor_current_power_consumption": "Wenn die eingebaute Messung des aktuellen Stromverbrauchs der Wärmepumpe ungenau ist, kann stattdessen ein externer Home Assistant-Stromsensor (z. B. eine Smart-Steckdose) für die COP-Berechnungen (Heizung/Warmwasser) verwendet werden. Dies ändert nicht, was der Sensor für den aktuellen Stromverbrauch selbst anzeigt.\nLeer lassen, um die eingebaute Messung der Wärmepumpe zu verwenden.",
                     "update_interval": "Wie oft die Wärmepumpe nach neuen Daten abgefragt wird.",
                     "rbe_calculated_room_target": "Der Sollwert des Heizungsthermostats wird zu einer Raumtemperatur. Home Assistant passt die Heizkurvenkorrektur (Temperatur +/-) so an, dass sich die Wärmepumpe verhält, als wäre das RBE-Rad auf diesen Wert eingestellt. Der Sollwert darf höchstens 5 K geteilt durch den Raumeinflussfaktor vom RBE-Rad abweichen. Das eigene Absenkprogramm des RBE wird übersteuert. Die Wärmepumpe regelt auf die eigene Raumtemperatur des RBE: ein oben gewählter Innentemperatursensor wird nur auf der Karte angezeigt und hierfür nicht verwendet."
+                },
+                "sections": {
+                    "timer_schedules": {
+                        "name": "Zeitpläne",
+                        "description": "Die eigenen Wochenzeitpläne des Reglers. Wer aus Home Assistant heraus steuert, kann die Zeitpläne eines Kreises ausblenden: Die Auswahl des Zeitprogramms bleibt (beim Silent Mode auch der Silent-Mode-Schalter), sodass der Regler seine Zeitpläne weiterhin ignorieren kann. Solange sie ausgeblendet sind, funktionieren Automationen, Skripte und Dashboard-Karten, die sie verwenden, nicht; nach dem erneuten Ankreuzen kommen sie mit ihren Namen und Einstellungen zurück.",
+                        "data": {
+                            "schedules_dhw": "Warmwasser",
+                            "schedules_heating": "Heizung",
+                            "schedules_circulation": "Zirkulationspumpe",
+                            "schedules_ventilation": "Lüftung",
+                            "schedules_silent_mode": "Silent Mode"
+                        }
+                    },
+                    "away_dates": {
+                        "name": "Abwesenheitsdaten",
+                        "description": "Start- und Enddatum des Abwesenheitsmodus des Reglers. Solange sie ausgeblendet sind, funktionieren Automationen, Skripte und Dashboard-Karten, die sie verwenden, nicht; nach dem erneuten Ankreuzen kommen sie mit ihren Namen und Einstellungen zurück.",
+                        "data": {
+                            "away_heating": "Heizung",
+                            "away_dhw": "Warmwasser"
+                        }
+                    }
                 }
             }
         },

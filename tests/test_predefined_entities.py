@@ -328,6 +328,7 @@ class TestVisibilityGates:
         assert gated
 
         coord = object.__new__(LuxtronikCoordinator)
+        coord.config_entry = None  # set by DataUpdateCoordinator.__init__
         coord.data = make_coordinator_data()
         with (
             patch.object(LuxtronikCoordinator, "get_value", return_value="plus_minus"),
@@ -794,3 +795,85 @@ class TestMixingCircuitDevices:
                     domain = next(d for d, v in entities.items() if key in v)
                     name = entities[domain][key]["name"]
                     assert not any(c in name for c in "123"), (language, key, name)
+
+
+class TestEntityGroups:
+    """The options dialog hides timer schedules and away dates per group (#880).
+
+    The groups are declared on the descriptions; these pin which entity
+    belongs to which group, and that every group has a home in the dialog.
+    """
+
+    def test_schedule_groups_follow_their_circuit(self):
+        from custom_components.luxtronik2.const import EntityGroup
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        by_device = {
+            DeviceKey.domestic_water: EntityGroup.SCHEDULES_DHW,
+            DeviceKey.heating: EntityGroup.SCHEDULES_HEATING,
+            DeviceKey.circulation_pump: EntityGroup.SCHEDULES_CIRCULATION,
+            DeviceKey.ventilation: EntityGroup.SCHEDULES_VENTILATION,
+            DeviceKey.heatpump: EntityGroup.SCHEDULES_SILENT_MODE,
+        }
+        for description in TIMER_SCHEDULE_ENTITIES:
+            assert description.entity_group is by_device[description.device_key], (
+                description.key
+            )
+
+    def test_away_date_groups(self):
+        from custom_components.luxtronik2.const import EntityGroup
+
+        assert {d.key: d.entity_group for d in CALENDAR_ENTITIES} == {
+            SensorKey.AWAY_DHW_STARTDATE: EntityGroup.AWAY_DHW,
+            SensorKey.AWAY_DHW_ENDDATE: EntityGroup.AWAY_DHW,
+            SensorKey.AWAY_HEATING_STARTDATE: EntityGroup.AWAY_HEATING,
+            SensorKey.AWAY_HEATING_ENDDATE: EntityGroup.AWAY_HEATING,
+        }
+
+    def test_only_grouped_platforms_carry_a_group(self):
+        """The setup remover only walks `GROUPED_ENTITIES`: a group declared
+        anywhere else would hide an entity but never remove its entry."""
+        from custom_components.luxtronik2.entity_groups import GROUPED_ENTITIES
+
+        grouped = {id(d) for _, descriptions in GROUPED_ENTITIES for d in descriptions}
+        stray = [
+            d.key
+            for d in _all_descriptions()
+            if id(d) not in grouped and d.entity_group is not None
+        ]
+        assert not stray
+
+    def test_every_group_has_a_section_and_entities(self):
+        from custom_components.luxtronik2.const import (
+            ENTITY_GROUP_SECTIONS,
+            EntityGroup,
+        )
+        from custom_components.luxtronik2.entity_groups import GROUPED_ENTITIES
+
+        in_sections = [g for groups in ENTITY_GROUP_SECTIONS.values() for g in groups]
+        assert sorted(in_sections) == sorted(EntityGroup)
+        used = {
+            d.entity_group for _, descriptions in GROUPED_ENTITIES for d in descriptions
+        }
+        assert used == set(EntityGroup)
+
+    def test_disabled_entity_groups_ignores_unknown_values(self):
+        """A stored group a later release dropped, or a hand-edited entry,
+        must not break setup."""
+        from custom_components.luxtronik2.const import (
+            CONF_DISABLED_ENTITY_GROUPS,
+            EntityGroup,
+        )
+        from custom_components.luxtronik2.entity_groups import (
+            disabled_entity_groups,
+        )
+
+        assert disabled_entity_groups(
+            {CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw", "gone"]}
+        ) == frozenset({EntityGroup.SCHEDULES_DHW})
+        assert disabled_entity_groups({}) == frozenset()
+        assert (
+            disabled_entity_groups({CONF_DISABLED_ENTITY_GROUPS: None}) == frozenset()
+        )

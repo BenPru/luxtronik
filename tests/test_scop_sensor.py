@@ -152,6 +152,7 @@ class TestScopDescriptions:
 
 def _gate_coordinator(**parameters) -> LuxtronikCoordinator:
     coord = object.__new__(LuxtronikCoordinator)
+    coord.config_entry = None  # set by DataUpdateCoordinator.__init__
     coord.data = make_coordinator_data(
         parameters={
             "ID_Einst_isTwin": 0,

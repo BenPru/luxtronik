@@ -69,6 +69,12 @@ Changing a timer program — from Home Assistant or on the controller itself —
 
 Entities of an inactive shape keep a stale `unavailable` state in the state machine (Home Assistant's normal behaviour for a registered entity that no integration is currently providing). Nothing surfaces this in the UI, but a dashboard card that references such an entity by ID directly will show it as unavailable while its shape is inactive.
 
+### Hiding a circuit's schedules
+
+If you schedule from Home Assistant instead of the controller, you can hide a circuit's schedule entities: open the integration's options (the gear icon) and untick the circuit under **Timer schedules**. Only circuits this heat pump has are listed. After saving, the integration reloads and that circuit's schedule entities are removed; while they are hidden, automations, scripts and dashboard cards that use them stop working. The circuit's *timer program* select stays, so you can still tell the controller to ignore its own timer (for silent mode the Silent mode switch stays too). Ticking the circuit again brings the entities back with their entity IDs, names, icons and areas, so those automations and cards work again.
+
+The away mode start and end dates can be hidden the same way, under **Away dates**.
+
 ## DHW Timer Schedule (Blocking Times)
 
 **On the DHW device.** Up to **5 windows per day**, and each window is a **"do not heat" window**: during a configured time span, automatic DHW heating is switched off; outside those spans it runs normally according to the *Mode* setting (see [README § 2.4 DHW](README.md#24-dhw-domestic-hot-water)). This is the opposite polarity from the heating circuit below — the controller calls these windows *Sperrzeiten*, blocking times.

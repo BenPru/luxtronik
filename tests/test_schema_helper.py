@@ -22,6 +22,7 @@ from custom_components.luxtronik2.const import (
     CONF_UPDATE_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_UPDATE_INTERVAL_OPTION,
+    EntityGroup,
 )
 from custom_components.luxtronik2.schema_helper import (
     build_options_schema,
@@ -194,6 +195,49 @@ class TestBuildOptionsSchema:
         assert result[CONF_RBE_CALCULATED_ROOM_TARGET] is True
 
     def test_rbe_option_schema_is_json_serializable(self):
-        schema = build_options_schema(show_rbe_calculated_room_target=True)
+        # The group sections too: HA serializes `section` through its own
+        # custom serializer.
+        schema = build_options_schema(
+            show_rbe_calculated_room_target=True,
+            available_groups=frozenset(EntityGroup),
+        )
         converted = _to_field_list(schema, custom_serializer=cv.custom_serializer)
         json.dumps(converted)  # must not raise
+
+    @staticmethod
+    def _section(schema, name):
+        """The section with this name, or None."""
+        return next((v for k, v in schema.schema.items() if str(k) == name), None)
+
+    def test_no_group_sections_by_default(self):
+        """Nothing known about the unit (entry not loaded): no switches (#880)."""
+        schema = build_options_schema()
+        assert self._section(schema, "timer_schedules") is None
+        assert self._section(schema, "away_dates") is None
+
+    def test_group_sections_hold_only_available_groups(self):
+        """A switch only appears when its feature can exist on this unit."""
+        schema = build_options_schema(
+            available_groups=frozenset(
+                {EntityGroup.SCHEDULES_DHW, EntityGroup.AWAY_HEATING}
+            )
+        )
+        schedules = self._section(schema, "timer_schedules")
+        away = self._section(schema, "away_dates")
+        assert {str(k) for k in schedules.schema.schema} == {"schedules_dhw"}
+        assert {str(k) for k in away.schema.schema} == {"away_heating"}
+        assert schedules.options["collapsed"] is True
+        assert away.options["collapsed"] is True
+
+    def test_group_box_unticked_when_disabled(self):
+        schema = build_options_schema(
+            available_groups=frozenset(EntityGroup),
+            disabled_groups=frozenset({EntityGroup.SCHEDULES_DHW}),
+        )
+        result = self._section(schema, "timer_schedules")({})
+        assert result["schedules_dhw"] is False
+        assert result["schedules_heating"] is True
+        assert self._section(schema, "away_dates")({}) == {
+            "away_heating": True,
+            "away_dhw": True,
+        }

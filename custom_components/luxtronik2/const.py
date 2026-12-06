@@ -98,6 +98,10 @@ CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION: Final = "ha_sensor_current_power_consu
 # Opt-in for plain RBE units: the heating climate target becomes a room
 # temperature that is turned into the P0001 curve correction (issue #684).
 CONF_RBE_CALCULATED_ROOM_TARGET: Final = "rbe_calculated_room_target"
+# The entity groups the user switched off in the options dialog (#880), as a
+# list of `EntityGroup` values. Absent means none: a group added in a later
+# release is on for everyone without a migration.
+CONF_DISABLED_ENTITY_GROUPS: Final = "disabled_entity_groups"
 
 CONF_MAX_DATA_LENGTH: Final = "max_data_length"
 
@@ -181,6 +185,37 @@ class UnitOfVolumeFlowRateExt(StrEnum):
     """Volume flow rate units."""
 
     LITER_PER_HOUR = "L/h"
+
+
+class EntityGroup(StrEnum):
+    """Groups of entities the options dialog can hide (#880).
+
+    Only features that cut across devices: the timer schedules per circuit
+    and the away dates. A whole device is hidden on its device page instead.
+    The program selects are in no group: they tell the controller to ignore
+    its own timer.
+    """
+
+    SCHEDULES_DHW = "schedules_dhw"
+    SCHEDULES_HEATING = "schedules_heating"
+    SCHEDULES_CIRCULATION = "schedules_circulation"
+    SCHEDULES_VENTILATION = "schedules_ventilation"
+    SCHEDULES_SILENT_MODE = "schedules_silent_mode"
+    AWAY_HEATING = "away_heating"
+    AWAY_DHW = "away_dhw"
+
+
+# The options-dialog sections, each with its groups in display order.
+ENTITY_GROUP_SECTIONS: Final[dict[str, tuple[EntityGroup, ...]]] = {
+    "timer_schedules": (
+        EntityGroup.SCHEDULES_DHW,
+        EntityGroup.SCHEDULES_HEATING,
+        EntityGroup.SCHEDULES_CIRCULATION,
+        EntityGroup.SCHEDULES_VENTILATION,
+        EntityGroup.SCHEDULES_SILENT_MODE,
+    ),
+    "away_dates": (EntityGroup.AWAY_HEATING, EntityGroup.AWAY_DHW),
+}
 
 
 class DeviceKey(StrEnum):

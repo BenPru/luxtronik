@@ -1634,7 +1634,7 @@
         "step": {
             "user": {
                 "title": "Opties configureren voor {name}",
-                "description": "Instellingen voor de Luxtronik warmtepomp {name}.",
+                "description": "Instellingen voor de Luxtronik warmtepomp {name}.\n\nOm een heel apparaat te verbergen, zoals Solar of een mengcircuit, schakel het uit op de apparaatpagina.",
                 "data": {
                     "ha_sensor_indoor_temperature": "Sensor-ID voor de binnentemperatuur",
                     "ha_sensor_current_power_consumption": "Sensor-ID voor het huidige stroomverbruik",
@@ -1646,6 +1646,27 @@
                     "ha_sensor_current_power_consumption": "Als de ingebouwde meting van het huidige stroomverbruik van de warmtepomp onnauwkeurig is, kan in plaats daarvan een externe Home Assistant-stroomsensor (bijvoorbeeld een slimme stekker) worden gebruikt voor de COP-berekeningen (verwarming/warm water). Dit verandert niet wat de sensor voor het huidige stroomverbruik zelf weergeeft.\nLaat leeg om de ingebouwde meting van de warmtepomp te gebruiken.",
                     "update_interval": "Hoe vaak de warmtepomp wordt bevraagd voor nieuwe gegevens.",
                     "rbe_calculated_room_target": "Het doel van de verwarmingsthermostaat wordt een kamertemperatuur. Home Assistant past de stooklijncorrectie (Temperatuur +/-) zo aan dat de warmtepomp zich gedraagt alsof de RBE-knop op dat doel staat. Het doel mag hoogstens 5 K gedeeld door de ruimte-invloedsfactor van de RBE-knop afwijken. Het eigen verlagingsprogramma van de RBE wordt overschreven. De warmtepomp regelt op de eigen kamertemperatuur van de RBE: een hierboven gekozen binnentemperatuursensor wordt alleen op de kaart getoond en hiervoor niet gebruikt."
+                },
+                "sections": {
+                    "timer_schedules": {
+                        "name": "Tijdschema's",
+                        "description": "De eigen weekschema's van de regelaar. Verberg de schema's van een circuit als je vanuit Home Assistant schakelt: de keuze van het tijdprogramma blijft (bij de stille modus ook de schakelaar Stille modus), zodat je de regelaar zijn schema's nog steeds kunt laten negeren. Zolang ze verborgen zijn, werken automatiseringen, scripts en dashboardkaarten die ze gebruiken niet; vink je het vakje weer aan, dan komen ze terug met hun namen en instellingen.",
+                        "data": {
+                            "schedules_dhw": "Warm water",
+                            "schedules_heating": "Verwarming",
+                            "schedules_circulation": "Circulatiepomp",
+                            "schedules_ventilation": "Ventilatie",
+                            "schedules_silent_mode": "Stille modus"
+                        }
+                    },
+                    "away_dates": {
+                        "name": "Data vakantiemodus",
+                        "description": "Start- en einddatum van de vakantiemodus van de regelaar. Zolang ze verborgen zijn, werken automatiseringen, scripts en dashboardkaarten die ze gebruiken niet; vink je het vakje weer aan, dan komen ze terug met hun namen en instellingen.",
+                        "data": {
+                            "away_heating": "Verwarming",
+                            "away_dhw": "Warm water"
+                        }
+                    }
                 }
             }
         },

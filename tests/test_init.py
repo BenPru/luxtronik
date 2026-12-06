@@ -2256,6 +2256,69 @@ class TestRemoveReplacedCompressorFrequency:
         ent_reg.async_remove.assert_not_called()
 
 
+class TestRemoveDisabledGroupEntities:
+    """A group switched off in the options dialog loses its registry
+    entries at setup (#880), so they don't linger as "no longer provided"."""
+
+    @staticmethod
+    def _all_unique_ids() -> set[str]:
+        from custom_components.luxtronik2.date_entities_predefined import (
+            CALENDAR_ENTITIES,
+        )
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        return {f"text.{DOMAIN}_{d.key}" for d in TIMER_SCHEDULE_ENTITIES} | {
+            f"date.{DOMAIN}_{d.key}" for d in CALENDAR_ENTITIES
+        }
+
+    @staticmethod
+    async def _removed(options, registered) -> set[str]:
+        from custom_components.luxtronik2 import (
+            _async_remove_disabled_group_entities,
+        )
+
+        entry = _mock_entry()
+        entry.options = options
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch("custom_components.luxtronik2.async_get", return_value=ent_reg):
+            await _async_remove_disabled_group_entities(MagicMock(), entry)
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    @pytest.mark.asyncio
+    async def test_remover_drops_entities_of_disabled_groups(self):
+        from custom_components.luxtronik2.const import CONF_DISABLED_ENTITY_GROUPS
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        removed = await self._removed(
+            {CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw", "away_heating"]},
+            self._all_unique_ids(),
+        )
+        dhw_schedules = {
+            f"text.{DOMAIN}_{d.key}"
+            for d in TIMER_SCHEDULE_ENTITIES
+            if d.device_key is DeviceKey.domestic_water
+        }
+        assert dhw_schedules
+        assert removed == dhw_schedules | {
+            f"date.{DOMAIN}_{SK.AWAY_HEATING_STARTDATE}",
+            f"date.{DOMAIN}_{SK.AWAY_HEATING_ENDDATE}",
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("options", [{}, {"disabled_entity_groups": []}])
+    async def test_remover_keeps_entities_of_enabled_groups(self, options):
+        """Nothing switched off - entries saved before this release too, and
+        a group ticked again - keeps every entry."""
+        assert await self._removed(options, self._all_unique_ids()) == set()
+
+
 class TestRemoveUnsupportedFanSpeed:
     """2026.11.18 created the rpm fan sensor on every air inverter. On an LD9V
     the register is the fan's control signal in volts, which now has its own

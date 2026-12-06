@@ -1634,7 +1634,7 @@
         "step": {
             "user": {
                 "title": "Nakonfigurujte možnosti pro {name}",
-                "description": "Nastavení pro tepelné čerpadlo Luxtronik {name}.",
+                "description": "Nastavení pro tepelné čerpadlo Luxtronik {name}.\n\nCelé zařízení, například Solar nebo směšovací okruh, skryjete tak, že ho zakážete na jeho stránce zařízení.",
                 "data": {
                     "ha_sensor_indoor_temperature": "ID senzoru vnitřní teploty",
                     "ha_sensor_current_power_consumption": "ID senzoru aktuální spotřeby energie",
@@ -1646,6 +1646,27 @@
                     "ha_sensor_current_power_consumption": "Pokud je vestavěné měření aktuální spotřeby energie tepelného čerpadla nepřesné, lze pro výpočty COP (vytápění/TUV) místo toho použít externí senzor výkonu Home Assistant (např. chytrou zásuvku). Toto nezmění hodnotu zobrazovanou samotným senzorem aktuální spotřeby energie.\nPonechte prázdné pro použití vestavěného měření tepelného čerpadla.",
                     "update_interval": "Jak často se má tepelné čerpadlo dotazovat na nová data.",
                     "rbe_calculated_room_target": "Cíl termostatu vytápění se stane teplotou místnosti. Home Assistant upravuje korekci topné křivky (Teplota +/-) tak, aby se tepelné čerpadlo chovalo, jako by byl kolečko RBE nastaven na tento cíl. Cíl se smí od kolečka RBE lišit nejvýše o 5 K dělené faktorem vlivu prostorové teploty. Vlastní útlumový program RBE je přepsán. Tepelné čerpadlo reguluje podle vlastního měření teploty místnosti v RBE: výše zvolený senzor vnitřní teploty se pouze zobrazuje na kartě a pro tuto funkci se nepoužívá."
+                },
+                "sections": {
+                    "timer_schedules": {
+                        "name": "Časové plány",
+                        "description": "Vlastní týdenní plány regulátoru. Pokud plánujete z Home Assistant, skryjte plány okruhu: výběr časového programu zůstane (u tichého režimu i přepínač Tichý režim), takže regulátor může své plány i nadále ignorovat. Dokud jsou skryté, automatizace, skripty a karty na nástěnce, které je používají, nefungují; po opětovném zaškrtnutí se vrátí se svými názvy a nastavením.",
+                        "data": {
+                            "schedules_dhw": "Teplá voda",
+                            "schedules_heating": "Vytápění",
+                            "schedules_circulation": "Cirkulační čerpadlo",
+                            "schedules_ventilation": "Větrání",
+                            "schedules_silent_mode": "Tichý režim"
+                        }
+                    },
+                    "away_dates": {
+                        "name": "Data režimu mimo domov",
+                        "description": "Datum začátku a konce režimu mimo domov regulátoru. Dokud jsou skryté, automatizace, skripty a karty na nástěnce, které je používají, nefungují; po opětovném zaškrtnutí se vrátí se svými názvy a nastavením.",
+                        "data": {
+                            "away_heating": "Vytápění",
+                            "away_dhw": "Teplá voda"
+                        }
+                    }
                 }
             }
         },

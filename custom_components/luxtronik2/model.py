@@ -33,6 +33,7 @@ from packaging.version import Version
 
 from .const import (
     DeviceKey,
+    EntityGroup,
     LuxCalculation,
     LuxOperationMode,
     LuxParameter,
@@ -94,6 +95,10 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # management but only exists with hot water. Checked through
     # `device_key_active`, like `device_key`.
     device_gate: DeviceKey | None = None
+    # The options-dialog group this entity belongs to (#880). While the user
+    # has the group switched off, `coordinator.entity_active` treats the
+    # entity as not existing and setup removes its registry entry.
+    entity_group: EntityGroup | None = None
     luxtronik_key: LuxParameter | LuxCalculation = LuxParameter.UNSET
     translation_key: str | None = None
     translation_key_name: str | None = None

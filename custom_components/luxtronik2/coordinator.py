@@ -71,6 +71,7 @@ from .const import (
     LuxVisibility as LV,
     SensorKey,
 )
+from .entity_groups import disabled_entity_groups
 from .lux_helper import Luxtronik, get_manufacturer_by_model, is_buderus_firmware
 from .lux_overrides import (
     TimeOfDay,
@@ -1312,7 +1313,22 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         return self._visibility_flag_set(visibility_result, description.visibility)
 
     def entity_active(self, description: LuxtronikEntityDescription) -> bool:
-        """Does the entity exist at all on this heat pump?
+        """Does the entity exist at all?
+
+        Not while the user has its group switched off in the options dialog
+        (#880): that is part of "does it exist", never the enable flag, so
+        `text.py`'s per-poll sync and every platform setup skip the entity
+        without a check of their own. Otherwise `entity_supported` decides.
+        """
+        entry = self.config_entry
+        if entry is not None and description.entity_group in disabled_entity_groups(
+            entry.options
+        ):
+            return False
+        return self.entity_supported(description)
+
+    def entity_supported(self, description: LuxtronikEntityDescription) -> bool:
+        """Can the entity exist on this heat pump?
 
         Register-based gates are declared on the description through
         `entity_active`, not special-cased here.

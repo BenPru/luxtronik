@@ -1,6 +1,7 @@
 from typing import Any
 
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TIMEOUT
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 
 from .const import (
@@ -14,7 +15,9 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DEFAULT_UPDATE_INTERVAL_OPTION,
+    ENTITY_GROUP_SECTIONS,
     UPDATE_INTERVAL_OPTIONS,
+    EntityGroup,
 )
 from .schema_compat import vol
 
@@ -43,6 +46,8 @@ def build_options_schema(
     current_interval: str | None = None,
     show_rbe_calculated_room_target: bool = False,
     current_rbe_calculated_room_target: bool = False,
+    available_groups: frozenset[EntityGroup] = frozenset(),
+    disabled_groups: frozenset[EntityGroup] = frozenset(),
 ) -> vol.Schema:
     interval_options = [
         selector.SelectOptionDict(value=k, label=k) for k in UPDATE_INTERVAL_OPTIONS
@@ -81,4 +86,18 @@ def build_options_schema(
                 default=current_rbe_calculated_room_target,
             )
         ] = selector.BooleanSelector()
+    # Group switches (#880), one collapsed section each, holding only the
+    # groups whose entities can exist on this unit; the caller decides.
+    for section_key, groups in ENTITY_GROUP_SECTIONS.items():
+        group_fields: dict[Any, Any] = {
+            vol.Optional(group.value, default=group not in disabled_groups): (
+                selector.BooleanSelector()
+            )
+            for group in groups
+            if group in available_groups
+        }
+        if group_fields:
+            fields[vol.Required(section_key)] = section(
+                vol.Schema(group_fields), {"collapsed": True}
+            )
     return vol.Schema(fields)

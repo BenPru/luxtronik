@@ -19,12 +19,14 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from conftest import make_coordinator_data
 from custom_components.luxtronik2.const import (
+    CONF_DISABLED_ENTITY_GROUPS,
     CONF_SUPPORTS_TIME_24_00,
     CONF_UPDATE_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
     DeviceKey,
+    EntityGroup,
     LuxCalculation as LC,
     LuxMkTypes,
     LuxOperationMode,
@@ -1071,6 +1073,38 @@ class TestEntityActive:
             entity_active=((LP.P0003_MODE_HEATING, "== Off"),),
         )
         assert coord.entity_active(desc) is False
+
+    def test_entity_active_false_for_disabled_group(self):
+        """A group switched off in the options dialog (#880) does not exist,
+        while the unit still supports it."""
+        coord = _make_coordinator()
+        coord.config_entry = MagicMock(
+            options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
+        )
+        desc = LuxtronikEntityDescription(
+            key="test", entity_group=EntityGroup.SCHEDULES_DHW
+        )
+        assert coord.entity_active(desc) is False
+        assert coord.entity_supported(desc) is True
+
+    def test_entity_active_ignores_other_groups(self):
+        coord = _make_coordinator()
+        coord.config_entry = MagicMock(
+            options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
+        )
+        desc = LuxtronikEntityDescription(
+            key="test", entity_group=EntityGroup.SCHEDULES_HEATING
+        )
+        assert coord.entity_active(desc) is True
+
+    def test_entity_active_without_config_entry(self):
+        """No config entry (direct construction) means nothing is switched off."""
+        coord = _make_coordinator()
+        assert coord.config_entry is None
+        desc = LuxtronikEntityDescription(
+            key="test", entity_group=EntityGroup.SCHEDULES_DHW
+        )
+        assert coord.entity_active(desc) is True
 
     def test_last_defrost_needs_a_populated_register(self):
         """P1119 is 0 on every V1/V2 and brine unit in the corpus and absent
