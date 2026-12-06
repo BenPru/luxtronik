@@ -16,12 +16,20 @@ from probatio import to_field_list as _to_field_list
 import pytest
 
 from custom_components.luxtronik2.const import (
+    CONF_GROUP_AWAY_DATES_DHW,
+    CONF_GROUP_AWAY_DATES_HEATING,
+    CONF_GROUP_TIMER_SCHEDULE_CIRCULATION,
+    CONF_GROUP_TIMER_SCHEDULE_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_HEATING,
+    CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE,
+    CONF_GROUP_TIMER_SCHEDULE_VENTILATION,
     CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION,
     CONF_HA_SENSOR_INDOOR_TEMPERATURE,
     CONF_RBE_CALCULATED_ROOM_TARGET,
     CONF_UPDATE_INTERVAL,
     DEFAULT_PORT,
     DEFAULT_UPDATE_INTERVAL_OPTION,
+    GROUP_OPTION_KEYS,
 )
 from custom_components.luxtronik2.schema_helper import (
     build_options_schema,
@@ -117,7 +125,11 @@ class TestBuildOptionsSchema:
         """
         schema = build_options_schema()
         result = cast(dict[str, Any], schema({}))
-        assert result == {CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_OPTION}
+        assert result == {
+            CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_OPTION,
+            # Group switches default to on (#880).
+            **dict.fromkeys(GROUP_OPTION_KEYS, True),
+        }
 
     def test_one_entity_sensor_set_does_not_require_the_other(self):
         """Picking only one of the two sensors must not fail on the other."""
@@ -195,5 +207,48 @@ class TestBuildOptionsSchema:
 
     def test_rbe_option_schema_is_json_serializable(self):
         schema = build_options_schema(show_rbe_calculated_room_target=True)
+        converted = _to_field_list(schema, custom_serializer=cv.custom_serializer)
+        json.dumps(converted)  # must not raise
+
+    def test_group_switches_default_to_on(self):
+        """Group switches (#880) are on by default, so existing installs
+        keep every entity."""
+        schema = build_options_schema()
+        result = cast(dict[str, Any], schema({}))
+        for key in GROUP_OPTION_KEYS:
+            assert result[key] is True
+
+    def test_group_switch_can_be_turned_off(self):
+        """Switching one group off validates, and leaves the others on."""
+        schema = build_options_schema()
+        result = cast(
+            dict[str, Any],
+            schema(
+                {
+                    CONF_GROUP_TIMER_SCHEDULE_DHW: False,
+                    CONF_GROUP_AWAY_DATES_HEATING: False,
+                    CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL_OPTION,
+                }
+            ),
+        )
+        assert result[CONF_GROUP_TIMER_SCHEDULE_DHW] is False
+        assert result[CONF_GROUP_AWAY_DATES_HEATING] is False
+        assert result[CONF_GROUP_TIMER_SCHEDULE_HEATING] is True
+        assert result[CONF_GROUP_TIMER_SCHEDULE_VENTILATION] is True
+        assert result[CONF_GROUP_TIMER_SCHEDULE_CIRCULATION] is True
+        assert result[CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE] is True
+        assert result[CONF_GROUP_AWAY_DATES_DHW] is True
+
+    def test_group_switches_follow_current_values(self):
+        """A stored off value is offered back as the form default."""
+        schema = build_options_schema(
+            current_groups={CONF_GROUP_TIMER_SCHEDULE_VENTILATION: False}
+        )
+        result = cast(dict[str, Any], schema({}))
+        assert result[CONF_GROUP_TIMER_SCHEDULE_VENTILATION] is False
+        assert result[CONF_GROUP_TIMER_SCHEDULE_DHW] is True
+
+    def test_group_switches_schema_is_json_serializable(self):
+        schema = build_options_schema()
         converted = _to_field_list(schema, custom_serializer=cv.custom_serializer)
         json.dumps(converted)  # must not raise
