@@ -234,9 +234,9 @@ _CIRCULATION_WEEKDAYS = _per_day_keys("CIRCULATION")
 # an LP16V (V3.92.3) held 22:30-05:30 as 00:00-05:30 / 22:30-00:00 in rows 0
 # and 1 of every day. So each shape reads one day and writes every day it
 # covers, and the controller runs on the current day's block whatever the
-# program. The days are taken to run Sunday-first like every other
-# circuit's per-day columns (#842); unconfirmed for this block until a dump
-# in "5+2" with distinct weekend windows shows them in days 0 and 6.
+# program. The days run Sunday-first like every other circuit's per-day
+# columns (#842): the LP5V in "5+2" with an 18:00-07:00 weekend and a
+# 20:00-07:00 weekday window held the weekend in days 0 and 6 (#882).
 _SILENT_MODE_ROWS = 3
 _SILENT_MODE_WEEKDAYS = (1, 2, 3, 4, 5)
 _SILENT_MODE_WEEKEND = (6, 0)
