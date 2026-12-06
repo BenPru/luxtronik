@@ -57,11 +57,13 @@ from .const import (
     SensorKey as SK,
 )
 from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
+from .date_entities_predefined import CALENDAR_ENTITIES
 from .model import LuxtronikEntityDescription
 from .number_entities_predefined import NUMBER_SENSORS
 from .select_entities_predefined import SELECT_ENTITIES
 from .sensor_entities_predefined import SENSORS
 from .switch_entities_predefined import SWITCHES
+from .timer_schedule_entities_predefined import TIMER_SCHEDULE_ENTITIES
 
 # endregion Imports
 
@@ -142,6 +144,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     await _async_remove_unconfigured_mixing_circuit_entities(hass, entry, coordinator)
     await _async_remove_charging_pump_circulation_sensor(hass, entry, coordinator)
     await _async_remove_unsupported_entities(hass, entry, coordinator)
+    await _async_remove_disabled_group_entities(hass, entry)
     await _async_remove_replaced_compressor_frequency(hass, entry, coordinator)
 
     entry.async_on_unload(entry.add_update_listener(update_listener))
@@ -990,6 +993,43 @@ async def _async_remove_unsupported_entities(
             if entity_id is not None:
                 ent_reg.async_remove(entity_id)
                 LOGGER.info("Removed %s - %s", entity_id, key_reasons[0])
+
+
+async def _async_remove_disabled_group_entities(
+    hass: HomeAssistant, config_entry: ConfigEntry
+) -> None:
+    """Drop entities of option groups the user switched off (#880).
+
+    The options dialog offers one checkbox per group of entities that cut
+    across devices - timer schedules per device and away dates for heating
+    and hot water - all on by default. While a group is off its entities
+    are not created (`LuxtronikCoordinator.entity_active`), and this
+    removes the registry entries of the ones an earlier setup created, so
+    they don't linger as "no longer provided". Turning a group back on
+    recreates them at the next setup. The timer program selects are not
+    part of any group and stay.
+    """
+    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
+    ent_reg = async_get(hass)
+    for platform, descriptions in (
+        (P.TEXT, TIMER_SCHEDULE_ENTITIES),
+        (P.DATE, CALENDAR_ENTITIES),
+    ):
+        for description in descriptions:
+            if description.option_group is None:
+                continue
+            if config_entry.options.get(description.option_group, True):
+                continue
+            # Mirrors the entity_id/unique_id the platforms assign.
+            unique_id = f"{platform}.{prefix}_{description.key}"
+            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
+            if entity_id is not None:
+                ent_reg.async_remove(entity_id)
+                LOGGER.info(
+                    "Removed %s - its option group %s is switched off",
+                    entity_id,
+                    description.option_group,
+                )
 
 
 async def _fix_select_entity_unique_ids(
