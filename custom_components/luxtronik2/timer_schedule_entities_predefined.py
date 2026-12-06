@@ -24,6 +24,11 @@ from homeassistant.const import EntityCategory
 
 from .const import (
     AIR_INVERTER_MODELS,
+    CONF_GROUP_TIMER_SCHEDULE_CIRCULATION,
+    CONF_GROUP_TIMER_SCHEDULE_DHW,
+    CONF_GROUP_TIMER_SCHEDULE_HEATING,
+    CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE,
+    CONF_GROUP_TIMER_SCHEDULE_VENTILATION,
     DeviceKey,
     LuxCalculation,
     LuxParameter,
@@ -76,6 +81,10 @@ class _TimerCircuit:
     #: make it a class attribute and bind as a method on access.
     name_builder: Callable[[str, int, int], tuple[tuple[str] | tuple[str, str], ...]]
     device_key: DeviceKey
+    #: Options-dialog group this circuit's schedule entities belong to
+    #: (#880): switching the group off removes them. The timer program
+    #: selector itself is a select entity and is not part of the group.
+    option_group: str
     #: A declarative existence gate for the whole circuit, see
     #: `LuxtronikEntityDescription.entity_active`. A gated circuit also
     #: names its mode selector as `selector_key`: `entity_active` requires the
@@ -145,6 +154,7 @@ _DHW_CIRCUIT = _TimerCircuit(
     per_day_prefix="ID_Einst_SuBwTG",
     name_builder=_row_names_row_slot,
     device_key=DeviceKey.domestic_water,
+    option_group=CONF_GROUP_TIMER_SCHEDULE_DHW,
 )
 
 _DHW_WEEKDAYS = _per_day_keys("DHW")
@@ -159,6 +169,7 @@ _HEATING_CIRCUIT = _TimerCircuit(
     per_day_prefix="ID_Einst_SuHkrTG",
     name_builder=_row_names_row_slot,
     device_key=DeviceKey.heating,
+    option_group=CONF_GROUP_TIMER_SCHEDULE_HEATING,
 )
 
 _HEATING_WEEKDAYS = _per_day_keys("HEATING")
@@ -177,6 +188,7 @@ _VENTILATION_DAY_CIRCUIT = _TimerCircuit(
     per_day_prefix="ID_Einst_SuLufTg",
     name_builder=partial(_row_names_packed, 0),
     device_key=DeviceKey.ventilation,
+    option_group=CONF_GROUP_TIMER_SCHEDULE_VENTILATION,
 )
 
 _VENTILATION_NIGHT_CIRCUIT = _TimerCircuit(
@@ -187,6 +199,7 @@ _VENTILATION_NIGHT_CIRCUIT = _TimerCircuit(
     per_day_prefix="ID_Einst_SuLufTg",
     name_builder=partial(_row_names_packed, 1),
     device_key=DeviceKey.ventilation,
+    option_group=CONF_GROUP_TIMER_SCHEDULE_VENTILATION,
 )
 
 _VENTILATION_DAY_WEEKDAYS = _per_day_keys("VENTILATION_DAY")
@@ -209,6 +222,7 @@ _CIRCULATION_CIRCUIT = _TimerCircuit(
     per_day_prefix="ID_Einst_SuZIPTg",
     name_builder=_row_names_row_slot,
     device_key=DeviceKey.circulation_pump,
+    option_group=CONF_GROUP_TIMER_SCHEDULE_CIRCULATION,
     selector_key=LuxParameter.P0506_TIMER_PROGRAM_CIRCULATION,
     entity_active=((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),),
 )
@@ -247,6 +261,7 @@ def _silent_mode_schedule(
     return LuxtronikTimerScheduleTextDescription(
         key=key,
         device_key=DeviceKey.heatpump,
+        option_group=CONF_GROUP_TIMER_SCHEDULE_SILENT_MODE,
         entity_category=EntityCategory.CONFIG,
         mode_selector_name="ID_Einst_SuSilence",
         # The selector stands in as the entity's own register (#738).
@@ -286,6 +301,7 @@ def _build_circuit_entities(
         LuxtronikTimerScheduleTextDescription(
             key=week_key,
             device_key=circuit.device_key,
+            option_group=circuit.option_group,
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
@@ -298,6 +314,7 @@ def _build_circuit_entities(
         LuxtronikTimerScheduleTextDescription(
             key=weekday_key,
             device_key=circuit.device_key,
+            option_group=circuit.option_group,
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
@@ -310,6 +327,7 @@ def _build_circuit_entities(
         LuxtronikTimerScheduleTextDescription(
             key=weekend_key,
             device_key=circuit.device_key,
+            option_group=circuit.option_group,
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
@@ -324,6 +342,7 @@ def _build_circuit_entities(
         LuxtronikTimerScheduleTextDescription(
             key=day_key,
             device_key=circuit.device_key,
+            option_group=circuit.option_group,
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
