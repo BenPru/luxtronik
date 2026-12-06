@@ -1650,7 +1650,7 @@
                 "sections": {
                     "timer_schedules": {
                         "name": "Zeitpläne",
-                        "description": "Die eigenen Wochenzeitpläne des Reglers. Wer aus Home Assistant heraus steuert, kann die Zeitpläne eines Kreises ausblenden: Die Auswahl des Zeitprogramms bleibt (beim Silent Mode auch der Silent-Mode-Schalter), sodass der Regler seine Zeitpläne weiterhin ignorieren kann. Ausgeblendete Zeitpläne werden entfernt, und Automationen, Skripte und Dashboard-Karten, die sie verwenden, funktionieren nicht mehr.",
+                        "description": "Die eigenen Wochenzeitpläne des Reglers. Wer aus Home Assistant heraus steuert, kann die Zeitpläne eines Kreises ausblenden: Die Auswahl des Zeitprogramms bleibt (beim Silent Mode auch der Silent-Mode-Schalter), sodass der Regler seine Zeitpläne weiterhin ignorieren kann. Solange sie ausgeblendet sind, funktionieren Automationen, Skripte und Dashboard-Karten, die sie verwenden, nicht; nach dem erneuten Ankreuzen kommen sie mit ihren Namen und Einstellungen zurück.",
                         "data": {
                             "schedules_dhw": "Warmwasser",
                             "schedules_heating": "Heizung",
@@ -1661,7 +1661,7 @@
                     },
                     "away_dates": {
                         "name": "Abwesenheitsdaten",
-                        "description": "Start- und Enddatum des Abwesenheitsmodus des Reglers. Ausgeblendete Daten werden entfernt, und Automationen, Skripte und Dashboard-Karten, die sie verwenden, funktionieren nicht mehr.",
+                        "description": "Start- und Enddatum des Abwesenheitsmodus des Reglers. Solange sie ausgeblendet sind, funktionieren Automationen, Skripte und Dashboard-Karten, die sie verwenden, nicht; nach dem erneuten Ankreuzen kommen sie mit ihren Namen und Einstellungen zurück.",
                         "data": {
                             "away_heating": "Heizung",
                             "away_dhw": "Warmwasser"

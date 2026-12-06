@@ -1650,7 +1650,7 @@
                 "sections": {
                     "timer_schedules": {
                         "name": "Timer schedules",
-                        "description": "The controller's own week schedules. Hide a circuit's schedules if you schedule from Home Assistant: its timer program select stays (for silent mode also the Silent mode switch), so you can still tell the controller to ignore its timer. Hidden schedules are removed, and automations, scripts and dashboard cards that use them stop working.",
+                        "description": "The controller's own week schedules. Hide a circuit's schedules if you schedule from Home Assistant: its timer program select stays (for silent mode also the Silent mode switch), so you can still tell the controller to ignore its timer. While hidden, automations, scripts and dashboard cards that use them stop working; ticking the box again brings them back with their names and settings.",
                         "data": {
                             "schedules_dhw": "Hot water",
                             "schedules_heating": "Heating",
@@ -1661,7 +1661,7 @@
                     },
                     "away_dates": {
                         "name": "Away dates",
-                        "description": "Start and end date of the controller's away mode. Hidden dates are removed, and automations, scripts and dashboard cards that use them stop working.",
+                        "description": "Start and end date of the controller's away mode. While hidden, automations, scripts and dashboard cards that use them stop working; ticking the box again brings them back with their names and settings.",
                         "data": {
                             "away_heating": "Heating",
                             "away_dhw": "Hot water"

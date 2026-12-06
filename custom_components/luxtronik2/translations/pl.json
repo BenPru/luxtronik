@@ -1650,7 +1650,7 @@
                 "sections": {
                     "timer_schedules": {
                         "name": "Harmonogramy",
-                        "description": "Własne tygodniowe harmonogramy regulatora. Ukryj harmonogramy obiegu, jeśli sterujesz z Home Assistant: wybór programu czasowego pozostaje (dla trybu cichego także przełącznik Tryb cichy), więc regulator nadal może ignorować swoje harmonogramy. Ukryte harmonogramy są usuwane, a automatyzacje, skrypty i karty pulpitu, które z nich korzystają, przestają działać.",
+                        "description": "Własne tygodniowe harmonogramy regulatora. Ukryj harmonogramy obiegu, jeśli sterujesz z Home Assistant: wybór programu czasowego pozostaje (dla trybu cichego także przełącznik Tryb cichy), więc regulator nadal może ignorować swoje harmonogramy. Dopóki są ukryte, automatyzacje, skrypty i karty pulpitu, które z nich korzystają, nie działają; po ponownym zaznaczeniu wracają ze swoimi nazwami i ustawieniami.",
                         "data": {
                             "schedules_dhw": "Ciepła woda",
                             "schedules_heating": "Ogrzewanie",
@@ -1661,7 +1661,7 @@
                     },
                     "away_dates": {
                         "name": "Daty trybu nieobecności",
-                        "description": "Data rozpoczęcia i zakończenia trybu nieobecności regulatora. Ukryte daty są usuwane, a automatyzacje, skrypty i karty pulpitu, które z nich korzystają, przestają działać.",
+                        "description": "Data rozpoczęcia i zakończenia trybu nieobecności regulatora. Dopóki są ukryte, automatyzacje, skrypty i karty pulpitu, które z nich korzystają, nie działają; po ponownym zaznaczeniu wracają ze swoimi nazwami i ustawieniami.",
                         "data": {
                             "away_heating": "Ogrzewanie",
                             "away_dhw": "Ciepła woda"

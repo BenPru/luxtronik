@@ -1650,7 +1650,7 @@
                 "sections": {
                     "timer_schedules": {
                         "name": "Časové plány",
-                        "description": "Vlastní týdenní plány regulátoru. Pokud plánujete z Home Assistant, skryjte plány okruhu: výběr časového programu zůstane (u tichého režimu i přepínač Tichý režim), takže regulátor může své plány i nadále ignorovat. Skryté plány se odstraní a automatizace, skripty a karty na nástěnce, které je používají, přestanou fungovat.",
+                        "description": "Vlastní týdenní plány regulátoru. Pokud plánujete z Home Assistant, skryjte plány okruhu: výběr časového programu zůstane (u tichého režimu i přepínač Tichý režim), takže regulátor může své plány i nadále ignorovat. Dokud jsou skryté, automatizace, skripty a karty na nástěnce, které je používají, nefungují; po opětovném zaškrtnutí se vrátí se svými názvy a nastavením.",
                         "data": {
                             "schedules_dhw": "Teplá voda",
                             "schedules_heating": "Vytápění",
@@ -1661,7 +1661,7 @@
                     },
                     "away_dates": {
                         "name": "Data režimu mimo domov",
-                        "description": "Datum začátku a konce režimu mimo domov regulátoru. Skrytá data se odstraní a automatizace, skripty a karty na nástěnce, které je používají, přestanou fungovat.",
+                        "description": "Datum začátku a konce režimu mimo domov regulátoru. Dokud jsou skryté, automatizace, skripty a karty na nástěnce, které je používají, nefungují; po opětovném zaškrtnutí se vrátí se svými názvy a nastavením.",
                         "data": {
                             "away_heating": "Vytápění",
                             "away_dhw": "Teplá voda"

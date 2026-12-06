@@ -1650,7 +1650,7 @@
                 "sections": {
                     "timer_schedules": {
                         "name": "Tijdschema's",
-                        "description": "De eigen weekschema's van de regelaar. Verberg de schema's van een circuit als je vanuit Home Assistant schakelt: de keuze van het tijdprogramma blijft (bij de stille modus ook de schakelaar Stille modus), zodat je de regelaar zijn schema's nog steeds kunt laten negeren. Verborgen schema's worden verwijderd, en automatiseringen, scripts en dashboardkaarten die ze gebruiken werken niet meer.",
+                        "description": "De eigen weekschema's van de regelaar. Verberg de schema's van een circuit als je vanuit Home Assistant schakelt: de keuze van het tijdprogramma blijft (bij de stille modus ook de schakelaar Stille modus), zodat je de regelaar zijn schema's nog steeds kunt laten negeren. Zolang ze verborgen zijn, werken automatiseringen, scripts en dashboardkaarten die ze gebruiken niet; vink je het vakje weer aan, dan komen ze terug met hun namen en instellingen.",
                         "data": {
                             "schedules_dhw": "Warm water",
                             "schedules_heating": "Verwarming",
@@ -1661,7 +1661,7 @@
                     },
                     "away_dates": {
                         "name": "Data vakantiemodus",
-                        "description": "Start- en einddatum van de vakantiemodus van de regelaar. Verborgen data worden verwijderd, en automatiseringen, scripts en dashboardkaarten die ze gebruiken werken niet meer.",
+                        "description": "Start- en einddatum van de vakantiemodus van de regelaar. Zolang ze verborgen zijn, werken automatiseringen, scripts en dashboardkaarten die ze gebruiken niet; vink je het vakje weer aan, dan komen ze terug met hun namen en instellingen.",
                         "data": {
                             "away_heating": "Verwarming",
                             "away_dhw": "Warm water"

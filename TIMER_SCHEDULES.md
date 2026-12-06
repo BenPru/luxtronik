@@ -71,7 +71,7 @@ Entities of an inactive shape keep a stale `unavailable` state in the state mach
 
 ### Hiding a circuit's schedules
 
-If you schedule from Home Assistant instead of the controller, you can hide a circuit's schedule entities: open the integration's options (the gear icon) and untick the circuit under **Timer schedules**. Only circuits this heat pump has are listed. After saving, the integration reloads and that circuit's schedule entities are removed; automations, scripts and dashboard cards that use them stop working. The circuit's *timer program* select stays, so you can still tell the controller to ignore its own timer (for silent mode the Silent mode switch stays too). Ticking the circuit again brings the entities back.
+If you schedule from Home Assistant instead of the controller, you can hide a circuit's schedule entities: open the integration's options (the gear icon) and untick the circuit under **Timer schedules**. Only circuits this heat pump has are listed. After saving, the integration reloads and that circuit's schedule entities are removed; while they are hidden, automations, scripts and dashboard cards that use them stop working. The circuit's *timer program* select stays, so you can still tell the controller to ignore its own timer (for silent mode the Silent mode switch stays too). Ticking the circuit again brings the entities back with their entity IDs, names, icons and areas, so those automations and cards work again.
 
 The away mode start and end dates can be hidden the same way, under **Away dates**.
 
