@@ -14,6 +14,7 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DEFAULT_UPDATE_INTERVAL_OPTION,
+    GROUP_OPTION_KEYS,
     UPDATE_INTERVAL_OPTIONS,
 )
 from .schema_compat import vol
@@ -43,6 +44,7 @@ def build_options_schema(
     current_interval: str | None = None,
     show_rbe_calculated_room_target: bool = False,
     current_rbe_calculated_room_target: bool = False,
+    current_groups: dict[str, bool] | None = None,
 ) -> vol.Schema:
     interval_options = [
         selector.SelectOptionDict(value=k, label=k) for k in UPDATE_INTERVAL_OPTIONS
@@ -81,4 +83,12 @@ def build_options_schema(
                 default=current_rbe_calculated_room_target,
             )
         ] = selector.BooleanSelector()
+    # Group switches (#880): one checkbox per group of entities that cut
+    # across devices. All on by default; switching one off removes its
+    # entities at setup. Keys absent from `current_groups` read as on.
+    groups = current_groups or {}
+    for group_key in GROUP_OPTION_KEYS:
+        fields[vol.Optional(group_key, default=groups.get(group_key, True))] = (
+            selector.BooleanSelector()
+        )
     return vol.Schema(fields)
