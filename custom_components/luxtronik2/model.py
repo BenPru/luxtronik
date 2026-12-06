@@ -94,6 +94,11 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # management but only exists with hot water. Checked through
     # `device_key_active`, like `device_key`.
     device_gate: DeviceKey | None = None
+    # Option group this entity belongs to (#880): the config-entry option
+    # named here, on by default, gates the whole group in the options
+    # dialog. `coordinator.entity_active` returns False while the option
+    # is off, and setup removes the registry entries of the group.
+    option_group: str | None = None
     luxtronik_key: LuxParameter | LuxCalculation = LuxParameter.UNSET
     translation_key: str | None = None
     translation_key_name: str | None = None
