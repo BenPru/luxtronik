@@ -457,36 +457,39 @@ class TestAsyncMigrateEntry:
         result = await async_migrate_entry(hass, entry)
         assert result is True
 
+    @pytest.mark.parametrize("version", range(1, 7))
     @pytest.mark.asyncio
-    async def test_migration_v1_and_v2_do_not_require_a_live_device(self):
-        """I10: v1->v2->v3 must be pure data transforms, no device connection."""
+    async def test_retired_versions_are_refused(self, version, caplog):
+        """Entries from the 2023 releases are refused, not looped over forever."""
         hass = MagicMock()
-        hass.config_entries.async_entries.return_value = []
-        entry = _mock_entry(version=1)
-        entry.data = {CONF_HOST: "1.2.3.4", CONF_PORT: 8889}
+        entry = _mock_entry(version=version)
+
+        result = await async_migrate_entry(hass, entry)
+
+        assert result is False
+        hass.config_entries.async_update_entry.assert_not_called()
+        # HA shows only "Migration error"; the log carries the remedy.
+        assert "Remove the integration and add it again" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_version_without_a_step_is_refused(self, caplog):
+        """A version bump without its step fails instead of looping forever.
+
+        The steps before the gap still run and persist their version, so a
+        release that adds the missing step carries on from there.
+        """
+        hass = MagicMock()
+        entry = _mock_entry(version=CONFIG_ENTRY_VERSION - 1)
 
         with (
             patch(
-                "custom_components.luxtronik2.connect_and_get_coordinator",
-                new_callable=AsyncMock,
-                side_effect=ConnectionError("device offline"),
-            ) as mock_connect,
-            patch(
-                "custom_components.luxtronik2._rename_entities",
-                new_callable=AsyncMock,
+                "custom_components.luxtronik2.CONFIG_ENTRY_VERSION",
+                CONFIG_ENTRY_VERSION + 1,
             ),
             patch(
-                "custom_components.luxtronik2._rename_cooling_entities",
+                "custom_components.luxtronik2._async_update_config_entry",
                 new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._rename_curve_entities",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._fix_select_entity_unique_ids",
-                new_callable=AsyncMock,
-            ),
+            ) as mock_update,
             patch(
                 "custom_components.luxtronik2._rename_aux_heater_energy_entities",
                 new_callable=AsyncMock,
@@ -494,31 +497,16 @@ class TestAsyncMigrateEntry:
         ):
             result = await async_migrate_entry(hass, entry)
 
-        assert result is True
-        mock_connect.assert_not_called()
-
-        v2_call = next(
-            call
-            for call in hass.config_entries.async_update_entry.call_args_list
-            if call.kwargs.get("version") == 2
-        )
-        assert v2_call.kwargs["data"][CONF_HA_SENSOR_PREFIX] == "luxtronik"
-        assert "unique_id" not in v2_call.kwargs
-
-        # v2->v3 must also complete without ever touching the device.
-        assert any(
-            call.kwargs.get("version") == 3
-            for call in hass.config_entries.async_update_entry.call_args_list
-        )
+        assert result is False
+        assert [call.args[3] for call in mock_update.call_args_list] == [
+            CONFIG_ENTRY_VERSION
+        ]
+        assert "no migration step" in caplog.text
 
     @pytest.mark.asyncio
-    async def test_migration_from_v3_to_v4(self):
+    async def test_migration_from_v7_runs_every_remaining_step(self):
         hass = MagicMock()
-        hass.config_entries.async_entries.return_value = []
-        entry = _mock_entry(version=3)
-        # Set version to 3 so we migrate 3->4->...->9
-        entry.version = 3
-        entry.data = {**_ENTRY_DATA}
+        entry = _mock_entry(version=7)
 
         with (
             patch(
@@ -526,68 +514,25 @@ class TestAsyncMigrateEntry:
                 new_callable=AsyncMock,
             ) as mock_update,
             patch(
-                "custom_components.luxtronik2._rename_entities",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._rename_cooling_entities",
-                new_callable=AsyncMock,
-            ),
-            patch(
                 "custom_components.luxtronik2._rename_curve_entities",
                 new_callable=AsyncMock,
-            ),
+            ) as mock_curves,
             patch(
                 "custom_components.luxtronik2._fix_select_entity_unique_ids",
                 new_callable=AsyncMock,
-            ),
+            ) as mock_selects,
             patch(
                 "custom_components.luxtronik2._rename_aux_heater_energy_entities",
                 new_callable=AsyncMock,
-            ),
+            ) as mock_aux,
         ):
             result = await async_migrate_entry(hass, entry)
 
         assert result is True
-        # Should have been called for versions 4, 5, 6, 7, 8, 9
-        assert mock_update.call_count == 7
-
-    @pytest.mark.asyncio
-    async def test_migration_v3_adds_prefix(self):
-        hass = MagicMock()
-        hass.config_entries.async_entries.return_value = []
-        entry = _mock_entry(version=3)
-        entry.data = {CONF_HOST: "1.2.3.4", CONF_PORT: 8889}
-
-        with (
-            patch(
-                "custom_components.luxtronik2._async_update_config_entry",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._rename_entities",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._rename_cooling_entities",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._rename_curve_entities",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._fix_select_entity_unique_ids",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "custom_components.luxtronik2._rename_aux_heater_energy_entities",
-                new_callable=AsyncMock,
-            ),
-        ):
-            result = await async_migrate_entry(hass, entry)
-
-        assert result is True
+        assert [call.args[3] for call in mock_update.call_args_list] == [8, 9, 10]
+        mock_curves.assert_awaited_once()
+        mock_selects.assert_awaited_once()
+        mock_aux.assert_awaited_once()
 
 
 # ===========================================================================
@@ -2399,7 +2344,7 @@ class TestHomeAssistantVersionGuard:
     async def test_old_core_refuses_migration_before_touching_the_entry(self):
         """The entry must keep a version the remedy release can still load."""
         hass = MagicMock()
-        entry = _mock_entry(version=1)
+        entry = _mock_entry(version=7)
         with (
             patch("custom_components.luxtronik2.MAJOR_VERSION", _MIN_MAJOR),
             patch("custom_components.luxtronik2.MINOR_VERSION", _MIN_MINOR - 1),
