@@ -53,6 +53,7 @@ from custom_components.luxtronik2.lux_overrides import (
 from custom_components.luxtronik2.model import (
     LuxtronikCoordinatorData,
     LuxtronikEntityDescription,
+    LuxtronikSensorDescription,
 )
 from custom_components.luxtronik2.number_entities_predefined import NUMBER_SENSORS
 from custom_components.luxtronik2.select_entities_predefined import SELECT_ENTITIES
@@ -1472,6 +1473,23 @@ class TestEntityActive:
 # ===========================================================================
 # get_value / get_sensor
 # ===========================================================================
+
+
+class TestGateOnUnsetKey:
+    """A derived entity (no register of its own) may declare a gate."""
+
+    @staticmethod
+    def _supported(is_twin: int) -> bool:
+        coord = _make_coordinator(parameters={"ID_Einst_isTwin": is_twin})
+        descr = LuxtronikSensorDescription(
+            key=SensorKey.STATUS,
+            entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+        )
+        return coord.entity_supported(descr)
+
+    def test_gate_on_unset_key_decided_by_gate_alone(self):
+        assert self._supported(1) is True
+        assert self._supported(0) is False
 
 
 class TestGateConditionFails:
