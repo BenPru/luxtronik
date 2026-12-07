@@ -2448,9 +2448,9 @@ class TestHomeAssistantVersionGuard:
             / "luxtronik2"
             / "schema_compat.py"
         )
-        # The name must sit inside the package: --cov names a package, so
-        # coverage selects what to measure by module name, and a probe named
-        # outside it ran the fallback branch unmeasured.
+        # The name must sit inside the package: --cov=custom_components.luxtronik2
+        # is a package name, not a path, so coverage selects what to measure by
+        # module name, and a probe named outside it ran the fallback unmeasured.
         spec = importlib.util.spec_from_file_location(
             "custom_components.luxtronik2._schema_compat_probe", path
         )
