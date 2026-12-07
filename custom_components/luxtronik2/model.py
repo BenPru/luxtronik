@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from homeassistant.components.binary_sensor import BinarySensorEntityDescription
 from homeassistant.components.climate import (
@@ -47,6 +48,38 @@ from .const import (
 
 type EntityActiveCondition = tuple[LuxParameter | LuxCalculation | LuxVisibility, str]
 """One `entity_active` condition: a register and the formula it must meet."""
+
+
+class RegisterPresence(StrEnum):
+    """How strongly a register must be present for an entity to exist.
+
+    DEFINED is `key_exists`: yes for any register up to upstream's defined
+    index (1125), even on a short block that did not reach it (#765). A
+    returned register whose value did not decode (`SelectionBase` stores None
+    for a code it does not know) still counts, so the entity is created and
+    the unknown-code warning asks for a report.
+
+    RETURNED is `get_value(...) is not None`: the controller sent the register
+    and it decoded. For an entity that computes from the value and would
+    otherwise sit unavailable forever.
+    """
+
+    DEFINED = "defined"
+    RETURNED = "returned"
+
+
+@dataclass(frozen=True)
+class PresenceRequirement:
+    """Registers an entity needs from the controller to exist.
+
+    Every key must be present, or with `any_of` at least one. Evaluated by
+    `base.entity_exists`; declared here as data so the model stays free of
+    the coordinator.
+    """
+
+    keys: tuple[LuxParameter | LuxCalculation | LuxVisibility, ...]
+    presence: RegisterPresence = RegisterPresence.DEFINED
+    any_of: bool = False
 
 
 @dataclass
@@ -100,6 +133,11 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # entity as not existing and setup removes its registry entry.
     entity_group: EntityGroup | None = None
     luxtronik_key: LuxParameter | LuxCalculation = LuxParameter.UNSET
+    # The registers the entity needs from the controller to exist, read by
+    # `presence_requirements`. None: its own `luxtronik_key`, DEFINED. A
+    # derived entity (no register of its own, or one computing from others)
+    # declares what it reads here rather than in its platform's setup.
+    required_registers: tuple[PresenceRequirement, ...] | None = None
     translation_key: str | None = None
     translation_key_name: str | None = None
     visibility: LuxVisibility | LuxParameter = LuxVisibility.UNSET
@@ -117,7 +155,7 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # for a register `key_exists` cannot rule out because it lies within
     # upstream's definition range, which a short block may not reach (#765).
     # On the entity's own register the own-register check in
-    # `coordinator.entity_active` does that work, and `exists` is what
+    # `coordinator.entity_supported` does that work, and `exists` is what
     # switches it on: a description without any gate skips that check.
     entity_active: tuple[EntityActiveCondition, ...] = ()
     # All four are compared against a Version with `<` / `>`, so they must be
@@ -152,6 +190,23 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
         None
     )
     state_class: str | None = None
+
+
+def presence_requirements(
+    description: LuxtronikEntityDescription,
+) -> tuple[PresenceRequirement, ...]:
+    """The registers a description needs from the controller to exist.
+
+    Its declared `required_registers`, else its own register, DEFINED. An
+    UNSET own key with nothing declared stays a requirement no controller
+    meets, so a description without a data source is never created.
+
+    A function, not a method: HA's `frozen_or_thawed` descriptions are
+    instances of a generated dataclass that carries the fields only.
+    """
+    if description.required_registers is not None:
+        return description.required_registers
+    return (PresenceRequirement((description.luxtronik_key,)),)
 
 
 class LuxtronikSensorDescription(  # type: ignore  # pyright: ignore[reportIncompatibleVariableOverride]
@@ -202,6 +257,8 @@ class LuxtronikIndexSensorDescription(  # type: ignore  # pyright: ignore[report
     """Class describing Luxtronik index sensor entities."""
 
     luxtronik_key_timestamp: LuxParameter | LuxCalculation = LuxParameter.UNSET
+    # Created on `entity_active` alone.
+    required_registers: tuple[PresenceRequirement, ...] | None = ()
 
 
 class LuxtronikCopSensorDescription(  # type: ignore  # pyright: ignore[reportIncompatibleVariableOverride]
@@ -238,6 +295,8 @@ class LuxtronikScopSensorDescription(  # type: ignore  # pyright: ignore[reportI
 
     circuit: ScopCircuit = ScopCircuit.total
     window_days: int = 365
+    # The value comes from long-term statistics, not the poll.
+    required_registers: tuple[PresenceRequirement, ...] | None = ()
 
 
 class LuxtronikSumSensorDescription(  # type: ignore  # pyright: ignore[reportIncompatibleVariableOverride]
