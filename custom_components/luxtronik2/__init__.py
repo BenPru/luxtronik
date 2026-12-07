@@ -56,6 +56,7 @@ from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
 from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
 from .model import LuxtronikEntityDescription
 from .number_entities_predefined import NUMBER_SENSORS
+from .registry_cleanup import async_remove_stale_entities
 from .select_entities_predefined import SELECT_ENTITIES
 from .sensor_entities_predefined import SENSORS
 from .switch_entities_predefined import SWITCHES
@@ -132,9 +133,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     # so a stale entry doesn't need a live connection just to migrate.
     coordinator.async_register_devices()
     await _async_delete_legacy_devices(hass, entry, coordinator)
-    await _async_remove_legacy_smart_grid_switch(hass, entry)
-    await _async_remove_withdrawn_ventilation_schedule_entities(hass, entry)
-    await _async_remove_efficiency_pump_percentage_sensors(hass, entry)
+    async_remove_stale_entities(hass, entry, coordinator)
     await _async_remove_undetected_solar_entities(hass, entry, coordinator)
     await _async_remove_unconfigured_mixing_circuit_entities(hass, entry, coordinator)
     await _async_remove_charging_pump_circulation_sensor(hass, entry, coordinator)
@@ -493,113 +492,6 @@ async def _rename_curve_entities(
             ]
         },
     )
-
-
-async def _async_remove_legacy_smart_grid_switch(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> None:
-    """Drop the switch entity P1030 used to have before it became a select.
-
-    P1030 holds a four-option SmartGrid mode, not a flag: as a switch, turning
-    it off and on rewrote "SG 1.1" to "+/-" and silently changed the variant
-    the controller runs. The replacement lives on another platform, so the old
-    entity cannot be renamed into it - left in the registry it would linger as
-    an unavailable entity with no name, and automations calling switch.turn_on
-    on it would fail silently.
-
-    Done lazily here rather than through a CONFIG_ENTRY_VERSION bump, which
-    would stop the entry loading on older releases and take rollback away
-    from every user.
-    """
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    unique_id = f"{P.SWITCH}.{prefix}_smartgrid"
-    ent_reg = async_get(hass)
-    entity_id = ent_reg.async_get_entity_id(P.SWITCH, DOMAIN, unique_id)
-    if entity_id is not None:
-        ent_reg.async_remove(entity_id)
-        LOGGER.info(
-            "Removed the legacy SmartGrid switch %s - P1030 is now the "
-            "Smart Grid mode select",
-            entity_id,
-        )
-
-
-# Literal keys, not `SensorKey` members: these entities no longer exist and
-# their keys were dropped from the enum. Their successors carry a `_day_` /
-# `_night_` infix, so no live unique_id can collide with this list.
-_WITHDRAWN_VENTILATION_SCHEDULE_KEYS = tuple(
-    f"timer_ventilation_schedule_{shape}"
-    for shape in (
-        "week",
-        "weekday",
-        "weekend",
-        "monday",
-        "tuesday",
-        "wednesday",
-        "thursday",
-        "friday",
-        "saturday",
-        "sunday",
-    )
-)
-
-
-async def _async_remove_withdrawn_ventilation_schedule_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> None:
-    """Drop the ventilation schedule text entities 2026.08.15-2026.09.16 made.
-
-    They read registers 896-955 as single times of day, but each holds a
-    packed start-end window (#789, `lux_overrides.TimeOfDay2`), so on the
-    only kind of unit that has them - one with a ventilation module - they
-    never showed a valid state. Their replacements are separate day and
-    night schedule entities under new unique_ids (see
-    `timer_schedule_entities_predefined`). The text platform's sync only
-    manages the blocks it still describes; left alone, the old active block
-    would linger as "no longer provided" and the others stay disabled by the
-    integration forever. Same lazy approach as the SmartGrid switch above.
-    """
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    ent_reg = async_get(hass)
-    for key in _WITHDRAWN_VENTILATION_SCHEDULE_KEYS:
-        # Mirrors text._timer_schedule_unique_id for the withdrawn keys.
-        unique_id = f"{P.TEXT}.{prefix}_{key}"
-        entity_id = ent_reg.async_get_entity_id(P.TEXT, DOMAIN, unique_id)
-        if entity_id is not None:
-            ent_reg.async_remove(entity_id)
-            LOGGER.info(
-                "Removed the withdrawn ventilation schedule entity %s - see "
-                "TIMER_SCHEDULES.md for why it is gone",
-                entity_id,
-            )
-
-
-async def _async_remove_efficiency_pump_percentage_sensors(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> None:
-    """Drop the short-lived series-3 efficiency pump percentage sensors.
-
-    Pre-release 2026.11.30 replaced the P867/P868 percentage numbers with
-    read-only sensors under the same keys. They are numbers again (#904), so
-    the sensor registry entries would linger as "no longer provided". No unit
-    gets the sensors any more, so this is unconditional, like the SmartGrid
-    switch above.
-    """
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    ent_reg = async_get(hass)
-    for key in (
-        SK.EFFICIENCY_PUMP_NOMINAL_PERCENTAGE,
-        SK.EFFICIENCY_PUMP_MINIMAL_PERCENTAGE,
-    ):
-        unique_id = f"{P.SENSOR}.{prefix}_{key}"
-        entity_id = ent_reg.async_get_entity_id(P.SENSOR, DOMAIN, unique_id)
-        if entity_id is not None:
-            ent_reg.async_remove(entity_id)
-            LOGGER.info(
-                "Removed %s - replaced by the efficiency pump percentage "
-                "number entity again (disabled by default, see #904)",
-                entity_id,
-            )
 
 
 async def _async_remove_replaced_sensor(
