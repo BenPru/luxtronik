@@ -26,10 +26,9 @@ from homeassistant.helpers.translation import async_get_cached_translations
 from homeassistant.util import dt as dt_util
 
 from . import LuxtronikConfigEntry
-from .base import LuxtronikEntity
+from .base import LuxtronikEntity, active_descriptions
 from .common import (
     get_sensor_data,
-    key_exists,
     read_smart_grid_inputs,
     smart_grid_enabled,
     smart_grid_mode,
@@ -45,7 +44,6 @@ from .const import (
     DeviceKey,
     LuxCalculation as LC,
     LuxOperationMode,
-    LuxParameter as LP,
     LuxRoomThermostatType,
     SensorAttrFormat,
     SensorAttrKey as SA,
@@ -103,8 +101,9 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
 
-    # Registered before the early return, so the service (and the device action
-    # calling it) exists even when the heat pump was unreachable at startup.
+    # Registered before any entity is created, so the service (and the device
+    # action calling it) exists even when the heat pump was unreachable at
+    # startup and no entity is added.
     entity_platform.async_get_current_platform().async_register_entity_service(
         SERVICE_RECALCULATE_EVU,
         {},
@@ -112,31 +111,12 @@ async def async_setup_entry(
         entity_device_classes=[SensorDeviceClass.ENUM],
     )
 
-    # Ensure coordinator has valid data before adding entities
-    if not coordinator.last_update_success:
-        return
-
-    unavailable_keys = [
-        i.luxtronik_key
-        for i in SENSORS + SENSORS_STATUS + SENSORS_ROOM_THERMOSTAT_TYPE
-        if not key_exists(coordinator.data, i.luxtronik_key)
-        and i.luxtronik_key != LC.UNSET
-    ]
-    if unavailable_keys:
-        # Not all models/firmware versions support every parameter;
-        # missing keys are expected and not an error.
-        LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
-
     async_add_entities(
         [
             LuxtronikSensorEntity(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in SENSORS
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.luxtronik_key)
-            )
+            for description in active_descriptions(coordinator, SENSORS)
         ]
     )
 
@@ -145,31 +125,7 @@ async def async_setup_entry(
             LuxtronikStatusSensorEntity(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in SENSORS_STATUS
-            if (
-                coordinator.entity_active(description)
-                and (
-                    # Check if firmware supports the Luxtronik Parameter/Calculation key
-                    key_exists(coordinator.data, description.luxtronik_key)
-                    or (
-                        # The Smart Grid status has no register of its own, so
-                        # it needs every input returned. `key_exists` cannot
-                        # stand in: it says yes for P1030 and C0185 on a short
-                        # block that ends before them (#765). EVU2 may be read
-                        # from another register than C0185 at runtime (#669),
-                        # but only on units returning both.
-                        description.key == SensorKey.SMART_GRID_STATUS
-                        and all(
-                            coordinator.get_value(key) is not None
-                            for key in (
-                                LP.P1030_SMART_GRID_SWITCH,
-                                LC.C0031_EVU_UNLOCKED,
-                                LC.C0185_EVU2,
-                            )
-                        )
-                    )
-                )
-            )
+            for description in active_descriptions(coordinator, SENSORS_STATUS)
         ]
     )
 
@@ -178,8 +134,7 @@ async def async_setup_entry(
             LuxtronikIndexSensor(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in SENSORS_INDEX
-            if coordinator.entity_active(description)
+            for description in active_descriptions(coordinator, SENSORS_INDEX)
         ]
     )
 
@@ -188,10 +143,8 @@ async def async_setup_entry(
             LuxtronikRoomThermostatTypeSensor(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in SENSORS_ROOM_THERMOSTAT_TYPE
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.luxtronik_key)
+            for description in active_descriptions(
+                coordinator, SENSORS_ROOM_THERMOSTAT_TYPE
             )
         ]
     )
@@ -201,12 +154,7 @@ async def async_setup_entry(
             LuxtronikCopSensorEntity(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in SENSORS_COP
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.numerator_key)
-                and key_exists(coordinator.data, description.denominator_key)
-            )
+            for description in active_descriptions(coordinator, SENSORS_COP)
         ]
     )
 
@@ -215,19 +163,7 @@ async def async_setup_entry(
             LuxtronikSumSensorEntity(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in SENSORS_SUM
-            if (
-                coordinator.entity_active(description)
-                # One summand is enough: a controller predating the second
-                # register still has a valid total from the first alone. A
-                # returned value, not `key_exists`: P1059 lies in the range
-                # where that says yes on a short block that ends before it
-                # (#765), leaving the total permanently unavailable.
-                and any(
-                    coordinator.get_value(key) is not None
-                    for key in description.summand_keys
-                )
-            )
+            for description in active_descriptions(coordinator, SENSORS_SUM)
         ]
     )
 
@@ -239,8 +175,7 @@ async def async_setup_entry(
             LuxtronikScopSensorEntity(
                 hass, entry, coordinator, description, description.device_key, tracker
             )
-            for description in SENSORS_SCOP
-            if coordinator.entity_active(description)
+            for description in active_descriptions(coordinator, SENSORS_SCOP)
         ]
         if scop_entities:
             async_add_entities(scop_entities)

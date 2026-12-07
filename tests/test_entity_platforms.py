@@ -100,7 +100,7 @@ class TestSwitchAsyncSetupEntry:
         add = MagicMock()
 
         await async_setup_entry(MagicMock(), entry, add)
-        add.assert_not_called()
+        assert [e for c in add.call_args_list for e in c.args[0]] == []
 
     @pytest.mark.asyncio
     async def test_adds_entities(self):
@@ -476,7 +476,7 @@ class TestNumberAsyncSetupEntry:
         add = MagicMock()
 
         await async_setup_entry(MagicMock(), entry, add)
-        add.assert_not_called()
+        assert [e for c in add.call_args_list for e in c.args[0]] == []
 
     @pytest.mark.asyncio
     async def test_adds_entities(self):
@@ -735,7 +735,7 @@ class TestDateAsyncSetupEntry:
         add = MagicMock()
 
         await async_setup_entry(MagicMock(), entry, add)
-        add.assert_not_called()
+        assert [e for c in add.call_args_list for e in c.args[0]] == []
 
 
 # ===========================================================================
@@ -846,7 +846,7 @@ class TestSensorAsyncSetupEntry:
         add = MagicMock()
 
         await async_setup_entry(MagicMock(), entry, add)
-        add.assert_not_called()
+        assert [e for c in add.call_args_list for e in c.args[0]] == []
 
     @pytest.mark.asyncio
     async def test_adds_entities(self):
@@ -1065,7 +1065,7 @@ class TestSelectAsyncSetupEntry:
         add = MagicMock()
 
         await async_setup_entry(MagicMock(), entry, add)
-        add.assert_not_called()
+        assert [e for c in add.call_args_list for e in c.args[0]] == []
 
     @pytest.mark.asyncio
     async def test_adds_entities(self):
@@ -1296,7 +1296,7 @@ class TestWaterHeaterAsyncSetupEntry:
         add = MagicMock()
 
         await async_setup_entry(MagicMock(), entry, add)
-        add.assert_not_called()
+        assert [e for c in add.call_args_list for e in c.args[0]] == []
 
     @pytest.mark.asyncio
     async def test_adds_entities(self):

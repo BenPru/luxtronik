@@ -47,6 +47,8 @@ from .model import (
     LuxtronikScopSensorDescription as scop_descr,
     LuxtronikSensorDescription as descr,
     LuxtronikSumSensorDescription as sum_descr,
+    PresenceRequirement,
+    RegisterPresence,
 )
 
 # endregion Imports
@@ -126,6 +128,16 @@ SENSORS_STATUS: list[descr] = [
         key=SensorKey.SMART_GRID_STATUS,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LC.UNSET,  # Calculated from EVU and EVU2 inputs
+        # Every input returned, not just defined: `key_exists` says yes for
+        # P1030 and C0185 on a short block that ends before them (#765). EVU2
+        # may be read from another register than C0185 at runtime (#669),
+        # but only on units returning both.
+        required_registers=(
+            PresenceRequirement(
+                (LP.P1030_SMART_GRID_SWITCH, LC.C0031_EVU_UNLOCKED, LC.C0185_EVU2),
+                RegisterPresence.RETURNED,
+            ),
+        ),
         device_class=SensorDeviceClass.ENUM,
         options=[e.value for e in LuxSmartGridStatus],
     ),
@@ -1361,6 +1373,13 @@ SENSORS: list[descr] = [
 ]
 
 # region COP (instantaneous, no external meter)
+# Both sides of the ratio, DEFINED. Declared, not derived from numerator_key /
+# denominator_key: HA's descriptions carry data only (see presence_requirements).
+_COP_REGISTERS = (
+    PresenceRequirement(
+        (LC.C0257_CURRENT_HEAT_OUTPUT, LC.C0268_CURRENT_POWER_CONSUMPTION)
+    ),
+)
 SENSORS_COP: list[cop_descr] = [
     cop_descr(
         key=SensorKey.COP_HEATING,
@@ -1368,6 +1387,7 @@ SENSORS_COP: list[cop_descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         numerator_key=LC.C0257_CURRENT_HEAT_OUTPUT,
         denominator_key=LC.C0268_CURRENT_POWER_CONSUMPTION,
+        required_registers=_COP_REGISTERS,
         required_status=LuxOperationMode.heating,
         icon="mdi:speedometer",
         suggested_display_precision=2,
@@ -1378,6 +1398,7 @@ SENSORS_COP: list[cop_descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         numerator_key=LC.C0257_CURRENT_HEAT_OUTPUT,
         denominator_key=LC.C0268_CURRENT_POWER_CONSUMPTION,
+        required_registers=_COP_REGISTERS,
         required_status=LuxOperationMode.domestic_water,
         icon="mdi:speedometer",
         suggested_display_precision=2,
@@ -1466,12 +1487,23 @@ SENSORS_SCOP: list[scop_descr] = [
 # endregion SCOP
 
 # region Totals
+_AUX_HEATER_ENERGY_SUMMANDS = (
+    LP.P1059_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER,
+    LP.P1140_SECOND_HEAT_GENERATOR_AMOUNT_COUNTER,
+)
 SENSORS_SUM: list[sum_descr] = [
     sum_descr(
         key=SensorKey.ADDITIONAL_HEAT_GENERATOR_ENERGY,
-        summand_keys=(
-            LP.P1059_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER,
-            LP.P1140_SECOND_HEAT_GENERATOR_AMOUNT_COUNTER,
+        summand_keys=_AUX_HEATER_ENERGY_SUMMANDS,
+        # One returned summand is enough: a controller predating the second
+        # register still has a valid total from the first alone. RETURNED,
+        # not DEFINED: P1059 lies in the range where `key_exists` says yes on
+        # a short block that ends before it (#765), leaving the total
+        # permanently unavailable.
+        required_registers=(
+            PresenceRequirement(
+                _AUX_HEATER_ENERGY_SUMMANDS, RegisterPresence.RETURNED, any_of=True
+            ),
         ),
         state_class=SensorStateClass.TOTAL_INCREASING,
         device_class=SensorDeviceClass.ENERGY,

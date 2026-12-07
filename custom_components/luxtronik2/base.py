@@ -3,6 +3,7 @@
 # region Imports
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from datetime import datetime
 from enum import StrEnum
@@ -20,7 +21,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .common import get_sensor_data
+from .common import get_sensor_data, key_exists
 from .const import (
     LOGGER,
     DeviceKey,
@@ -36,11 +37,79 @@ from .model import (
     LuxtronikCoordinatorData,
     LuxtronikEntityAttributeDescription,
     LuxtronikEntityDescription,
+    PresenceRequirement,
+    RegisterPresence,
+    presence_requirements,
 )
 
 # endregion Imports
 
 _UNSET = LP.UNSET.value
+
+
+def _requirement_met(
+    coordinator: LuxtronikCoordinator, requirement: PresenceRequirement
+) -> bool:
+    if requirement.presence is RegisterPresence.RETURNED:
+        present = [coordinator.get_value(key) is not None for key in requirement.keys]
+    else:
+        present = [key_exists(coordinator.data, key) for key in requirement.keys]
+    return any(present) if requirement.any_of else all(present)
+
+
+def _registers_present(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> bool:
+    return all(
+        _requirement_met(coordinator, requirement)
+        for requirement in presence_requirements(description)
+    )
+
+
+def entity_exists(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> bool:
+    """Should setup create this entity?
+
+    `coordinator.entity_active` (gates, firmware, devices, the options
+    dialog's groups) plus the registers the description declares it needs
+    (`presence_requirements`). The one answer every platform asks; a derived
+    entity declares what it reads on its description, never in its setup.
+
+    Not for the registry cleanups: they delete only on positive evidence and
+    stay on `entity_active`, which a missing register does not turn False.
+    """
+    return coordinator.entity_active(description) and _registers_present(
+        coordinator, description
+    )
+
+
+def active_descriptions[D: LuxtronikEntityDescription](
+    coordinator: LuxtronikCoordinator, descriptions: Iterable[D]
+) -> list[D]:
+    """The descriptions a platform's setup creates entities for, in order.
+
+    Nothing before the first successful read. Active descriptions whose
+    registers this unit lacks are debug-logged: not every model and firmware
+    has every register, so that is expected rather than an error.
+    """
+    if not coordinator.last_update_success:
+        return []
+    present: list[D] = []
+    missing: list[str] = []
+    for description in descriptions:
+        if entity_exists(coordinator, description):
+            present.append(description)
+        elif coordinator.entity_active(description):
+            # Active, so the registers are what failed: worth the log line.
+            missing.append(
+                str(description.luxtronik_key)
+                if description.luxtronik_key != LP.UNSET
+                else str(description.key)
+            )
+    if missing:
+        LOGGER.debug("Not present in Luxtronik data, skipping: %s", missing)
+    return present
 
 
 class LuxtronikEntity[DescriptionT: LuxtronikEntityDescription](  # type: ignore  # pyright: ignore[reportIncompatibleVariableOverride]

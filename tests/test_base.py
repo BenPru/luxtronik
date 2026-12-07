@@ -16,15 +16,22 @@ from homeassistant.const import (
 import pytest
 
 from conftest import make_coordinator_data
-from custom_components.luxtronik2.base import LuxtronikEntity
+from custom_components.luxtronik2.base import (
+    LuxtronikEntity,
+    active_descriptions,
+    entity_exists,
+)
 from custom_components.luxtronik2.const import (
+    CONF_DISABLED_ENTITY_GROUPS,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
     DEFAULT_MAX_DATA_LENGTH,
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    PARSED_COUNT_ATTR,
     DeviceKey,
+    EntityGroup,
     LuxCalculation as LC,
     LuxMode,
     LuxOperationMode,
@@ -39,6 +46,8 @@ from custom_components.luxtronik2.model import (
     LuxtronikEntityAttributeDescription,
     LuxtronikIndexSensorDescription,
     LuxtronikSensorDescription,
+    PresenceRequirement,
+    RegisterPresence,
 )
 from custom_components.luxtronik2.sensor import LuxtronikSensorEntity
 
@@ -904,3 +913,142 @@ class TestLuxtronikKeyAttribute:
             device_key=DeviceKey.heatpump,
         )
         assert "luxtronik_key_timestamp" not in self._attrs(desc)
+
+
+# ===========================================================================
+# entity_exists / active_descriptions
+# ===========================================================================
+
+
+def _name(key: LP | LC) -> str:
+    """The library register name behind a "group.name" key."""
+    return str(key).split(".", 1)[1]
+
+
+def _exists_coordinator(
+    parameters=None, calculations=None, calculations_parsed_count=None
+):
+    """A real coordinator, so `entity_active` and `get_value` run for real."""
+    from test_coordinator import _make_coordinator
+
+    coord = _make_coordinator(parameters=parameters, calculations=calculations)
+    if calculations_parsed_count is not None:
+        setattr(coord.data.calculations, PARSED_COUNT_ATTR, calculations_parsed_count)
+    return coord
+
+
+def _requiring(*requirements: PresenceRequirement) -> LuxtronikSensorDescription:
+    return LuxtronikSensorDescription(
+        key=SensorKey.STATUS, required_registers=requirements
+    )
+
+
+class TestEntityExists:
+    """`entity_exists` = `entity_active` plus the declared registers."""
+
+    def test_defined_key_exists_but_undecoded_value_still_exists(self):
+        """A returned selection whose code the tables do not know reads None;
+        DEFINED still creates the entity, so the unknown-code warning can ask
+        for a report instead of the entity silently missing.
+        """
+        coord = _exists_coordinator(
+            parameters={_name(LP.P1030_SMART_GRID_SWITCH): None}
+        )
+        descr = LuxtronikSensorDescription(
+            key=SensorKey.STATUS, luxtronik_key=LP.P1030_SMART_GRID_SWITCH
+        )
+        assert entity_exists(coord, descr) is True
+
+    def test_returned_requires_a_value(self):
+        coord = _exists_coordinator(
+            parameters={_name(LP.P1030_SMART_GRID_SWITCH): None}
+        )
+        descr = _requiring(
+            PresenceRequirement(
+                (LP.P1030_SMART_GRID_SWITCH,), RegisterPresence.RETURNED
+            )
+        )
+        assert entity_exists(coord, descr) is False
+
+    def test_short_block_defined_yes_returned_no(self):
+        """Below upstream's defined index `key_exists` cannot rule a register
+        out (#765): the block ends before C0185 (one register returned), yet
+        DEFINED says yes; RETURNED looks at the value the block did not hold.
+        """
+        coord = _exists_coordinator(
+            calculations={_name(LC.C0031_EVU_UNLOCKED): 1, _name(LC.C0185_EVU2): None},
+            calculations_parsed_count=1,
+        )
+        defined = _requiring(PresenceRequirement((LC.C0185_EVU2,)))
+        returned = _requiring(
+            PresenceRequirement((LC.C0185_EVU2,), RegisterPresence.RETURNED)
+        )
+        assert entity_exists(coord, defined) is True
+        assert entity_exists(coord, returned) is False
+
+    def test_any_of_needs_one_returned(self):
+        keys = (LC.C0031_EVU_UNLOCKED, LC.C0185_EVU2)
+        coord = _exists_coordinator(
+            calculations={_name(LC.C0031_EVU_UNLOCKED): 1, _name(LC.C0185_EVU2): None}
+        )
+        any_of = _requiring(
+            PresenceRequirement(keys, RegisterPresence.RETURNED, any_of=True)
+        )
+        every = _requiring(PresenceRequirement(keys, RegisterPresence.RETURNED))
+        assert entity_exists(coord, any_of) is True
+        assert entity_exists(coord, every) is False
+
+    def test_all_needs_every_key(self):
+        coord = _exists_coordinator(calculations={_name(LC.C0031_EVU_UNLOCKED): 1})
+        descr = _requiring(PresenceRequirement((LC.C0031_EVU_UNLOCKED, LC.C0185_EVU2)))
+        assert entity_exists(coord, descr) is False
+
+    def test_unset_key_without_declaration_never_exists(self):
+        coord = _exists_coordinator()
+        assert (
+            entity_exists(coord, LuxtronikSensorDescription(key=SensorKey.STATUS))
+            is False
+        )
+
+    def test_disabled_group_never_exists(self):
+        """The group switch goes through `entity_active`, registers or not."""
+        coord = _exists_coordinator(parameters={_name(LP.P1030_SMART_GRID_SWITCH): 1})
+        coord.config_entry = MagicMock()
+        coord.config_entry.options = {
+            CONF_DISABLED_ENTITY_GROUPS: [EntityGroup.AWAY_HEATING.value]
+        }
+        descr = LuxtronikSensorDescription(
+            key=SensorKey.STATUS,
+            luxtronik_key=LP.P1030_SMART_GRID_SWITCH,
+            entity_group=EntityGroup.AWAY_HEATING,
+        )
+        assert entity_exists(coord, descr) is False
+
+
+class TestActiveDescriptions:
+    def test_no_data_yields_nothing(self):
+        coord = _exists_coordinator(parameters={_name(LP.P1030_SMART_GRID_SWITCH): 1})
+        coord.last_update_success = False
+        descr = LuxtronikSensorDescription(
+            key=SensorKey.STATUS, luxtronik_key=LP.P1030_SMART_GRID_SWITCH
+        )
+        assert active_descriptions(coord, [descr]) == []
+
+    def test_filters_and_logs_missing(self, caplog):
+        coord = _exists_coordinator(
+            parameters={_name(LP.P1030_SMART_GRID_SWITCH): 1},
+            calculations={_name(LC.C0031_EVU_UNLOCKED): 1},
+        )
+        first = LuxtronikSensorDescription(
+            key=SensorKey.STATUS, luxtronik_key=LC.C0031_EVU_UNLOCKED
+        )
+        missing = LuxtronikSensorDescription(
+            key=SensorKey.STATUS, luxtronik_key=LC.C0185_EVU2
+        )
+        last = LuxtronikSensorDescription(
+            key=SensorKey.STATUS, luxtronik_key=LP.P1030_SMART_GRID_SWITCH
+        )
+        with caplog.at_level("DEBUG", logger="custom_components.luxtronik2"):
+            result = active_descriptions(coord, [first, missing, last])
+        assert result == [first, last]
+        assert str(LC.C0185_EVU2) in caplog.text

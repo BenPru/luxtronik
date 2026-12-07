@@ -33,9 +33,19 @@ from custom_components.luxtronik2.const import (
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.date_entities_predefined import CALENDAR_ENTITIES
 from custom_components.luxtronik2.lux_overrides import UPSTREAM_MAX_DEFINED_INDEX
-from custom_components.luxtronik2.model import LuxtronikEntityDescription
+from custom_components.luxtronik2.model import (
+    LuxtronikEntityDescription,
+    PresenceRequirement,
+    RegisterPresence,
+    presence_requirements,
+)
 from custom_components.luxtronik2.number_entities_predefined import NUMBER_SENSORS
-from custom_components.luxtronik2.sensor_entities_predefined import SENSORS
+from custom_components.luxtronik2.sensor_entities_predefined import (
+    SENSORS,
+    SENSORS_COP,
+    SENSORS_STATUS,
+    SENSORS_SUM,
+)
 from custom_components.luxtronik2.switch_entities_predefined import (
     EVU2_MANUAL_SWITCH,
     SWITCHES,
@@ -358,17 +368,6 @@ class TestVisibilityGates:
                 and condition[0] != LuxParameter.UNSET
                 and isinstance(condition[1], str)
             )
-        ]
-        assert offenders == []
-
-    def test_every_gated_description_has_a_register_of_its_own(self):
-        """A declared gate also requires the entity's own register to be
-        returned, so a gated description without one could never exist.
-        """
-        offenders = [
-            (type(descr).__name__, descr.key)
-            for descr in _all_descriptions()
-            if descr.entity_active and descr.luxtronik_key == LuxParameter.UNSET
         ]
         assert offenders == []
 
@@ -877,3 +876,71 @@ class TestEntityGroups:
         assert (
             disabled_entity_groups({CONF_DISABLED_ENTITY_GROUPS: None}) == frozenset()
         )
+
+
+def test_smart_grid_status_requires_its_inputs_returned():
+    """It has no register of its own and reads all three inputs; `key_exists`
+    would say yes for P1030 and C0185 on a short block ending before them
+    (#765), so each must have been returned.
+    """
+    sg = next(d for d in SENSORS_STATUS if d.key == SensorKey.SMART_GRID_STATUS)
+    assert presence_requirements(sg) == (
+        PresenceRequirement(
+            (
+                LuxParameter.P1030_SMART_GRID_SWITCH,
+                LuxCalculation.C0031_EVU_UNLOCKED,
+                LuxCalculation.C0185_EVU2,
+            ),
+            RegisterPresence.RETURNED,
+        ),
+    )
+
+
+def test_every_cop_requires_both_sides_of_its_ratio():
+    """DEFINED, as before: a COP was created when `key_exists` held for both."""
+    for descr in SENSORS_COP:
+        assert presence_requirements(descr) == (
+            PresenceRequirement((descr.numerator_key, descr.denominator_key)),
+        ), descr.key
+
+
+def test_every_sum_requires_any_summand_returned():
+    """One returned summand is enough; RETURNED because P1059 lies where
+    `key_exists` says yes on a short block that ends before it (#765).
+    """
+    for descr in SENSORS_SUM:
+        assert presence_requirements(descr) == (
+            PresenceRequirement(
+                descr.summand_keys, RegisterPresence.RETURNED, any_of=True
+            ),
+        ), descr.key
+
+
+def test_every_derived_description_declares_what_it_reads():
+    """Successor of the "gated description has a register of its own" guard.
+
+    A description without a register of its own (UNSET) may carry a gate,
+    but `presence_requirements` then keeps the unmeetable `(UNSET,)` default
+    unless `required_registers` names what it reads - the entity would be
+    silently never created. Timer schedule blocks (`text.py` does not use
+    `active_descriptions`) and the EVU2 manual switch (a code rule) are the
+    two by-design exceptions. No requirement may name UNSET either: a
+    RETURNED one would log an error reading it.
+    """
+    exempt_types = {"LuxtronikTimerScheduleTextDescription"}
+    undeclared = [
+        (type(descr).__name__, descr.key)
+        for descr in _all_descriptions()
+        if descr.luxtronik_key == LuxParameter.UNSET
+        and descr.required_registers is None
+        and type(descr).__name__ not in exempt_types
+        and descr != EVU2_MANUAL_SWITCH
+    ]
+    naming_unset = [
+        (type(descr).__name__, descr.key)
+        for descr in _all_descriptions()
+        for requirement in descr.required_registers or ()
+        if LuxParameter.UNSET in requirement.keys
+    ]
+    assert undeclared == []
+    assert naming_unset == []

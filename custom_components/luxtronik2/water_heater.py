@@ -23,7 +23,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from packaging.version import Version
 
 from . import LuxtronikConfigEntry
-from .base import LuxtronikEntity, LuxtronikTemperatureEntity
+from .base import LuxtronikEntity, LuxtronikTemperatureEntity, active_descriptions
 from .common import get_sensor_data, key_exists
 from .const import (
     CONF_HA_SENSOR_PREFIX,
@@ -101,28 +101,10 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
 
-    # Ensure coordinator has valid data before adding entities
-    if not coordinator.last_update_success:
-        return
-
-    unavailable_keys = [
-        i.luxtronik_key
-        for i in WATER_HEATERS
-        if not key_exists(coordinator.data, i.luxtronik_key)
-    ]
-    if unavailable_keys:
-        # Not all models/firmware versions support every parameter;
-        # missing keys are expected and not an error.
-        LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
-
     async_add_entities(
         [
             LuxtronikWaterHeater(hass, entry, coordinator, description)
-            for description in WATER_HEATERS
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.luxtronik_key)
-            )
+            for description in active_descriptions(coordinator, WATER_HEATERS)
         ]
     )
 

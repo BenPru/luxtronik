@@ -1346,7 +1346,12 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             return False
         if not description.entity_active:
             return True
-        if self.get_value(description.luxtronik_key) is None:
+        # A derived entity has no register of its own (UNSET): its gate alone
+        # decides, and `required_registers` says what it reads.
+        if (
+            description.luxtronik_key != LP.UNSET
+            and self.get_value(description.luxtronik_key) is None
+        ):
             # The gate may say yes, but the controller never sent the
             # entity's own register, so it would sit on unknown forever
             # (#738). `key_exists` cannot stand in for this: its

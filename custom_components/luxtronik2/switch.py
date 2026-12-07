@@ -11,8 +11,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
-from .base import LuxtronikEntity
-from .common import evu2_manual_input_required, get_sensor_data, key_exists
+from .base import LuxtronikEntity, active_descriptions
+from .common import evu2_manual_input_required, get_sensor_data
 from .const import CONF_HA_SENSOR_PREFIX, LOGGER, DeviceKey
 from .coordinator import LuxtronikCoordinator, LuxtronikCoordinatorData
 from .model import LuxtronikSwitchDescription
@@ -32,32 +32,14 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
 
-    # Ensure coordinator has valid data before adding entities
-    if not coordinator.last_update_success:
-        return
-
-    unavailable_keys = [
-        i.luxtronik_key
-        for i in SWITCHES
-        if not key_exists(coordinator.data, i.luxtronik_key)
-    ]
-    if unavailable_keys:
-        # Not all models/firmware versions support every parameter;
-        # missing keys are expected and not an error.
-        LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
-
     entities: list[LuxtronikSwitchEntity] = [
         LuxtronikSwitchEntity(
             hass, entry, coordinator, description, description.device_key
         )
-        for description in SWITCHES
-        if (
-            coordinator.entity_active(description)
-            and key_exists(coordinator.data, description.luxtronik_key)
-        )
+        for description in active_descriptions(coordinator, SWITCHES)
     ]
 
-    if evu2_manual_input_required(coordinator.data):
+    if coordinator.last_update_success and evu2_manual_input_required(coordinator.data):
         # Only while SmartGrid is on, like the SG offset numbers: turning SG on
         # later makes it appear after a reload.
         entities.append(

@@ -14,8 +14,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
-from .base import LuxtronikEntity
-from .common import get_sensor_data, key_exists
+from .base import LuxtronikEntity, active_descriptions
+from .common import get_sensor_data
 from .const import (
     CONF_HA_SENSOR_PREFIX,
     DAY_NAME_TO_PARAM,
@@ -45,20 +45,6 @@ async def async_setup_entry(
     """Set up Luxtronik Select entities."""
     coordinator = entry.runtime_data
 
-    # Ensure coordinator has valid data before adding entities
-    if not coordinator.last_update_success:
-        return
-
-    unavailable_keys = [
-        i.luxtronik_key
-        for i in SELECT_ENTITIES
-        if not key_exists(coordinator.data, i.luxtronik_key)
-    ]
-    if unavailable_keys:
-        # Not all models/firmware versions support every parameter;
-        # missing keys are expected and not an error.
-        LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
-
     # Descriptions are defined in select_entities_predefined.py
 
     # ---- Build entities in a compact, data-driven way -----------------
@@ -80,11 +66,7 @@ async def async_setup_entry(
                 description=desc,
                 device_info_ident=desc.device_key,
             )
-            for desc in select_descriptions
-            if (
-                coordinator.entity_active(desc)
-                and key_exists(coordinator.data, desc.luxtronik_key)
-            )
+            for desc in active_descriptions(coordinator, select_descriptions)
         ]
     )
 
