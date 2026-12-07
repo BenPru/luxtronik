@@ -34,8 +34,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData
 
 from . import LuxtronikConfigEntry
-from .base import LuxtronikEntity, LuxtronikTemperatureEntity
-from .common import get_sensor_data, key_exists, state_as_number_or_none
+from .base import LuxtronikEntity, LuxtronikTemperatureEntity, active_descriptions
+from .common import get_sensor_data, state_as_number_or_none
 from .const import (
     CONF_HA_SENSOR_INDOOR_TEMPERATURE,
     CONF_HA_SENSOR_PREFIX,
@@ -275,16 +275,6 @@ async def async_setup_entry(
     else:
         thermostats = THERMOSTATS_OTHER
 
-    unavailable_keys = [
-        i.luxtronik_key
-        for i in thermostats
-        if not key_exists(coordinator.data, i.luxtronik_key)
-    ]
-    if unavailable_keys:
-        # Not all models/firmware versions support every parameter;
-        # missing keys are expected and not an error.
-        LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
-
     async_add_entities(
         [
             (
@@ -292,11 +282,7 @@ async def async_setup_entry(
                 if description.luxtronik_key_room_target != LuxCalculation.UNSET
                 else LuxtronikThermostat
             )(hass, entry, coordinator, description)
-            for description in thermostats
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.luxtronik_key)
-            )
+            for description in active_descriptions(coordinator, thermostats)
         ]
     )
 

@@ -11,9 +11,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
-from .base import LuxtronikEntity
+from .base import LuxtronikEntity, active_descriptions
 from .binary_sensor_entities_predefined import BINARY_SENSORS
-from .common import get_sensor_data, key_exists, read_smart_grid_inputs
+from .common import get_sensor_data, read_smart_grid_inputs
 from .const import CONF_HA_SENSOR_PREFIX, LOGGER, DeviceKey, SensorKey
 from .coordinator import LuxtronikCoordinator, LuxtronikCoordinatorData
 from .model import LuxtronikBinarySensorEntityDescription
@@ -32,26 +32,12 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
 
-    unavailable_keys = [
-        i.luxtronik_key
-        for i in BINARY_SENSORS
-        if not key_exists(coordinator.data, i.luxtronik_key)
-    ]
-    if unavailable_keys:
-        # Not all models/firmware versions support every parameter;
-        # missing keys are expected and not an error.
-        LOGGER.debug("Not present in Luxtronik data, skipping: %s", unavailable_keys)
-
     async_add_entities(
         [
             LuxtronikBinarySensorEntity(
                 hass, entry, coordinator, description, description.device_key
             )
-            for description in BINARY_SENSORS
-            if (
-                coordinator.entity_active(description)
-                and key_exists(coordinator.data, description.luxtronik_key)
-            )
+            for description in active_descriptions(coordinator, BINARY_SENSORS)
         ]
     )
 

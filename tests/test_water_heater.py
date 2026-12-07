@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.components.water_heater import (
     STATE_ELECTRIC,
@@ -103,34 +103,6 @@ def _patch_entity(entity):
     entity.hass.config.time_zone = "UTC"
     entity.async_write_ha_state = MagicMock()
     entity.async_schedule_update_ha_state = MagicMock()
-
-
-# ===========================================================================
-# water_heater.py — unavailable_keys log (line 115)
-# ===========================================================================
-
-
-class TestWaterHeaterUnavailableKeys:
-    @pytest.mark.asyncio
-    async def test_unavailable_keys_logged(self):
-        from custom_components.luxtronik2.water_heater import async_setup_entry
-
-        coord = _mock_coordinator(make_coordinator_data())
-        entry = MagicMock()
-        entry.runtime_data = coord
-
-        added = []
-        with (
-            patch(
-                "custom_components.luxtronik2.water_heater.key_exists",
-                return_value=False,
-            ),
-            patch("custom_components.luxtronik2.water_heater.LOGGER") as mock_logger,
-        ):
-            await async_setup_entry(
-                MagicMock(), entry, lambda entities: added.extend(entities)
-            )
-            mock_logger.debug.assert_called()
 
 
 # ===========================================================================
