@@ -10,7 +10,8 @@ Removing is destructive: it drops the user's name, area and labels. A rule
 that depends on what the heat pump reports only yields an entity on positive
 evidence.
 
-A rule records the release that first shipped it. A one-off rule tidies up
+A rule records the release that first shipped it (while it is still on a
+branch: the release it is expected to ship in). A one-off rule tidies up
 after one past release and can go once no install still runs a release that
 old; a permanent rule follows the live configuration or hardware and stays.
 """
@@ -19,8 +20,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -49,6 +51,36 @@ from .switch_entities_predefined import SWITCHES
 
 if TYPE_CHECKING:
     from .coordinator import LuxtronikCoordinator
+
+
+# A one-off rule or migration step this much older than the current release
+# is flagged by a test, so someone checks whether any install still needs it.
+RETIREMENT_AGE_YEARS: Final = 2
+
+
+def release_date(version: str) -> date:
+    """The date a release version names, `YYYY.M.D` with or without padding.
+
+    A suffix such as `-beta` is dropped: every 2025 release was tagged that
+    way.
+    """
+    year, month, day = version.partition("-")[0].split(".")
+    return date(int(year), int(month), int(day))
+
+
+def retirement_due(added_in: str, current: str) -> bool:
+    """Is `current` at least RETIREMENT_AGE_YEARS after `added_in`?
+
+    Compared as (year, month, day): a 29 February release has no anniversary
+    to `replace` into, and is due from 1 March.
+    """
+    added = release_date(added_in)
+    now = release_date(current)
+    return (now.year, now.month, now.day) >= (
+        added.year + RETIREMENT_AGE_YEARS,
+        added.month,
+        added.day,
+    )
 
 
 class Lifetime(StrEnum):

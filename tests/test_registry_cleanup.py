@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
+from datetime import date, timedelta
+import json
 import logging
+from pathlib import Path
 from unittest.mock import MagicMock, patch
+import warnings
 
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TIMEOUT, Platform
 import pytest
 
 from conftest import make_coordinator_data
+from custom_components.luxtronik2 import _MIN_MIGRATABLE_VERSION, MIGRATION_ADDED_IN
 from custom_components.luxtronik2.const import (
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
+    CONFIG_ENTRY_VERSION,
     DEFAULT_MAX_DATA_LENGTH,
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
@@ -22,6 +29,7 @@ from custom_components.luxtronik2.const import (
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.registry_cleanup import (
     CHARGING_PUMP_CIRCULATION_SENSOR,
+    CLEANUP_RULES,
     DISABLED_ENTITY_GROUPS,
     EFFICIENCY_PUMP_PERCENTAGE_SENSORS,
     LEGACY_SMART_GRID_SWITCH,
@@ -34,6 +42,8 @@ from custom_components.luxtronik2.registry_cleanup import (
     Lifetime,
     Removal,
     async_remove_stale_entities,
+    release_date,
+    retirement_due,
 )
 
 _ENTRY_DATA = {
@@ -917,3 +927,121 @@ class TestRemoveUnsupportedFanSpeed:
             ent_reg.async_remove.assert_called_once_with("sensor.heat_pump_fan_speed")
         else:
             ent_reg.async_remove.assert_not_called()
+
+
+# ===========================================================================
+# Retirement
+# ===========================================================================
+
+_MANIFEST = Path(__file__).resolve().parent.parent / (
+    "custom_components/luxtronik2/manifest.json"
+)
+
+
+class RetirementDue(UserWarning):
+    """A one-off cleanup or migration step is old enough to reconsider."""
+
+
+def _manifest_version() -> str:
+    return json.loads(_MANIFEST.read_text(encoding="utf-8"))["version"]
+
+
+# How far past the manifest version a rule's `added_in` may lie: a rule added
+# on a branch names the release it will ship in, before that release is cut.
+_UPCOMING_RELEASE_WINDOW = timedelta(days=90)
+
+
+def _plausible_added_in(added_in: str, current: str) -> bool:
+    return release_date(added_in) <= release_date(current) + _UPCOMING_RELEASE_WINDOW
+
+
+def _flag_due(
+    rules: Iterable[CleanupRule], migrations: Mapping[int, str], current: str
+) -> None:
+    """Warn - never fail - about everything that is due for retirement."""
+    due = [
+        (f"Cleanup rule {rule.name}", rule.added_in)
+        for rule in rules
+        if rule.lifetime is Lifetime.ONE_OFF and retirement_due(rule.added_in, current)
+    ] + [
+        (f"Migration step to version {version}", added_in)
+        for version, added_in in migrations.items()
+        if retirement_due(added_in, current)
+    ]
+    for what, added_in in due:
+        warnings.warn(
+            RetirementDue(
+                f"{what} dates from {added_in}, 2 years or more before "
+                f"{current}: check "
+                "https://analytics.home-assistant.io/custom_integrations.json "
+                f"(key luxtronik2) for installs on releases older than {added_in}, "
+                "then retire or keep it"
+            ),
+            stacklevel=2,
+        )
+
+
+class TestRetirement:
+    def test_release_date_accepts_unpadded_parts(self):
+        assert release_date("2024.9.30") == date(2024, 9, 30)
+        assert release_date("2025.10.1") == date(2025, 10, 1)
+        assert release_date("2025.10.1-beta") == date(2025, 10, 1)
+
+    def test_retirement_due_on_the_two_year_boundary(self):
+        assert retirement_due("2026.11.18", "2028.11.18") is True
+        assert retirement_due("2026.11.18", "2028.11.17") is False
+
+    def test_retirement_due_from_a_leap_day_release(self):
+        """A 29 February release has no anniversary; due from 1 March."""
+        assert retirement_due("2028.02.29", "2030.02.28") is False
+        assert retirement_due("2028.02.29", "2030.03.01") is True
+
+    def test_rule_names_are_unique(self):
+        names = [rule.name for rule in CLEANUP_RULES]
+        assert len(names) == len(set(names))
+
+    def test_a_rule_for_the_upcoming_release_is_accepted(self):
+        """A rule added on a branch names the release it will ship in, which
+        is after the manifest version until that release is cut."""
+        assert _plausible_added_in("2026.12.20", "2026.12.06") is True
+        assert _plausible_added_in("2062.12.06", "2026.12.06") is False
+
+    def test_every_rule_dates_from_a_plausible_release(self):
+        current = _manifest_version()
+        assert all(
+            _plausible_added_in(rule.added_in, current) for rule in CLEANUP_RULES
+        )
+
+    def test_every_migration_step_has_a_release(self):
+        assert set(MIGRATION_ADDED_IN) == set(
+            range(_MIN_MIGRATABLE_VERSION + 1, CONFIG_ENTRY_VERSION + 1)
+        )
+
+    def test_flag_one_off_rules_and_migration_steps_due_for_retirement(self):
+        _flag_due(CLEANUP_RULES, MIGRATION_ADDED_IN, _manifest_version())
+
+    def test_flag_warns_for_an_old_rule(self):
+        old = CleanupRule(
+            name="old",
+            issue=None,
+            added_in="2020.01.01",
+            lifetime=Lifetime.ONE_OFF,
+            candidates=lambda _ctx: (),
+        )
+        with pytest.warns(RetirementDue, match="analytics"):
+            _flag_due((old,), {}, _manifest_version())
+
+    def test_flag_skips_permanent_rules(self, recwarn):
+        old = CleanupRule(
+            name="old",
+            issue=None,
+            added_in="2020.01.01",
+            lifetime=Lifetime.PERMANENT,
+            candidates=lambda _ctx: (),
+        )
+        _flag_due((old,), {}, _manifest_version())
+        assert not [w for w in recwarn if issubclass(w.category, RetirementDue)]
+
+    def test_flag_warns_for_an_old_migration_step(self):
+        with pytest.warns(RetirementDue, match="Migration step to version 8"):
+            _flag_due((), {8: "2020.01.01"}, _manifest_version())

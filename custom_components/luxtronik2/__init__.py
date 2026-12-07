@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import (
@@ -326,6 +326,16 @@ async def update_listener(
 # were retired in 2026.12: no install in Home Assistant's analytics still ran
 # a release that old. Such an entry has to be removed and added again.
 _MIN_MIGRATABLE_VERSION = 7
+
+# The first release that shipped each remaining step, keyed by the version the
+# step writes. A test flags a step once it is 2 years older than the current
+# release (`registry_cleanup.retirement_due`); retire it only after HA's
+# analytics show no install on an older release.
+MIGRATION_ADDED_IN: Final[dict[int, str]] = {
+    8: "2025.10.1",
+    9: "2026.05.18",
+    10: "2026.08.15",
+}
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
