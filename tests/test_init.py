@@ -2448,7 +2448,12 @@ class TestHomeAssistantVersionGuard:
             / "luxtronik2"
             / "schema_compat.py"
         )
-        spec = importlib.util.spec_from_file_location("_schema_compat_probe", path)
+        # The name must sit inside the package: --cov=custom_components.luxtronik2
+        # is a package name, not a path, so coverage selects what to measure by
+        # module name, and a probe named outside it ran the fallback unmeasured.
+        spec = importlib.util.spec_from_file_location(
+            "custom_components.luxtronik2._schema_compat_probe", path
+        )
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {"probatio": probatio, "voluptuous": voluptuous}):
