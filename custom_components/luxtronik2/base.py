@@ -98,14 +98,15 @@ def active_descriptions[D: LuxtronikEntityDescription](
     present: list[D] = []
     missing: list[str] = []
     for description in descriptions:
-        if not coordinator.entity_active(description):
-            continue
-        if _registers_present(coordinator, description):
+        if entity_exists(coordinator, description):
             present.append(description)
-        elif description.luxtronik_key != LP.UNSET:
-            missing.append(str(description.luxtronik_key))
-        else:
-            missing.append(str(description.key))
+        elif coordinator.entity_active(description):
+            # Active, so the registers are what failed: worth the log line.
+            missing.append(
+                str(description.luxtronik_key)
+                if description.luxtronik_key != LP.UNSET
+                else str(description.key)
+            )
     if missing:
         LOGGER.debug("Not present in Luxtronik data, skipping: %s", missing)
     return present

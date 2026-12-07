@@ -101,8 +101,9 @@ async def async_setup_entry(
 
     coordinator = entry.runtime_data
 
-    # Registered before the early return, so the service (and the device action
-    # calling it) exists even when the heat pump was unreachable at startup.
+    # Registered before any entity is created, so the service (and the device
+    # action calling it) exists even when the heat pump was unreachable at
+    # startup and no entity is added.
     entity_platform.async_get_current_platform().async_register_entity_service(
         SERVICE_RECALCULATE_EVU,
         {},

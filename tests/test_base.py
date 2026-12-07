@@ -29,6 +29,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    PARSED_COUNT_ATTR,
     DeviceKey,
     EntityGroup,
     LuxCalculation as LC,
@@ -924,11 +925,16 @@ def _name(key: LP | LC) -> str:
     return str(key).split(".", 1)[1]
 
 
-def _exists_coordinator(parameters=None, calculations=None):
+def _exists_coordinator(
+    parameters=None, calculations=None, calculations_parsed_count=None
+):
     """A real coordinator, so `entity_active` and `get_value` run for real."""
     from test_coordinator import _make_coordinator
 
-    return _make_coordinator(parameters=parameters, calculations=calculations)
+    coord = _make_coordinator(parameters=parameters, calculations=calculations)
+    if calculations_parsed_count is not None:
+        setattr(coord.data.calculations, PARSED_COUNT_ATTR, calculations_parsed_count)
+    return coord
 
 
 def _requiring(*requirements: PresenceRequirement) -> LuxtronikSensorDescription:
@@ -965,10 +971,14 @@ class TestEntityExists:
         assert entity_exists(coord, descr) is False
 
     def test_short_block_defined_yes_returned_no(self):
-        """Below index 1125 `key_exists` cannot rule a register out (#765):
-        DEFINED says yes, RETURNED looks at the value the block did not hold.
+        """Below upstream's defined index `key_exists` cannot rule a register
+        out (#765): the block ends before C0185 (one register returned), yet
+        DEFINED says yes; RETURNED looks at the value the block did not hold.
         """
-        coord = _exists_coordinator(calculations={_name(LC.C0185_EVU2): None})
+        coord = _exists_coordinator(
+            calculations={_name(LC.C0031_EVU_UNLOCKED): 1, _name(LC.C0185_EVU2): None},
+            calculations_parsed_count=1,
+        )
         defined = _requiring(PresenceRequirement((LC.C0185_EVU2,)))
         returned = _requiring(
             PresenceRequirement((LC.C0185_EVU2,), RegisterPresence.RETURNED)
