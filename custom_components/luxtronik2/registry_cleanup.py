@@ -27,8 +27,25 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
-from .common import entity_unique_id
-from .const import CONF_HA_SENSOR_PREFIX, DOMAIN, LOGGER, SensorKey as SK
+from .binary_sensor_entities_predefined import BINARY_SENSORS
+from .common import entity_unique_id, register_beyond_block
+from .const import (
+    CONF_HA_SENSOR_PREFIX,
+    DOMAIN,
+    LOGGER,
+    MK_CONFIGURED_TYPES,
+    MK_HEATING_TYPES,
+    LuxCalculation as LC,
+    LuxParameter as LP,
+    LuxVisibility as LV,
+    SensorKey as SK,
+)
+from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
+from .model import LuxtronikEntityDescription
+from .number_entities_predefined import NUMBER_SENSORS
+from .select_entities_predefined import SELECT_ENTITIES
+from .sensor_entities_predefined import SENSORS
+from .switch_entities_predefined import SWITCHES
 
 if TYPE_CHECKING:
     from .coordinator import LuxtronikCoordinator
@@ -160,10 +177,261 @@ EFFICIENCY_PUMP_PERCENTAGE_SENSORS = CleanupRule(
     ),
 )
 
+_SOLAR_VISIBILITIES = (
+    LV.V0038_SOLAR_COLLECTOR,
+    LV.V0039_SOLAR_BUFFER,
+    LV.V0250_SOLAR,
+)
+
+
+def solar_ruled_out(coordinator: LuxtronikCoordinator) -> bool:
+    """Is it established that this heat pump has no solar?
+
+    A controller that does not return V0250 at all is not: every unit in the
+    diagnostics corpus returns it, so its absence means an unknown register
+    layout, not "no solar", and a false negative would strip a real solar
+    install.
+    """
+    return coordinator.get_value(LV.V0250_SOLAR) is not None and not (
+        coordinator.has_solar
+    )
+
+
+def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
+    if not solar_ruled_out(ctx.coordinator):
+        return
+    for platform, descriptions in (
+        (Platform.BINARY_SENSOR, BINARY_SENSORS),
+        (Platform.NUMBER, NUMBER_SENSORS),
+        (Platform.SENSOR, SENSORS),
+    ):
+        for description in descriptions:
+            if description.visibility in _SOLAR_VISIBILITIES:
+                yield Removal(
+                    platform,
+                    description.key,
+                    "Removed %s - solar is not present on this heat pump",
+                )
+
+
+# Until 2026.10 the solar heuristic detected solar on 19 of the 33 heat pumps
+# in the diagnostics corpus, none of which has it. The fixed heuristic no
+# longer creates those entities, but their registry entries would linger as
+# "no longer provided". On a unit that does have solar they are the real
+# thing, so this follows the live detection (`solar_ruled_out`). The hot
+# water device they may leave empty is handled in `__init__`.
+UNDETECTED_SOLAR = CleanupRule(
+    name="undetected_solar",
+    issue="#820",
+    added_in="2026.10.06",
+    lifetime=Lifetime.ONE_OFF,
+    candidates=_undetected_solar,
+)
+
+_MIXING_CIRCUIT_TYPES = (
+    LP.P0042_MIXING_CIRCUIT1_TYPE,
+    LP.P0130_MIXING_CIRCUIT2_TYPE,
+    LP.P0780_MIXING_CIRCUIT3_TYPE,
+)
+
+
+def _unconfigured_mixing_circuit(ctx: CleanupContext) -> Iterator[Removal]:
+    coordinator = ctx.coordinator
+    for platform, descriptions in (
+        (Platform.NUMBER, NUMBER_SENSORS),
+        (Platform.SELECT, SELECT_ENTITIES),
+        (Platform.SENSOR, SENSORS),
+    ):
+        for description in descriptions:
+            gates = [
+                key
+                for key, formula in description.entity_active
+                if key in _MIXING_CIRCUIT_TYPES
+                and formula in (MK_HEATING_TYPES, MK_CONFIGURED_TYPES)
+            ]
+            if not gates or any(coordinator.get_value(key) is None for key in gates):
+                continue
+            if coordinator.get_value(description.luxtronik_key) is None:
+                continue
+            if coordinator.entity_active(description):
+                continue
+            yield Removal(
+                platform,
+                description.key,
+                "Removed %s - its mixing circuit is not configured",
+            )
+
+
+# Until 2026.11 the curves, mode selects and flow sensors of all three mixing
+# circuits were created on every heat pump, though MK2 heats on only 2 of the
+# 39 in the diagnostics corpus. Their `entity_active` gates on the circuit
+# type now stop creating them, but existing registry entries would linger as
+# "no longer provided" on the heating device. Permanent: a circuit whose type
+# the user changes loses its entities the same way.
+#
+# An entity is left alone when the type register or its own register was not
+# returned. The cooling targets, gated on the same registers since #773, are
+# not touched.
+UNCONFIGURED_MIXING_CIRCUIT = CleanupRule(
+    name="unconfigured_mixing_circuit",
+    issue="#880",
+    added_in="2026.11.30",
+    lifetime=Lifetime.PERMANENT,
+    candidates=_unconfigured_mixing_circuit,
+)
+
+
+def _charging_pump_circulation_sensor(ctx: CleanupContext) -> Iterator[Removal]:
+    if ctx.coordinator.gate_condition_fails(LP.P0085_DHW_CHARGING_PUMP, "!= 1"):
+        yield Removal(
+            Platform.BINARY_SENSOR,
+            SK.DHW_CIRCULATION_PUMP,
+            "Removed %s - hot water output 2 is the charging pump, "
+            "not a circulation pump",
+        )
+
+
+# Until 2026.12 `dhw_circulation_pump` was created, disabled by default, on
+# units whose output is the charging pump (P0085 = 1), as a duplicate of
+# `dhw_charging_pump` on the same output. It now carries the circulation gate
+# like the other circulation entities, so its registry entry would linger as
+# "no longer provided". `dhw_charging_pump` stays. Only acts when P0085 was
+# returned and reads charging pump.
+CHARGING_PUMP_CIRCULATION_SENSOR = CleanupRule(
+    name="charging_pump_circulation_sensor",
+    issue="#880",
+    added_in="2026.12.06",
+    lifetime=Lifetime.ONE_OFF,
+    candidates=_charging_pump_circulation_sensor,
+)
+
+
+def _unsupported_reason(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> str | None:
+    """Why this heat pump can never have the entity, or None if it might."""
+    if register_beyond_block(coordinator.data, description.luxtronik_key):
+        return "this controller does not provide its register"
+    if any(
+        key == LC.C0078_MODEL_CODE and coordinator.gate_condition_fails(key, formula)
+        for key, formula in description.entity_active
+    ):
+        return "this heat pump model does not support it"
+    return None
+
+
+def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
+    platforms: tuple[tuple[Platform, Sequence[LuxtronikEntityDescription]], ...] = (
+        (Platform.BINARY_SENSOR, BINARY_SENSORS),
+        (Platform.NUMBER, NUMBER_SENSORS),
+        (Platform.SELECT, SELECT_ENTITIES),
+        (Platform.SENSOR, SENSORS),
+        (Platform.SWITCH, SWITCHES),
+    )
+    for platform, descriptions in platforms:
+        # A key can have several descriptions with exclusive model gates
+        # (fan_speed): its entity only goes when none of them can apply.
+        reasons: dict[str, list[str | None]] = {}
+        for description in descriptions:
+            reasons.setdefault(description.key, []).append(
+                _unsupported_reason(ctx.coordinator, description)
+            )
+        for key, key_reasons in reasons.items():
+            if None in key_reasons:
+                continue
+            yield Removal(platform, key, f"Removed %s - {key_reasons[0]}")
+
+
+# Before 2026.08.11 every unit got the power and thermal output limitation
+# entities, whose registers (P1158 and up) a controller with a shorter
+# parameter block never sends; on those they sit on "unavailable" for good.
+# The model-gated ones (Silent Mode on anything but an air inverter) are the
+# same once the model rules them out. Neither can change while the
+# integration runs - the block length is the firmware's and the model is the
+# hardware's - so unlike a configuration gate there is nothing to come back
+# to. Permanent: a new model gate applies it again.
+#
+# Only acts on positive evidence: a recorded block that ends before the
+# register, or a model code that was read and rules the entity out. A model
+# condition is trusted as written: a model missing from a list such as
+# AIR_INVERTER_MODELS (LW V4, code 84, is unclassified) loses those entries
+# here, and a later correction of the list brings the entities back without
+# the user's customisations. The gate already keeps them off such a unit, so
+# what is lost is only an entry that was "unavailable" anyway.
+UNSUPPORTED_ENTITIES = CleanupRule(
+    name="unsupported_entities",
+    issue="#880",
+    added_in="2026.12.01",
+    lifetime=Lifetime.PERMANENT,
+    candidates=_unsupported_entities,
+)
+
+
+def _disabled_entity_groups(ctx: CleanupContext) -> Iterator[Removal]:
+    disabled = disabled_entity_groups(ctx.entry.options)
+    if not disabled:
+        return
+    for platform, descriptions in GROUPED_ENTITIES:
+        for description in descriptions:
+            if description.entity_group in disabled:
+                yield Removal(
+                    platform,
+                    description.key,
+                    f"Removed %s - its group {description.entity_group} is "
+                    "switched off",
+                )
+
+
+# While a group is switched off in the options dialog its entities are not
+# created (`LuxtronikCoordinator.entity_active`); this removes the registry
+# entries an earlier setup made, so they don't linger as "no longer
+# provided". Ticking the group again creates them at the next setup. Saving
+# the options reloads the entry, so this runs right after the change.
+DISABLED_ENTITY_GROUPS = CleanupRule(
+    name="disabled_entity_groups",
+    issue="#880",
+    added_in="2026.12.06",
+    lifetime=Lifetime.PERMANENT,
+    candidates=_disabled_entity_groups,
+)
+
+
+def _replaced_compressor_frequency(ctx: CleanupContext) -> Iterator[Removal]:
+    def active(key: SK) -> bool:
+        # A key can have several descriptions with exclusive gates (fan_speed).
+        return any(ctx.coordinator.entity_active(d) for d in SENSORS if d.key == key)
+
+    if active(SK.COMPRESSOR_SPEED) and not active(SK.PUMP_FREQUENCY):
+        yield Removal(
+            Platform.SENSOR,
+            SK.PUMP_FREQUENCY,
+            "Removed %s - an air inverter reports its compressor speed in rpm, "
+            "see the new Compressor speed sensor",
+        )
+
+
+# 2026.11.15 created "Compressor frequency" (Hz), enabled by default, on every
+# inverter. Air inverters now get "Compressor speed" (rpm) instead. Only acts
+# when the live gates say the replacement is created and the replaced sensor
+# is not; a unit whose gate registers are missing keeps everything.
+REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
+    name="replaced_compressor_frequency",
+    issue="#863",
+    added_in="2026.11.18",
+    lifetime=Lifetime.ONE_OFF,
+    candidates=_replaced_compressor_frequency,
+)
+
 CLEANUP_RULES: tuple[CleanupRule, ...] = (
     LEGACY_SMART_GRID_SWITCH,
     WITHDRAWN_VENTILATION_SCHEDULES,
     EFFICIENCY_PUMP_PERCENTAGE_SENSORS,
+    UNDETECTED_SOLAR,
+    UNCONFIGURED_MIXING_CIRCUIT,
+    CHARGING_PUMP_CIRCULATION_SENSOR,
+    UNSUPPORTED_ENTITIES,
+    DISABLED_ENTITY_GROUPS,
+    REPLACED_COMPRESSOR_FREQUENCY,
 )
 
 

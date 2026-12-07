@@ -3,7 +3,7 @@
 # region Imports
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -29,8 +29,7 @@ from homeassistant.helpers.entity_registry import (
 )
 
 from . import log_capture  # noqa: F401 - attaches the diagnostics log-capture handler
-from .binary_sensor_entities_predefined import BINARY_SENSORS
-from .common import normalize_write_value, register_beyond_block
+from .common import normalize_write_value
 from .const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
@@ -40,26 +39,15 @@ from .const import (
     DOMAIN,
     LOGGER,
     MIN_HA_VERSION,
-    MK_CONFIGURED_TYPES,
-    MK_HEATING_TYPES,
     PLATFORMS,
     SERVICE_WRITE,
     SERVICE_WRITE_SCHEMA,
     WRITABLE_PARAMETER_PREFIXES,
     DeviceKey,
-    LuxCalculation as LC,
-    LuxParameter as LP,
-    LuxVisibility as LV,
     SensorKey as SK,
 )
 from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
-from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
-from .model import LuxtronikEntityDescription
-from .number_entities_predefined import NUMBER_SENSORS
-from .registry_cleanup import async_remove_stale_entities
-from .select_entities_predefined import SELECT_ENTITIES
-from .sensor_entities_predefined import SENSORS
-from .switch_entities_predefined import SWITCHES
+from .registry_cleanup import async_remove_stale_entities, solar_ruled_out
 
 # endregion Imports
 
@@ -134,12 +122,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     coordinator.async_register_devices()
     await _async_delete_legacy_devices(hass, entry, coordinator)
     async_remove_stale_entities(hass, entry, coordinator)
-    await _async_remove_undetected_solar_entities(hass, entry, coordinator)
-    await _async_remove_unconfigured_mixing_circuit_entities(hass, entry, coordinator)
-    await _async_remove_charging_pump_circulation_sensor(hass, entry, coordinator)
-    await _async_remove_unsupported_entities(hass, entry, coordinator)
-    await _async_remove_disabled_group_entities(hass, entry)
-    await _async_remove_replaced_compressor_frequency(hass, entry, coordinator)
+    await _async_remove_empty_dhw_device(hass, entry, coordinator)
 
     entry.async_on_unload(entry.add_update_listener(update_listener))
 
@@ -494,115 +477,25 @@ async def _rename_curve_entities(
     )
 
 
-async def _async_remove_replaced_sensor(
-    hass: HomeAssistant,
-    config_entry: ConfigEntry,
-    coordinator: LuxtronikCoordinator,
-    replaced: SK,
-    replacement: SK,
-    reason: str,
-) -> None:
-    """Drop a sensor entity that another sensor replaces on this unit.
-
-    A released sensor whose gate is later narrowed leaves its registry entry
-    behind as "no longer provided" on the units it no longer covers. Gated on
-    live detection like the solar cleanup below.
-
-    Removing is destructive (it drops the user's name, area and labels), so it
-    only happens when the live gates say the replacement is created and the
-    replaced sensor is not. A unit whose gate registers are missing keeps
-    everything.
-    """
-
-    def active(key: SK) -> bool:
-        # A key can have several descriptions with exclusive gates (fan_speed).
-        return any(coordinator.entity_active(d) for d in SENSORS if d.key == key)
-
-    if not active(replacement) or active(replaced):
-        return
-    unique_id = f"{P.SENSOR}.{config_entry.data[CONF_HA_SENSOR_PREFIX]}_{replaced}"
-    ent_reg = async_get(hass)
-    entity_id = ent_reg.async_get_entity_id(P.SENSOR, DOMAIN, unique_id)
-    if entity_id is not None:
-        ent_reg.async_remove(entity_id)
-        LOGGER.info("Removed %s - %s", entity_id, reason)
-
-
-async def _async_remove_replaced_compressor_frequency(
+async def _async_remove_empty_dhw_device(
     hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
 ) -> None:
-    """Drop the Hz compressor sensor where the rpm one replaces it (#863).
-
-    2026.11.15 created "Compressor frequency" (Hz), enabled by default, on
-    every inverter. Air inverters now get "Compressor speed" (rpm) instead.
-    """
-    await _async_remove_replaced_sensor(
-        hass,
-        config_entry,
-        coordinator,
-        SK.PUMP_FREQUENCY,
-        SK.COMPRESSOR_SPEED,
-        "an air inverter reports its compressor speed in rpm, "
-        "see the new Compressor speed sensor",
-    )
-
-
-_SOLAR_VISIBILITIES = (
-    LV.V0038_SOLAR_COLLECTOR,
-    LV.V0039_SOLAR_BUFFER,
-    LV.V0250_SOLAR,
-)
-
-
-async def _async_remove_undetected_solar_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
-) -> None:
-    """Drop solar entities left behind by the old solar heuristic (#820).
-
-    Until 2026.10 it detected solar on 19 of the 33 heat pumps in the
-    diagnostics corpus, none of which has it. The fixed heuristic no longer
-    creates those entities, but their registry entries would linger as "no
-    longer provided". Same lazy approach as the SmartGrid switch above, but
-    gated on the live detection: on a unit that does have solar they are the
-    real thing.
-
-    A controller that does not return V0250 at all is left alone: every
-    unit in the corpus returns it, so its absence means an unknown register
-    layout, not "no solar". Removing is destructive (it drops the user's
-    name, area and labels), and a false negative would do it to a real
-    solar install.
+    """Drop the hot water device once solar is ruled out and it holds nothing.
 
     Until #880 the solar entities sat on the DHW device itself; they now sit
     on the Solar child device under it. On a unit without hot water they were
     the only thing that put the DHW device in the registry, so it goes too
-    once nothing is left on it - that also tidies an empty DHW device on a
-    heating-only unit that never had phantom solar. Without solar the Solar
-    child is not in `device_infos`, so `_async_delete_legacy_devices` has
-    already pruned it.
+    once `registry_cleanup.UNDETECTED_SOLAR` has removed them and nothing is
+    left on it - that also tidies an empty DHW device on a heating-only unit
+    that never had phantom solar. Without solar the Solar child is not in
+    `device_infos`, so `_async_delete_legacy_devices` has already pruned it.
+
+    Runs after the whole cleanup table, so a device another rule emptied goes
+    on the same setup.
     """
-    if coordinator.get_value(LV.V0250_SOLAR) is None or coordinator.has_solar:
+    if not solar_ruled_out(coordinator) or coordinator.has_domestic_water:
         return
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
     ent_reg = async_get(hass)
-    for platform, descriptions in (
-        (P.BINARY_SENSOR, BINARY_SENSORS),
-        (P.NUMBER, NUMBER_SENSORS),
-        (P.SENSOR, SENSORS),
-    ):
-        for description in descriptions:
-            if description.visibility not in _SOLAR_VISIBILITIES:
-                continue
-            # Mirrors the entity_id/unique_id the platforms assign.
-            unique_id = f"{platform}.{prefix}_{description.key}"
-            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
-            if entity_id is not None:
-                ent_reg.async_remove(entity_id)
-                LOGGER.info(
-                    "Removed %s - solar is not present on this heat pump",
-                    entity_id,
-                )
-    if coordinator.has_domestic_water:
-        return
     dev_reg = dr.async_get(hass)
     # `async_get_device(identifiers=...)` is deprecated since HA 2026.9 and
     # removed in 2027.8; identifiers are only unique within a config entry.
@@ -613,191 +506,6 @@ async def _async_remove_undetected_solar_entities(
     if not async_entries_for_device(ent_reg, device.id, include_disabled_entities=True):
         dev_reg.async_remove_device(device.id)
         LOGGER.info("Removed the empty hot water device - no hot water detected")
-
-
-_MIXING_CIRCUIT_TYPES = (
-    LP.P0042_MIXING_CIRCUIT1_TYPE,
-    LP.P0130_MIXING_CIRCUIT2_TYPE,
-    LP.P0780_MIXING_CIRCUIT3_TYPE,
-)
-
-
-async def _async_remove_unconfigured_mixing_circuit_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
-) -> None:
-    """Drop a mixing circuit's entities once its type says it is unused (#880).
-
-    Until 2026.11 the curves, mode selects and flow sensors of all three
-    circuits were created on every heat pump, though MK2 heats on only 2 of
-    the 39 in the diagnostics corpus. Their `entity_active` gates on the
-    circuit type now stop creating them, but existing registry entries would
-    linger as "no longer provided" on the heating device. Same approach as
-    the solar entities above: lazy, and gated on the live registers.
-
-    Removing is destructive (it drops the user's name, area and labels), so it
-    only happens when the circuit type decided: an entity is left alone when
-    the type register or its own register was not returned. The cooling
-    targets, gated on the same registers since #773, are not touched.
-    """
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    ent_reg = async_get(hass)
-    for platform, descriptions in (
-        (P.NUMBER, NUMBER_SENSORS),
-        (P.SELECT, SELECT_ENTITIES),
-        (P.SENSOR, SENSORS),
-    ):
-        for description in descriptions:
-            gates = [
-                key
-                for key, formula in description.entity_active
-                if key in _MIXING_CIRCUIT_TYPES
-                and formula in (MK_HEATING_TYPES, MK_CONFIGURED_TYPES)
-            ]
-            if not gates or any(coordinator.get_value(key) is None for key in gates):
-                continue
-            if coordinator.get_value(description.luxtronik_key) is None:
-                continue
-            if coordinator.entity_active(description):
-                continue
-            # Mirrors the entity_id/unique_id the platforms assign.
-            unique_id = f"{platform}.{prefix}_{description.key}"
-            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
-            if entity_id is not None:
-                ent_reg.async_remove(entity_id)
-                LOGGER.info(
-                    "Removed %s - its mixing circuit is not configured",
-                    entity_id,
-                )
-
-
-async def _async_remove_charging_pump_circulation_sensor(
-    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
-) -> None:
-    """Drop the circulation pump sensor where hot water output 2 is BLP (#880).
-
-    Until 2026.12 `dhw_circulation_pump` was created, disabled by default, on
-    units whose output is the charging pump (P0085 = 1), as a duplicate of
-    `dhw_charging_pump` on the same output. It now carries the circulation
-    gate like the other circulation entities, so its registry entry would
-    linger as "no longer provided". `dhw_charging_pump` stays.
-
-    Removing is destructive, so it only happens when P0085 was returned and
-    reads charging pump.
-    """
-    if not coordinator.gate_condition_fails(LP.P0085_DHW_CHARGING_PUMP, "!= 1"):
-        return
-    unique_id = (
-        f"{P.BINARY_SENSOR}.{config_entry.data[CONF_HA_SENSOR_PREFIX]}"
-        f"_{SK.DHW_CIRCULATION_PUMP}"
-    )
-    ent_reg = async_get(hass)
-    entity_id = ent_reg.async_get_entity_id(P.BINARY_SENSOR, DOMAIN, unique_id)
-    if entity_id is not None:
-        ent_reg.async_remove(entity_id)
-        LOGGER.info(
-            "Removed %s - hot water output 2 is the charging pump, "
-            "not a circulation pump",
-            entity_id,
-        )
-
-
-def _unsupported_reason(
-    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
-) -> str | None:
-    """Why this heat pump can never have the entity, or None if it might."""
-    if register_beyond_block(coordinator.data, description.luxtronik_key):
-        return "this controller does not provide its register"
-    if any(
-        key == LC.C0078_MODEL_CODE and coordinator.gate_condition_fails(key, formula)
-        for key, formula in description.entity_active
-    ):
-        return "this heat pump model does not support it"
-    return None
-
-
-async def _async_remove_unsupported_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
-) -> None:
-    """Drop entities this heat pump can never have (#880).
-
-    Before 2026.08.11 every unit got the power and thermal output limitation
-    entities, whose registers (P1158 and up) a controller with a shorter
-    parameter block never sends; on those they sit on "unavailable" for good.
-    The model-gated ones (Silent Mode on anything but an air inverter) are the
-    same once the model rules them out. Neither can change while the
-    integration runs - the block length is the firmware's and the model is
-    the hardware's - so unlike a configuration gate there is nothing to come
-    back to.
-
-    Removing is destructive (it drops the user's name, area and labels), so it
-    only acts on positive evidence: a recorded block that ends before the
-    register, or a model code that was read and rules the entity out. A unit
-    whose block length or model is unknown keeps everything.
-
-    A model condition is trusted as written: a model missing from a list such
-    as AIR_INVERTER_MODELS (LW V4, code 84, is unclassified) loses those
-    entries here, and a later correction of the list brings the entities back
-    without the user's customisations. The gate already keeps them off such
-    a unit, so what is lost is only an entry that was "unavailable" anyway.
-    """
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    ent_reg = async_get(hass)
-    platforms: tuple[tuple[P, Sequence[LuxtronikEntityDescription]], ...] = (
-        (P.BINARY_SENSOR, BINARY_SENSORS),
-        (P.NUMBER, NUMBER_SENSORS),
-        (P.SELECT, SELECT_ENTITIES),
-        (P.SENSOR, SENSORS),
-        (P.SWITCH, SWITCHES),
-    )
-    for platform, descriptions in platforms:
-        # A key can have several descriptions with exclusive model gates
-        # (fan_speed): its entity only goes when none of them can apply.
-        reasons: dict[str, list[str | None]] = {}
-        for description in descriptions:
-            reasons.setdefault(description.key, []).append(
-                _unsupported_reason(coordinator, description)
-            )
-        for key, key_reasons in reasons.items():
-            if None in key_reasons:
-                continue
-            # Mirrors the entity_id/unique_id the platforms assign.
-            unique_id = f"{platform}.{prefix}_{key}"
-            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
-            if entity_id is not None:
-                ent_reg.async_remove(entity_id)
-                LOGGER.info("Removed %s - %s", entity_id, key_reasons[0])
-
-
-async def _async_remove_disabled_group_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry
-) -> None:
-    """Drop the entities of groups switched off in the options dialog (#880).
-
-    While a group is off its entities are not created
-    (`LuxtronikCoordinator.entity_active`); this removes the registry entries
-    an earlier setup made, so they don't linger as "no longer provided".
-    Ticking the group again creates them at the next setup. Saving the
-    options reloads the entry, so this runs right after the change.
-    """
-    disabled = disabled_entity_groups(config_entry.options)
-    if not disabled:
-        return
-    prefix = config_entry.data[CONF_HA_SENSOR_PREFIX]
-    ent_reg = async_get(hass)
-    for platform, descriptions in GROUPED_ENTITIES:
-        for description in descriptions:
-            if description.entity_group not in disabled:
-                continue
-            # Mirrors the entity_id/unique_id the platforms assign.
-            unique_id = f"{platform}.{prefix}_{description.key}"
-            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, unique_id)
-            if entity_id is not None:
-                ent_reg.async_remove(entity_id)
-                LOGGER.info(
-                    "Removed %s - its group %s is switched off",
-                    entity_id,
-                    description.entity_group,
-                )
 
 
 async def _fix_select_entity_unique_ids(
