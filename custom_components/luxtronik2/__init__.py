@@ -353,8 +353,8 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     latest_version = CONFIG_ENTRY_VERSION
 
     if current_version < _MIN_MIGRATABLE_VERSION:
-        # False puts the entry in MIGRATION_ERROR. Without this the loop below
-        # would never advance past a retired version.
+        # False puts the entry in MIGRATION_ERROR. The `else` below would
+        # refuse it too, but only this message names the remedy.
         LOGGER.error(
             "Config entry %s has version %s, which this release can no longer "
             "migrate (versions before %s date from 2023). Remove the "
@@ -383,6 +383,18 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
             await _rename_aux_heater_energy_entities(hass, config_entry)
             await _async_update_config_entry(hass, config_entry, new_data, 10)
             current_version = 10
+
+        else:
+            # A CONFIG_ENTRY_VERSION bump without its step: without this the
+            # loop never advances and Home Assistant hangs at startup.
+            LOGGER.error(
+                "Config entry %s has version %s, which this release has no "
+                "migration step for. Install a fixed release, or report this "
+                "as an issue",
+                config_entry.title,
+                current_version,
+            )
+            return False
 
     LOGGER.info("Migration to version %s successful", current_version)
     return True

@@ -472,6 +472,38 @@ class TestAsyncMigrateEntry:
         assert "Remove the integration and add it again" in caplog.text
 
     @pytest.mark.asyncio
+    async def test_version_without_a_step_is_refused(self, caplog):
+        """A version bump without its step fails instead of looping forever.
+
+        The steps before the gap still run and persist their version, so a
+        release that adds the missing step carries on from there.
+        """
+        hass = MagicMock()
+        entry = _mock_entry(version=CONFIG_ENTRY_VERSION - 1)
+
+        with (
+            patch(
+                "custom_components.luxtronik2.CONFIG_ENTRY_VERSION",
+                CONFIG_ENTRY_VERSION + 1,
+            ),
+            patch(
+                "custom_components.luxtronik2._async_update_config_entry",
+                new_callable=AsyncMock,
+            ) as mock_update,
+            patch(
+                "custom_components.luxtronik2._rename_aux_heater_energy_entities",
+                new_callable=AsyncMock,
+            ),
+        ):
+            result = await async_migrate_entry(hass, entry)
+
+        assert result is False
+        assert [call.args[3] for call in mock_update.call_args_list] == [
+            CONFIG_ENTRY_VERSION
+        ]
+        assert "no migration step" in caplog.text
+
+    @pytest.mark.asyncio
     async def test_migration_from_v7_runs_every_remaining_step(self):
         hass = MagicMock()
         entry = _mock_entry(version=7)
