@@ -7,7 +7,6 @@ from typing import Any, override
 
 from homeassistant.components.climate.const import HVACAction
 from homeassistant.components.water_heater import (
-    ENTITY_ID_FORMAT,
     STATE_ELECTRIC,
     STATE_HEAT_PUMP,
     STATE_PERFORMANCE,
@@ -15,7 +14,7 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntityFeature,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, Platform, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.debounce import Debouncer
@@ -24,7 +23,7 @@ from packaging.version import Version
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, LuxtronikTemperatureEntity, active_descriptions
-from .common import get_sensor_data, key_exists
+from .common import entity_unique_id, get_sensor_data, key_exists
 from .const import (
     CONF_HA_SENSOR_PREFIX,
     DEFAULT_DHW_MAX_TEMPERATURE,
@@ -137,7 +136,9 @@ class LuxtronikWaterHeater(  # type: ignore  # pyright: ignore[reportIncompatibl
         )
 
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+        self.entity_id = entity_unique_id(
+            Platform.WATER_HEATER, prefix, description.key
+        )
         self._attr_unique_id = self.entity_id
 
         self._temperature_unit = description.temperature_unit

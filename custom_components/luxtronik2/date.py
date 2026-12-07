@@ -3,16 +3,16 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from homeassistant.components.date import (
-    ENTITY_ID_FORMAT,  # pyright: ignore[reportAttributeAccessIssue]
     DateEntity,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, active_descriptions
-from .common import get_sensor_data
+from .common import entity_unique_id, get_sensor_data
 from .const import (
     CONF_HA_SENSOR_PREFIX,
     DeviceKey,
@@ -59,7 +59,7 @@ class LuxtronikDateEntity(LuxtronikEntity[LuxtronikDateEntityDescription], DateE
         )
 
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+        self.entity_id = entity_unique_id(Platform.DATE, prefix, description.key)
         self._attr_unique_id = self.entity_id
         self._attr_native_value = None
 
