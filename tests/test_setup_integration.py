@@ -408,17 +408,43 @@ async def test_unload_disconnects_client_and_unregisters_service(
     assert not hass.services.has_service(DOMAIN, SERVICE_WRITE)
 
 
-async def test_migration_from_v1_reaches_current_version(
+async def test_migration_from_v7_reaches_current_version(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Setting up a v1 entry runs the real async_migrate_entry up to CONFIG_ENTRY_VERSION (I10 regression net).
+    """The oldest migratable entry runs the real migration and loads.
 
-    Going through `hass.config_entries.async_setup` (rather than calling
-    `async_migrate_entry` directly) matters: HA only allows
-    `async_config_entry_first_refresh` - used by the v1 step's
-    `connect_and_get_coordinator` call - while the entry is in
-    `SETUP_IN_PROGRESS`, which only the real setup flow puts it in.
+    Goes through `hass.config_entries.async_setup` rather than calling
+    `async_migrate_entry` directly, so HA's own version handling and the
+    entity registry the rename steps touch are the real ones.
     """
+    client = FakeLuxtronikClient(
+        host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
+    )
+    _patch_client(monkeypatch, client)
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=7,
+        data={
+            CONF_HOST: "192.168.1.100",
+            CONF_PORT: DEFAULT_PORT,
+            CONF_HA_SENSOR_PREFIX: "luxtronik",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.version == CONFIG_ENTRY_VERSION
+    assert entry.data[CONF_HA_SENSOR_PREFIX] == "luxtronik"
+
+
+async def test_retired_entry_version_ends_in_migration_error(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 2023 entry (version 1-6) is refused instead of half-migrated."""
     client = FakeLuxtronikClient(
         host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
     )
@@ -431,16 +457,11 @@ async def test_migration_from_v1_reaches_current_version(
     )
     entry.add_to_hass(hass)
 
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.state is ConfigEntryState.LOADED
-    assert entry.version == CONFIG_ENTRY_VERSION
-    # The v1 step hardcodes the legacy prefix "luxtronik" (not the domain
-    # "luxtronik2"); later steps only fill CONF_HA_SENSOR_PREFIX in if it's
-    # still absent, so a v1 entry keeps "luxtronik" through to the latest
-    # version.
-    assert entry.data[CONF_HA_SENSOR_PREFIX] == "luxtronik"
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR
+    assert entry.version == 1
 
 
 async def test_write_service_device_id_resolves_through_device_registry(

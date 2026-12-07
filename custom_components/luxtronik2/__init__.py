@@ -12,7 +12,6 @@ from homeassistant.const import (
     ATTR_DEVICE_ID,
     CONF_HOST,
     CONF_PORT,
-    CONF_TIMEOUT,
     MAJOR_VERSION,
     MINOR_VERSION,
     Platform as P,
@@ -37,10 +36,7 @@ from .const import (
     ATTR_VALUE,
     CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
-    CONF_MAX_DATA_LENGTH,
     CONFIG_ENTRY_VERSION,
-    DEFAULT_MAX_DATA_LENGTH,
-    DEFAULT_TIMEOUT,
     DOMAIN,
     LOGGER,
     MIN_HA_VERSION,
@@ -121,9 +117,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     # Clear any previous connection failure issue
     ir.async_delete_issue(hass, DOMAIN, f"connection_failed_{entry.entry_id}")
 
-    # Resolve unique_id lazily for entries that migrated from version 1
-    # without a live device (see I10) - runs once, on the first successful
-    # connection after migration.
+    # Resolve unique_id lazily for entries an earlier release migrated from
+    # version 1 without a live device (see I10) - runs once, on the first
+    # successful connection after that migration.
     if entry.unique_id is None:
         hass.config_entries.async_update_entry(entry, unique_id=coordinator.unique_id)
 
@@ -343,58 +339,37 @@ async def update_listener(
     await hass.config_entries.async_reload(config_entry.entry_id)
 
 
+# Config entries older than this were last written by a 2023 release. The
+# steps that brought them forward (prefix defaults, the 2023 entity renames)
+# were retired in 2026.12: no install in Home Assistant's analytics still ran
+# a release that old. Such an entry has to be removed and added again.
+_MIN_MIGRATABLE_VERSION = 7
+
+
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     """Migrate old entry to the latest version."""
     _check_ha_version()
     current_version = config_entry.version
     latest_version = CONFIG_ENTRY_VERSION
 
+    if current_version < _MIN_MIGRATABLE_VERSION:
+        # False puts the entry in MIGRATION_ERROR. Without this the loop below
+        # would never advance past a retired version.
+        LOGGER.error(
+            "Config entry %s has version %s, which this release can no longer "
+            "migrate (versions before %s date from 2023). Remove the "
+            "integration and add it again",
+            config_entry.title,
+            current_version,
+            _MIN_MIGRATABLE_VERSION,
+        )
+        return False
+
     while current_version < latest_version:
         LOGGER.debug("Starting migration from version %s", current_version)
         new_data = {**config_entry.data}
 
-        if current_version == 1:
-            # Pure data transform - no live device required (see I10). The
-            # unique_id can't be derived from stored entry data alone; it is
-            # resolved lazily in async_setup_entry, where ConfigEntryNotReady
-            # gives automatic retries if the heat pump is offline.
-            if CONF_HA_SENSOR_PREFIX not in new_data:
-                new_data[CONF_HA_SENSOR_PREFIX] = "luxtronik"
-            await _async_update_config_entry(hass, config_entry, new_data, 2)
-            current_version = 2
-
-        elif current_version == 2:
-            # Pure data transform - no live device required (see I10 follow-up).
-            # Legacy device pruning now happens lazily in async_setup_entry.
-            await _async_update_config_entry(hass, config_entry, new_data, 3)
-            current_version = 3
-
-        elif current_version == 3:
-            if CONF_HA_SENSOR_PREFIX not in new_data and (
-                DOMAIN == "luxtronik2"
-                or len(hass.config_entries.async_entries("luxtronik2")) > 0
-            ):
-                new_data[CONF_HA_SENSOR_PREFIX] = "luxtronik2"
-            await _async_update_config_entry(hass, config_entry, new_data, 4)
-            current_version = 4
-
-        elif current_version == 4:
-            await _async_update_config_entry(hass, config_entry, new_data, 5)
-            current_version = 5
-
-        elif current_version == 5:
-            await _rename_entities(hass, config_entry)
-            new_data[CONF_TIMEOUT] = DEFAULT_TIMEOUT
-            new_data[CONF_MAX_DATA_LENGTH] = DEFAULT_MAX_DATA_LENGTH
-            await _async_update_config_entry(hass, config_entry, new_data, 6)
-            current_version = 6
-
-        elif current_version == 6:
-            await _rename_cooling_entities(hass, config_entry)
-            await _async_update_config_entry(hass, config_entry, new_data, 7)
-            current_version = 7
-
-        elif current_version == 7:
+        if current_version == 7:
             await _rename_curve_entities(hass, config_entry)
             await _async_update_config_entry(hass, config_entry, new_data, 8)
             current_version = 8
@@ -418,111 +393,6 @@ async def _async_update_config_entry(
 ) -> None:
     """Update config entry with new data and version."""
     hass.config_entries.async_update_entry(config_entry, data=data, version=version)
-
-
-async def _rename_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry
-):  # pragma: no cover
-    """Rename all entities for version 5 migration."""
-    await _up_many(
-        hass,
-        config_entry,
-        {
-            P.SENSOR: [
-                ("pump_frequency", SK.PUMP_FREQUENCY),
-                ("room_thermostat_temperature", SK.ROOM_THERMOSTAT_TEMPERATURE),
-                (
-                    "room_thermostat_temperature_target",
-                    SK.ROOM_THERMOSTAT_TEMPERATURE_TARGET,
-                ),
-            ],
-            P.BINARY_SENSOR: [
-                ("evu_unlocked", SK.EVU_UNLOCKED),
-                ("compressor", SK.COMPRESSOR),
-                ("pump_flow", SK.PUMP_FLOW),
-                ("compressor_heater", SK.COMPRESSOR_HEATER),
-                ("defrost_valve", SK.DEFROST_VALVE),
-                ("additional_heat_generator", SK.ADDITIONAL_HEAT_GENERATOR),
-                ("disturbance_output", SK.DISTURBANCE_OUTPUT),
-                ("circulation_pump_heating", SK.CIRCULATION_PUMP_HEATING),
-                ("additional_circulation_pump", SK.ADDITIONAL_CIRCULATION_PUMP),
-                ("approval_cooling", SK.APPROVAL_COOLING),
-            ],
-            P.NUMBER: [
-                ("release_second_heat_generator", SK.RELEASE_SECOND_HEAT_GENERATOR),
-                (
-                    "release_time_second_heat_generator",
-                    SK.RELEASE_TIME_SECOND_HEAT_GENERATOR,
-                ),
-                ("heating_target_correction", SK.HEATING_TARGET_CORRECTION),
-                ("pump_optimization_time", SK.PUMP_OPTIMIZATION_TIME),
-                ("heating_threshold_temperature", SK.HEATING_THRESHOLD_TEMPERATURE),
-                (
-                    "heating_min_flow_out_temperature",
-                    SK.HEATING_MIN_FLOW_OUT_TEMPERATURE,
-                ),
-                (
-                    "heating_circuit_curve1_temperature",
-                    SK.HEATING_CURVE_END_TEMPERATURE,
-                ),
-                (
-                    "heating_circuit_curve2_temperature",
-                    SK.HEATING_CURVE_PARALLEL_SHIFT_TEMPERATURE,
-                ),
-                (
-                    "heating_circuit_curve_night_temperature",
-                    SK.HEATING_CURVE_NIGHT_TEMPERATURE,
-                ),
-                (
-                    "heating_night_lowering_to_temperature",
-                    SK.HEATING_NIGHT_LOWERING_TO_TEMPERATURE,
-                ),
-                ("heating_hysteresis", SK.HEATING_HYSTERESIS),
-                (
-                    "heating_max_flow_out_increase_temperature",
-                    SK.HEATING_MAX_FLOW_OUT_INCREASE_TEMPERATURE,
-                ),
-                (
-                    "heating_maximum_circulation_pump_speed",
-                    SK.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
-                ),
-                (
-                    "heating_room_temperature_impact_factor",
-                    SK.HEATING_ROOM_TEMPERATURE_IMPACT_FACTOR,
-                ),
-            ],
-            P.SWITCH: [
-                ("remote_maintenance", SK.REMOTE_MAINTENANCE),
-                ("efficiency_pump", SK.EFFICIENCY_PUMP),
-                ("pump_heat_control", SK.PUMP_HEAT_CONTROL),
-                ("heating", SK.HEATING),
-                ("pump_optimization", SK.PUMP_OPTIMIZATION),
-                ("heating_threshold", SK.HEATING_THRESHOLD),
-                ("domestic_water", SK.DOMESTIC_WATER),
-                ("cooling", SK.COOLING),
-            ],
-            P.CLIMATE: [
-                ("heating", SK.HEATING),
-                ("cooling", SK.COOLING),
-            ],
-        },
-    )
-
-
-async def _rename_cooling_entities(
-    hass: HomeAssistant, config_entry: ConfigEntry
-):  # pragma: no cover
-    await _up_many(
-        hass,
-        config_entry,
-        {
-            P.NUMBER: [
-                ("cooling_threshold_temperature", SK.COOLING_OUTDOOR_TEMP_THRESHOLD),
-                ("cooling_start_delay_hours", SK.COOLING_START_DELAY_HOURS),
-                ("cooling_stop_delay_hours", SK.COOLING_STOP_DELAY_HOURS),
-            ]
-        },
-    )
 
 
 async def _rename_aux_heater_energy_entities(
