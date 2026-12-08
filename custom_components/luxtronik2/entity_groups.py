@@ -3,7 +3,7 @@
 A grouped description names its `EntityGroup`. While the user has that group
 switched off, `LuxtronikCoordinator.entity_active` treats the entity as not
 existing, and setup removes its registry entry
-(`_async_remove_disabled_group_entities`).
+(`registry_cleanup.DISABLED_ENTITY_GROUPS`).
 """
 
 from __future__ import annotations

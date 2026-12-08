@@ -16,7 +16,7 @@ from aiohttp import (
 )
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, EntityCategory
+from homeassistant.const import STATE_UNAVAILABLE, EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -24,6 +24,7 @@ from packaging.version import Version
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity
+from .common import entity_unique_id
 from .const import (
     CHANGELOG_URL,
     CONF_HA_SENSOR_PREFIX,
@@ -100,7 +101,7 @@ class LuxtronikUpdateEntity(  # type: ignore  # pyright: ignore[reportIncompatib
             device_info_ident=DeviceKey.heatpump,
         )
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = f"update.{prefix}_{description.key}"
+        self.entity_id = entity_unique_id(Platform.UPDATE, prefix, description.key)
         self._attr_unique_id = self.entity_id
 
     async def async_added_to_hass(self) -> None:  # pragma: no cover

@@ -9,7 +9,6 @@ from time import monotonic
 from typing import Any, ClassVar, override
 
 from homeassistant.components.climate import (
-    ENTITY_ID_FORMAT,
     PRESET_AWAY,
     PRESET_BOOST,
     PRESET_COMFORT,
@@ -25,6 +24,7 @@ from homeassistant.const import (
     # PRECISION_HALVES,
     PRECISION_TENTHS,
     STATE_UNKNOWN,
+    Platform,
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
@@ -35,7 +35,7 @@ from homeassistant.helpers.restore_state import ExtraStoredData
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, LuxtronikTemperatureEntity, active_descriptions
-from .common import get_sensor_data, state_as_number_or_none
+from .common import entity_unique_id, get_sensor_data, state_as_number_or_none
 from .const import (
     CONF_HA_SENSOR_INDOOR_TEMPERATURE,
     CONF_HA_SENSOR_PREFIX,
@@ -396,7 +396,7 @@ class LuxtronikThermostat(  # type: ignore  # pyright: ignore[reportIncompatible
         self._set_luxtronik_key_attributes()
 
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key.value}")  # pyright: ignore[reportAttributeAccessIssue]
+        self.entity_id = entity_unique_id(Platform.CLIMATE, prefix, description.key)
         self._attr_unique_id = self.entity_id
 
         self._temperature_unit = description.temperature_unit

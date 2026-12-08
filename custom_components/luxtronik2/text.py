@@ -7,10 +7,10 @@ import re
 
 from homeassistant.components.text import (
     DOMAIN as TEXT_DOMAIN,
-    ENTITY_ID_FORMAT,  # pyright: ignore[reportAttributeAccessIssue]
     TextEntity,
     TextMode,
 )
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -22,7 +22,7 @@ from homeassistant.helpers.entity_registry import (
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity
-from .common import get_sensor_data, key_exists
+from .common import entity_unique_id, get_sensor_data, key_exists
 from .const import (
     CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
@@ -56,12 +56,11 @@ def _timer_schedule_unique_id(
 ) -> str:
     """Return the unique_id of a schedule entity.
 
-    Today this is also its default entity_id. The format lives here only, so
-    decoupling unique_id from entity_id later (HA best practice) is a
-    single-site change plus a registry migration.
+    Today this is also its default entity_id; `common.entity_unique_id` holds
+    the format for every platform.
     """
     prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-    return ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+    return entity_unique_id(Platform.TEXT, prefix, description.key)
 
 
 def _active_schedule_descriptions(

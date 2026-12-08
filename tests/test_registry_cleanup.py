@@ -1,0 +1,1047 @@
+"""Tests for custom_components.luxtronik2.registry_cleanup."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from datetime import date, timedelta
+import json
+import logging
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+import warnings
+
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TIMEOUT, Platform
+import pytest
+
+from conftest import make_coordinator_data
+from custom_components.luxtronik2 import _MIN_MIGRATABLE_VERSION, MIGRATION_ADDED_IN
+from custom_components.luxtronik2.const import (
+    CONF_HA_SENSOR_PREFIX,
+    CONF_MAX_DATA_LENGTH,
+    CONFIG_ENTRY_VERSION,
+    DEFAULT_MAX_DATA_LENGTH,
+    DEFAULT_PORT,
+    DEFAULT_TIMEOUT,
+    DOMAIN,
+    DeviceKey,
+    SensorKey as SK,
+)
+from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
+from custom_components.luxtronik2.registry_cleanup import (
+    CHARGING_PUMP_CIRCULATION_SENSOR,
+    CLEANUP_RULES,
+    DISABLED_ENTITY_GROUPS,
+    EFFICIENCY_PUMP_PERCENTAGE_SENSORS,
+    LEGACY_SMART_GRID_SWITCH,
+    REPLACED_COMPRESSOR_FREQUENCY,
+    UNCONFIGURED_MIXING_CIRCUIT,
+    UNDETECTED_SOLAR,
+    UNSUPPORTED_ENTITIES,
+    WITHDRAWN_VENTILATION_SCHEDULES,
+    CleanupRule,
+    Lifetime,
+    Removal,
+    async_remove_stale_entities,
+    release_date,
+    retirement_due,
+)
+
+_ENTRY_DATA = {
+    CONF_HOST: "192.168.1.100",
+    CONF_PORT: DEFAULT_PORT,
+    CONF_TIMEOUT: DEFAULT_TIMEOUT,
+    CONF_MAX_DATA_LENGTH: DEFAULT_MAX_DATA_LENGTH,
+    CONF_HA_SENSOR_PREFIX: DOMAIN,
+}
+
+_ENTITY_REGISTRY = "custom_components.luxtronik2.registry_cleanup.er.async_get"
+
+
+def _mock_entry(prefix: str = DOMAIN):
+    entry = MagicMock()
+    entry.data = {**_ENTRY_DATA, CONF_HA_SENSOR_PREFIX: prefix}
+    entry.entry_id = "test_entry_id"
+    entry.options = {}
+    return entry
+
+
+def _fake_registry(registered: dict[str, str]) -> MagicMock:
+    """An entity registry holding `registered` (unique id -> entity id)."""
+    ent_reg = MagicMock()
+    ent_reg.async_get_entity_id.side_effect = lambda _platform, _domain, uid: (
+        registered.get(uid)
+    )
+    return ent_reg
+
+
+def _rule(name: str, *removals: Removal) -> CleanupRule:
+    return CleanupRule(
+        name=name,
+        issue=None,
+        added_in="2026.12.06",
+        lifetime=Lifetime.ONE_OFF,
+        candidates=lambda _ctx: removals,
+    )
+
+
+def _run(ent_reg, rules, entry=None, coordinator=None) -> list[str]:
+    with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+        async_remove_stale_entities(
+            MagicMock(), entry or _mock_entry(), coordinator or MagicMock(), rules
+        )
+    return [c.args[0] for c in ent_reg.async_remove.call_args_list]
+
+
+# ===========================================================================
+# The runner
+# ===========================================================================
+
+
+class TestRunner:
+    def test_runner_removes_each_registered_candidate_and_logs_it(self, caplog):
+        ent_reg = _fake_registry({"sensor.luxtronik2_a": "sensor.renamed"})
+        rule = _rule("a", Removal(Platform.SENSOR, "a", "Removed %s - gone"))
+        with caplog.at_level(logging.INFO):
+            removed = _run(ent_reg, (rule,))
+        assert removed == ["sensor.renamed"]
+        assert "Removed sensor.renamed - gone" in caplog.text
+
+    def test_runner_uses_the_entry_prefix(self):
+        ent_reg = _fake_registry({})
+        rule = _rule("a", Removal(Platform.SENSOR, "a", "Removed %s"))
+        _run(ent_reg, (rule,), entry=_mock_entry("luxtronik"))
+        ent_reg.async_get_entity_id.assert_called_once_with(
+            "sensor", DOMAIN, "sensor.luxtronik_a"
+        )
+
+    def test_runner_skips_unregistered_candidates(self, caplog):
+        ent_reg = _fake_registry({})
+        rule = _rule("a", Removal(Platform.SENSOR, "a", "Removed %s"))
+        with caplog.at_level(logging.INFO):
+            removed = _run(ent_reg, (rule,))
+        assert removed == []
+        assert not [r for r in caplog.records if r.levelno == logging.INFO]
+
+    def test_runner_runs_rules_in_table_order(self):
+        ent_reg = _fake_registry(
+            {"switch.luxtronik2_b": "switch.b", "sensor.luxtronik2_a": "sensor.a"}
+        )
+        rules = (
+            _rule("b", Removal(Platform.SWITCH, "b", "Removed %s")),
+            _rule("a", Removal(Platform.SENSOR, "a", "Removed %s")),
+        )
+        assert _run(ent_reg, rules) == ["switch.b", "sensor.a"]
+
+
+# ===========================================================================
+# LEGACY_SMART_GRID_SWITCH
+# ===========================================================================
+
+
+class TestRemoveLegacySmartGridSwitch:
+    """P1030 became a select, so its switch entity has to go (#500/#669).
+
+    Left behind, HA restores it as an unavailable entity with no name, and
+    any automation still calling switch.turn_on on it fails silently.
+    """
+
+    def test_removes_the_switch_entity(self):
+        hass = MagicMock()
+        entry = _mock_entry()
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.return_value = "switch.luxtronik2_smartgrid"
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                hass, entry, MagicMock(), (LEGACY_SMART_GRID_SWITCH,)
+            )
+        ent_reg.async_get_entity_id.assert_called_once_with(
+            "switch", DOMAIN, "switch.luxtronik2_smartgrid"
+        )
+        ent_reg.async_remove.assert_called_once_with("switch.luxtronik2_smartgrid")
+
+    def test_does_nothing_when_the_switch_was_never_registered(self):
+        hass = MagicMock()
+        entry = _mock_entry()
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.return_value = None
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                hass, entry, MagicMock(), (LEGACY_SMART_GRID_SWITCH,)
+            )
+        ent_reg.async_remove.assert_not_called()
+
+
+class TestRemoveEfficiencyPumpPercentageSensors:
+    """Pre-release 2026.11.30 made the series-3 efficiency pump percentages
+    read-only sensors; they are numbers again (#904), so the sensor registry
+    entries would linger as "no longer provided".
+    """
+
+    _UNIQUE_IDS = {
+        "sensor.luxtronik2_efficiency_pump_nominal_percentage": "sensor.a",
+        "sensor.luxtronik2_efficiency_pump_minimal_percentage": "sensor.b",
+    }
+
+    def test_removes_both_sensor_entities(self):
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda platform, domain, uid: (
+            self._UNIQUE_IDS.get(uid)
+            if (platform, domain) == ("sensor", DOMAIN)
+            else None
+        )
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(),
+                _mock_entry(),
+                MagicMock(),
+                (EFFICIENCY_PUMP_PERCENTAGE_SENSORS,),
+            )
+        assert sorted(c.args[0] for c in ent_reg.async_remove.call_args_list) == [
+            "sensor.a",
+            "sensor.b",
+        ]
+
+    def test_does_nothing_when_never_registered(self):
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.return_value = None
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(),
+                _mock_entry(),
+                MagicMock(),
+                (EFFICIENCY_PUMP_PERCENTAGE_SENSORS,),
+            )
+        ent_reg.async_remove.assert_not_called()
+
+
+# ===========================================================================
+# WITHDRAWN_VENTILATION_SCHEDULES
+# ===========================================================================
+
+
+class TestRemoveWithdrawnVentilationScheduleEntities:
+    """The ventilation schedule text entities were withdrawn (#789).
+
+    Releases 2026.08.15 - 2026.09.16 registered up to ten of them on a unit
+    with a ventilation module, the active block enabled and the rest
+    disabled by the integration. Nothing would ever touch those entries
+    again: the active one would linger as "no longer provided", the others
+    stay disabled forever. They never held a valid state, so nothing worth
+    keeping is lost by removing them.
+    """
+
+    _KEYS = (
+        "week",
+        "weekday",
+        "weekend",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    )
+
+    def test_removes_every_registered_block(self):
+        hass = MagicMock()
+        entry = _mock_entry()
+        ent_reg = MagicMock()
+        registered = {
+            f"text.luxtronik2_timer_ventilation_schedule_{k}"
+            for k in ("week", "monday")
+        }
+        ent_reg.async_get_entity_id.side_effect = lambda _d, _p, uid: (
+            uid if uid in registered else None
+        )
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                hass, entry, MagicMock(), (WITHDRAWN_VENTILATION_SCHEDULES,)
+            )
+
+        looked_up = {c.args[2] for c in ent_reg.async_get_entity_id.call_args_list}
+        assert looked_up == {
+            f"text.luxtronik2_timer_ventilation_schedule_{k}" for k in self._KEYS
+        }
+        assert all(
+            c.args[:2] == ("text", DOMAIN)
+            for c in ent_reg.async_get_entity_id.call_args_list
+        )
+        removed = {c.args[0] for c in ent_reg.async_remove.call_args_list}
+        assert removed == registered
+
+    def test_does_nothing_without_a_module(self):
+        hass = MagicMock()
+        entry = _mock_entry()
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.return_value = None
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                hass, entry, MagicMock(), (WITHDRAWN_VENTILATION_SCHEDULES,)
+            )
+        ent_reg.async_remove.assert_not_called()
+
+
+# ===========================================================================
+# UNCONFIGURED_MIXING_CIRCUIT
+# ===========================================================================
+
+
+def _mk_unique_ids(circuit: int, *, heating: bool, flow: bool) -> set[str]:
+    ids: set[str] = set()
+    if heating:
+        ids |= {
+            f"number.luxtronik2_heating_curve_circuit{circuit}_{part}_temperature"
+            for part in ("end", "parallel_shift", "night")
+        }
+        ids.add(f"select.luxtronik2_heating_mode_mk{circuit}")
+    if flow:
+        ids |= {
+            f"sensor.luxtronik2_flow_in_circuit{circuit}_temperature",
+            f"sensor.luxtronik2_flow_in_circuit{circuit}_target_temperature",
+        }
+    return ids
+
+
+_ALL_MK_UNIQUE_IDS = set().union(
+    *(_mk_unique_ids(n, heating=True, flow=True) for n in (1, 2, 3))
+)
+
+
+class TestRemoveUnconfiguredMixingCircuitEntities:
+    """A mixing circuit's entities go once its type says it is not configured.
+
+    Until the circuit type gated them, the curves, mode selects and flow
+    sensors of all three circuits were created on every heat pump; MK2 heats
+    on only 2 of the 39 in the diagnostics corpus. The gate stops creating
+    them, but existing registry entries would linger as "no longer provided"
+    on the heating device - the clutter the gate is meant to remove (#880).
+    """
+
+    _MK_TYPES = ("ID_Einst_MK1Typ_akt", "ID_Einst_MK2Typ_akt", "ID_Einst_MK3Typ_akt")
+
+    @classmethod
+    def _coordinator(cls, types, *, missing=()):
+        parameters = {
+            **{
+                name: value
+                for name, value in zip(cls._MK_TYPES, types, strict=True)
+                if value is not None
+            },
+            **{
+                f"ID_Einst_HzMK{n}{part}_akt": 30.0
+                for n in (1, 2, 3)
+                for part in ("E", "ANH", "ABS")
+            },
+            **{f"ID_Ba_Hz_MK{n}_akt": 0 for n in (1, 2, 3)},
+            "ID_Sollwert_KuCft1_akt": 20.0,
+        }
+        calculations = {
+            **{f"ID_WEB_Temperatur_TFB{n}": 25.0 for n in (1, 2, 3)},
+            **{f"ID_WEB_Sollwert_TVL_MK{n}": 30.0 for n in (1, 2, 3)},
+        }
+        for name in missing:
+            parameters.pop(name, None)
+            calculations.pop(name, None)
+        hass = MagicMock()
+        client = MagicMock()
+        data = make_coordinator_data(parameters=parameters, calculations=calculations)
+        client.parameters = data.parameters
+        client.calculations = data.calculations
+        client.visibilities = data.visibilities
+        with patch("homeassistant.helpers.frame.report_usage"):
+            coord = LuxtronikCoordinator(
+                hass=hass,
+                client=client,
+                config={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+            )
+        coord.data = data
+        return coord
+
+    @staticmethod
+    async def _removed(coord, registered) -> set[str]:
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (UNCONFIGURED_MIXING_CIRCUIT,)
+            )
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    @pytest.mark.asyncio
+    async def test_removes_every_entity_of_unconfigured_circuits(self):
+        coord = self._coordinator((0, 0, 0))
+        assert await self._removed(coord, _ALL_MK_UNIQUE_IDS) == _ALL_MK_UNIQUE_IDS
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_flow_sensors_of_a_cooling_circuit(self):
+        coord = self._coordinator((3, 0, 0))
+        removed = await self._removed(coord, _ALL_MK_UNIQUE_IDS)
+        assert removed == _ALL_MK_UNIQUE_IDS - _mk_unique_ids(
+            1, heating=False, flow=True
+        )
+
+    @pytest.mark.asyncio
+    async def test_keeps_heating_circuits(self):
+        coord = self._coordinator((1, 2, 4))
+        assert await self._removed(coord, _ALL_MK_UNIQUE_IDS) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_a_circuit_whose_type_is_not_returned(self):
+        # Removing drops the user's name, area and labels: without the type
+        # the circuit is not established as unconfigured.
+        coord = self._coordinator((None, 0, 0))
+        removed = await self._removed(coord, _ALL_MK_UNIQUE_IDS)
+        assert removed == _ALL_MK_UNIQUE_IDS - _mk_unique_ids(
+            1, heating=True, flow=True
+        )
+
+    @pytest.mark.asyncio
+    async def test_keeps_an_entity_whose_own_register_is_not_returned(self):
+        # On a configured circuit the gate also says no when the entity's own
+        # register is missing; that is no reason to delete the entry.
+        coord = self._coordinator((1, 1, 1), missing=("ID_WEB_Temperatur_TFB1",))
+        assert await self._removed(coord, _ALL_MK_UNIQUE_IDS) == set()
+
+    @pytest.mark.asyncio
+    async def test_leaves_the_cooling_targets_alone(self):
+        coord = self._coordinator((0, 0, 0))
+        target = "number.luxtronik2_cooling_target_temperature_mk1"
+        assert await self._removed(coord, {target}) == set()
+
+    @pytest.mark.asyncio
+    async def test_logs_only_the_entities_it_removed(self, caplog):
+        coord = self._coordinator((1, 1, 0))
+        caplog.clear()
+        with caplog.at_level("INFO", logger="custom_components.luxtronik2"):
+            removed = await self._removed(coord, _ALL_MK_UNIQUE_IDS)
+        assert removed == _mk_unique_ids(3, heating=True, flow=True)
+        assert sorted(r.getMessage() for r in caplog.records) == sorted(
+            f"Removed {entity_id} - its mixing circuit is not configured"
+            for entity_id in removed
+        )
+
+
+# ===========================================================================
+# CHARGING_PUMP_CIRCULATION_SENSOR
+# ===========================================================================
+
+
+class TestRemoveChargingPumpCirculationSensor:
+    """The circulation pump sensor goes where P0085 says charging pump (#880).
+
+    It read the same output as dhw_charging_pump there, disabled by default.
+    """
+
+    _SENSOR = "binary_sensor.luxtronik2_dhw_circulation_pump"
+    _CHARGING = "binary_sensor.luxtronik2_dhw_charging_pump"
+
+    @staticmethod
+    def _coordinator(p0085):
+        parameters = {} if p0085 is None else {"ID_Einst_BWZIP_akt": p0085}
+        client = MagicMock()
+        data = make_coordinator_data(parameters=parameters)
+        client.parameters = data.parameters
+        client.calculations = data.calculations
+        client.visibilities = data.visibilities
+        with patch("homeassistant.helpers.frame.report_usage"):
+            coord = LuxtronikCoordinator(
+                hass=MagicMock(),
+                client=client,
+                config={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+            )
+        coord.data = data
+        return coord
+
+    @staticmethod
+    async def _removed(coord, registered) -> set[str]:
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (CHARGING_PUMP_CIRCULATION_SENSOR,)
+            )
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    @pytest.mark.asyncio
+    async def test_removes_the_sensor_when_p0085_is_charging_pump(self):
+        assert await self._removed(self._coordinator(1), {self._SENSOR}) == {
+            self._SENSOR
+        }
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_sensor_on_a_circulation_unit(self):
+        assert await self._removed(self._coordinator(0), {self._SENSOR}) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_sensor_when_p0085_is_not_returned(self):
+        assert await self._removed(self._coordinator(None), {self._SENSOR}) == set()
+
+    @pytest.mark.asyncio
+    async def test_leaves_dhw_charging_pump_alone(self):
+        assert await self._removed(self._coordinator(1), {self._CHARGING}) == set()
+
+    @pytest.mark.asyncio
+    async def test_nothing_to_remove_when_the_sensor_is_not_registered(self):
+        assert await self._removed(self._coordinator(1), set()) == set()
+
+
+# ===========================================================================
+# UNSUPPORTED_ENTITIES
+# ===========================================================================
+
+# The leftovers reported on an LD7 (V2.89.0), whose parameter block ends at
+# 1156 (#880). The entity ids are the unique ids.
+_POWER_LIMIT_UNIQUE_IDS = {
+    "number.luxtronik2_electrical_power_limitation_value",
+    "switch.luxtronik2_electrical_power_limitation_switch",
+    "switch.luxtronik2_thermal_power_limitation_switch",
+    "number.luxtronik2_thermal_power_limitation_heating",
+    "number.luxtronik2_thermal_power_limitation_water",
+    "number.luxtronik2_thermal_power_limitation_cooling",
+}
+_SILENT_MODE_UNIQUE_ID = "switch.luxtronik2_silent_mode"
+_KEPT_UNIQUE_ID = "switch.luxtronik2_heating"
+
+
+class TestRemoveUnsupportedEntities:
+    """Entities a heat pump can never have go from the registry (#880).
+
+    Before 2026.08.11 the power and thermal output limitation entities were
+    created on every unit, also where the controller's parameter block ends
+    before their registers; Silent Mode is air-inverter only. Their entries
+    would sit on "unavailable" for good.
+    """
+
+    _POWER_LIMIT_PARAMETERS = (
+        "POWER_LIMIT_SWITCH",
+        "ELECTRICAL_POWER_LIMIT_VALUE",
+        "THERMAL_POWER_LIMIT_SWITCH",
+        "THERMAL_POWER_LIMIT_HEATING",
+        "THERMAL_POWER_LIMIT_WATER",
+        "THERMAL_POWER_LIMIT_COOLING",
+    )
+
+    @pytest.fixture(autouse=True)
+    def _tiny_upstream_range(self, monkeypatch):
+        # FakeSensorGroup indexes by insertion order: with upstream ending at
+        # index 1, the power limitation registers added after it are the only
+        # ones a short block can leave out.
+        monkeypatch.setattr(
+            "custom_components.luxtronik2.common.UPSTREAM_MAX_DEFINED_INDEX",
+            {"parameters": 1, "calculations": 1, "visibilities": 1},
+        )
+
+    @classmethod
+    def _coordinator(cls, model, *, short_block=True, record_count=True):
+        parameters = {
+            "ID_Ba_Hz_akt": "Automatic",
+            "SILENT_MODE": "off",
+            **dict.fromkeys(cls._POWER_LIMIT_PARAMETERS, 0),
+        }
+        calculations = {} if model is None else {"ID_WEB_Code_WP_akt": model}
+        count = 2 if short_block else len(parameters)
+        hass = MagicMock()
+        client = MagicMock()
+        data = make_coordinator_data(
+            parameters=parameters,
+            calculations=calculations,
+            parameters_parsed_count=count if record_count else None,
+        )
+        client.parameters = data.parameters
+        client.calculations = data.calculations
+        client.visibilities = data.visibilities
+        with patch("homeassistant.helpers.frame.report_usage"):
+            coord = LuxtronikCoordinator(
+                hass=hass,
+                client=client,
+                config={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+            )
+        coord.data = data
+        return coord
+
+    @staticmethod
+    async def _removed(coord, registered) -> set[str]:
+
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (UNSUPPORTED_ENTITIES,)
+            )
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    _REGISTERED = _POWER_LIMIT_UNIQUE_IDS | {_SILENT_MODE_UNIQUE_ID, _KEPT_UNIQUE_ID}
+
+    @pytest.mark.asyncio
+    async def test_removes_the_reported_ld7_leftovers(self):
+        coord = self._coordinator("LD7")
+        assert await self._removed(coord, self._REGISTERED) == (
+            _POWER_LIMIT_UNIQUE_IDS | {_SILENT_MODE_UNIQUE_ID}
+        )
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_on_a_full_block_air_inverter(self):
+        coord = self._coordinator("LP8V", short_block=False)
+        assert await self._removed(coord, self._REGISTERED) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_without_evidence(self):
+        # Removing drops the user's name, area and labels: an unknown block
+        # length or model is no reason to.
+        coord = self._coordinator(None, record_count=False)
+        assert await self._removed(coord, self._REGISTERED) == set()
+
+    @pytest.mark.asyncio
+    async def test_keeps_a_key_whose_other_description_is_in_the_block(self):
+        # Two descriptions of one key (the dhw_target_temperature shape): one
+        # past the block, one inside it. The entity may still come from the
+        # second, so its entry stays.
+        from custom_components.luxtronik2.const import LuxParameter as LP
+        from custom_components.luxtronik2.model import LuxtronikSwitchDescription
+
+        coord = self._coordinator("LD7")
+        split = [
+            LuxtronikSwitchDescription(
+                key=SK.HEATING, luxtronik_key=LP.P1158_POWER_LIMIT_SWITCH
+            ),
+            LuxtronikSwitchDescription(
+                key=SK.HEATING, luxtronik_key=LP.P0003_MODE_HEATING
+            ),
+        ]
+        with patch("custom_components.luxtronik2.registry_cleanup.SWITCHES", split):
+            assert await self._removed(coord, {_KEPT_UNIQUE_ID}) == set()
+            del split[1]
+            assert await self._removed(coord, {_KEPT_UNIQUE_ID}) == {_KEPT_UNIQUE_ID}
+
+    @pytest.mark.asyncio
+    async def test_logs_why(self, caplog):
+        coord = self._coordinator("LD7")
+        caplog.clear()
+        with caplog.at_level("INFO", logger="custom_components.luxtronik2"):
+            await self._removed(
+                coord,
+                {
+                    _SILENT_MODE_UNIQUE_ID,
+                    "switch.luxtronik2_thermal_power_limitation_switch",
+                },
+            )
+        assert sorted(r.getMessage() for r in caplog.records) == [
+            f"Removed {_SILENT_MODE_UNIQUE_ID} - this heat pump model does not "
+            "support it",
+            "Removed switch.luxtronik2_thermal_power_limitation_switch - this "
+            "controller does not provide its register",
+        ]
+
+
+# ===========================================================================
+# UNDETECTED_SOLAR
+# ===========================================================================
+
+
+class TestRemoveUndetectedSolarEntities:
+    """Phantom solar entities are removed once solar is no longer detected (#820).
+
+    Until 2026.10 the solar heuristic fired on 19 of the 33 heat pumps in the
+    diagnostics corpus. With the heuristic fixed those entities are no longer
+    created, but their registry entries would linger as "no longer provided".
+    The DHW device they left empty is `__init__._async_remove_empty_dhw_device`.
+    """
+
+    _SOLAR_UNIQUE_IDS = {
+        ("binary_sensor", "binary_sensor.luxtronik2_solar_pump"),
+        ("number", "number.luxtronik2_solar_pump_on_difference_temperature"),
+        ("number", "number.luxtronik2_solar_pump_off_difference_temperature"),
+        (
+            "number",
+            "number.luxtronik2_solar_pump_off_max_difference_temperature_boiler",
+        ),
+        ("number", "number.luxtronik2_solar_pump_max_temperature_collector"),
+        ("sensor", "sensor.luxtronik2_solar_collector_temperature"),
+        ("sensor", "sensor.luxtronik2_solar_buffer_temperature"),
+        ("sensor", "sensor.luxtronik2_operation_hours_solar"),
+    }
+
+    @staticmethod
+    def _coordinator(*, has_solar, has_domestic_water):
+        coord = MagicMock()
+        coord.has_solar = has_solar
+        coord.has_domestic_water = has_domestic_water
+        coord.device_identifiers.side_effect = lambda key: (
+            {(DOMAIN, "dhw")} if key is DeviceKey.domestic_water else set()
+        )
+        return coord
+
+    @staticmethod
+    def _registries(registered, remaining_on_device=()):
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        dev_reg = MagicMock()
+        dev_reg.async_get_device_by_identifier.return_value = MagicMock(
+            id="dhw_device_id"
+        )
+        return ent_reg, dev_reg, list(remaining_on_device)
+
+    async def _run(self, coord, ent_reg, dev_reg, remaining):
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (UNDETECTED_SOLAR,)
+            )
+
+    @pytest.mark.asyncio
+    async def test_removes_every_registered_solar_entity(self):
+        coord = self._coordinator(has_solar=False, has_domestic_water=True)
+        registered = {
+            "sensor.luxtronik2_solar_buffer_temperature",
+            "binary_sensor.luxtronik2_solar_pump",
+        }
+        ent_reg, dev_reg, remaining = self._registries(registered)
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        looked_up = {
+            (c.args[0], c.args[2]) for c in ent_reg.async_get_entity_id.call_args_list
+        }
+        assert looked_up == self._SOLAR_UNIQUE_IDS
+        assert all(
+            c.args[1] == DOMAIN for c in ent_reg.async_get_entity_id.call_args_list
+        )
+        removed = {c.args[0] for c in ent_reg.async_remove.call_args_list}
+        assert removed == registered
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_when_solar_is_detected(self):
+        coord = self._coordinator(has_solar=True, has_domestic_water=False)
+        ent_reg, dev_reg, remaining = self._registries(
+            {"sensor.luxtronik2_solar_buffer_temperature"}
+        )
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        ent_reg.async_remove.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_keeps_everything_when_the_solar_flag_is_not_returned(self):
+        # Every corpus unit returns V0250, so a controller that does not has
+        # an unknown register layout: "no solar" is not established there.
+        coord = self._coordinator(has_solar=False, has_domestic_water=False)
+        coord.get_value.side_effect = lambda key: (
+            None if key == "visibilities.ID_Visi_Solar" else 0
+        )
+        ent_reg, dev_reg, remaining = self._registries(
+            {"sensor.luxtronik2_solar_buffer_temperature"}
+        )
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        coord.get_value.assert_any_call("visibilities.ID_Visi_Solar")
+        ent_reg.async_remove.assert_not_called()
+
+
+class TestRemoveReplacedCompressorFrequency:
+    """2026.11.15 created the Hz compressor sensor on every inverter; air
+    inverters now get the rpm one instead, so their Hz entity is removed rather
+    than left as "no longer provided" (#863). Runs on real gates, so the
+    removal can only happen where the rpm replacement is created."""
+
+    _UNIQUE_ID = "sensor.luxtronik2_pump_frequency"
+
+    @pytest.mark.parametrize(
+        ("model", "max_frequency", "medium", "removed"),
+        [
+            # Air inverter (LD9V, #863): the rpm sensor replaces it.
+            ("LD9V", 105, 2, True),
+            # Brine inverter: keeps its Hz sensor.
+            ("MSW2-9S", 118, 0, False),
+            # Fixed-speed unit: no replacement, so nothing is touched.
+            ("LD5", 0, 2, False),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_removes_only_where_the_rpm_sensor_replaces_it(
+        self, model, max_frequency, medium, removed
+    ):
+        from tests.test_coordinator import _make_coordinator
+
+        coord = _make_coordinator(
+            calculations={
+                "ID_WEB_Freq_VD": 0,
+                "ID_WEB_Code_WP_akt": model,
+                "ID_WEB_Freq_VD_Max": max_frequency,
+            },
+            parameters={"ID_Einst_Medium_Waermequelle": medium},
+        )
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            "sensor.heat_pump_compressor_frequency" if uid == self._UNIQUE_ID else None
+        )
+
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (REPLACED_COMPRESSOR_FREQUENCY,)
+            )
+
+        if removed:
+            ent_reg.async_get_entity_id.assert_called_once_with(
+                "sensor", DOMAIN, self._UNIQUE_ID
+            )
+            ent_reg.async_remove.assert_called_once_with(
+                "sensor.heat_pump_compressor_frequency"
+            )
+        else:
+            ent_reg.async_remove.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_nothing_to_remove_when_never_registered(self):
+        from tests.test_coordinator import _make_coordinator
+
+        coord = _make_coordinator(
+            calculations={"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 105},
+            parameters={"ID_Einst_Medium_Waermequelle": 2},
+        )
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.return_value = None
+
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (REPLACED_COMPRESSOR_FREQUENCY,)
+            )
+
+        ent_reg.async_remove.assert_not_called()
+
+
+class TestRemoveDisabledGroupEntities:
+    """A group switched off in the options dialog loses its registry
+    entries at setup (#880), so they don't linger as "no longer provided"."""
+
+    @staticmethod
+    def _all_unique_ids() -> set[str]:
+        from custom_components.luxtronik2.date_entities_predefined import (
+            CALENDAR_ENTITIES,
+        )
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        return {f"text.{DOMAIN}_{d.key}" for d in TIMER_SCHEDULE_ENTITIES} | {
+            f"date.{DOMAIN}_{d.key}" for d in CALENDAR_ENTITIES
+        }
+
+    @staticmethod
+    async def _removed(options, registered) -> set[str]:
+        entry = _mock_entry()
+        entry.options = options
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), entry, MagicMock(), (DISABLED_ENTITY_GROUPS,)
+            )
+        return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+    @pytest.mark.asyncio
+    async def test_remover_drops_entities_of_disabled_groups(self):
+        from custom_components.luxtronik2.const import CONF_DISABLED_ENTITY_GROUPS
+        from custom_components.luxtronik2.timer_schedule_entities_predefined import (
+            TIMER_SCHEDULE_ENTITIES,
+        )
+
+        removed = await self._removed(
+            {CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw", "away_heating"]},
+            self._all_unique_ids(),
+        )
+        dhw_schedules = {
+            f"text.{DOMAIN}_{d.key}"
+            for d in TIMER_SCHEDULE_ENTITIES
+            if d.device_key is DeviceKey.domestic_water
+        }
+        assert dhw_schedules
+        assert removed == dhw_schedules | {
+            f"date.{DOMAIN}_{SK.AWAY_HEATING_STARTDATE}",
+            f"date.{DOMAIN}_{SK.AWAY_HEATING_ENDDATE}",
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("options", [{}, {"disabled_entity_groups": []}])
+    async def test_remover_keeps_entities_of_enabled_groups(self, options):
+        """Nothing switched off - entries saved before this release too, and
+        a group ticked again - keeps every entry."""
+        assert await self._removed(options, self._all_unique_ids()) == set()
+
+
+class TestRemoveUnsupportedFanSpeed:
+    """2026.11.18 created the rpm fan sensor on every air inverter. On an LD9V
+    the register is the fan's control signal in volts, which now has its own
+    sensor, so the rpm entity is removed there (#874): both `fan_speed`
+    descriptions fail their model condition. Every other air inverter keeps
+    it, because one of the two still holds - the cleanup decides per key."""
+
+    _UNIQUE_ID = "sensor.luxtronik2_fan_speed"
+
+    @pytest.mark.parametrize(
+        ("model", "removed"),
+        [
+            ("LD9V", True),
+            # rpm, enabled (LP11V) or disabled (LW SEC): the entity stays.
+            ("LP11V", False),
+            ("LW SEC", False),
+            # Unknown model code: nothing is created, so nothing is touched.
+            (None, False),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_removes_only_where_no_fan_speed_description_applies(
+        self, model, removed
+    ):
+        from tests.test_coordinator import _make_coordinator
+
+        coord = _make_coordinator(
+            calculations={
+                "ID_WEB_HZIO_VEN": 59,
+                "ID_WEB_Code_WP_akt": model,
+                "ID_WEB_Freq_VD_Max": 105,
+            },
+            parameters={"ID_Einst_Medium_Waermequelle": 2},
+        )
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            "sensor.heat_pump_fan_speed" if uid == self._UNIQUE_ID else None
+        )
+
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (UNSUPPORTED_ENTITIES,)
+            )
+
+        if removed:
+            ent_reg.async_remove.assert_called_once_with("sensor.heat_pump_fan_speed")
+        else:
+            ent_reg.async_remove.assert_not_called()
+
+
+# ===========================================================================
+# Retirement
+# ===========================================================================
+
+_MANIFEST = Path(__file__).resolve().parent.parent / (
+    "custom_components/luxtronik2/manifest.json"
+)
+
+
+class RetirementDue(UserWarning):
+    """A one-off cleanup or migration step is old enough to reconsider."""
+
+
+def _manifest_version() -> str:
+    return json.loads(_MANIFEST.read_text(encoding="utf-8"))["version"]
+
+
+# How far past the manifest version a rule's `added_in` may lie: a rule added
+# on a branch names the release it will ship in, before that release is cut.
+_UPCOMING_RELEASE_WINDOW = timedelta(days=90)
+
+
+def _plausible_added_in(added_in: str, current: str) -> bool:
+    return release_date(added_in) <= release_date(current) + _UPCOMING_RELEASE_WINDOW
+
+
+def _flag_due(
+    rules: Iterable[CleanupRule], migrations: Mapping[int, str], current: str
+) -> None:
+    """Warn - never fail - about everything that is due for retirement."""
+    due = [
+        (f"Cleanup rule {rule.name}", rule.added_in)
+        for rule in rules
+        if rule.lifetime is Lifetime.ONE_OFF and retirement_due(rule.added_in, current)
+    ] + [
+        (f"Migration step to version {version}", added_in)
+        for version, added_in in migrations.items()
+        if retirement_due(added_in, current)
+    ]
+    for what, added_in in due:
+        warnings.warn(
+            RetirementDue(
+                f"{what} dates from {added_in}, 2 years or more before "
+                f"{current}: check "
+                "https://analytics.home-assistant.io/custom_integrations.json "
+                f"(key luxtronik2) for installs on releases older than {added_in}, "
+                "then retire or keep it"
+            ),
+            stacklevel=2,
+        )
+
+
+class TestRetirement:
+    def test_release_date_accepts_unpadded_parts(self):
+        assert release_date("2024.9.30") == date(2024, 9, 30)
+        assert release_date("2025.10.1") == date(2025, 10, 1)
+        assert release_date("2025.10.1-beta") == date(2025, 10, 1)
+
+    def test_retirement_due_on_the_two_year_boundary(self):
+        assert retirement_due("2026.11.18", "2028.11.18") is True
+        assert retirement_due("2026.11.18", "2028.11.17") is False
+
+    def test_retirement_due_from_a_leap_day_release(self):
+        """A 29 February release has no anniversary; due from 1 March."""
+        assert retirement_due("2028.02.29", "2030.02.28") is False
+        assert retirement_due("2028.02.29", "2030.03.01") is True
+
+    def test_rule_names_are_unique(self):
+        names = [rule.name for rule in CLEANUP_RULES]
+        assert len(names) == len(set(names))
+
+    def test_a_rule_for_the_upcoming_release_is_accepted(self):
+        """A rule added on a branch names the release it will ship in, which
+        is after the manifest version until that release is cut."""
+        assert _plausible_added_in("2026.12.20", "2026.12.06") is True
+        assert _plausible_added_in("2062.12.06", "2026.12.06") is False
+
+    def test_every_rule_dates_from_a_plausible_release(self):
+        current = _manifest_version()
+        assert all(
+            _plausible_added_in(rule.added_in, current) for rule in CLEANUP_RULES
+        )
+
+    def test_every_migration_step_has_a_release(self):
+        assert set(MIGRATION_ADDED_IN) == set(
+            range(_MIN_MIGRATABLE_VERSION + 1, CONFIG_ENTRY_VERSION + 1)
+        )
+
+    def test_flag_one_off_rules_and_migration_steps_due_for_retirement(self):
+        _flag_due(CLEANUP_RULES, MIGRATION_ADDED_IN, _manifest_version())
+
+    def test_flag_warns_for_an_old_rule(self):
+        old = CleanupRule(
+            name="old",
+            issue=None,
+            added_in="2020.01.01",
+            lifetime=Lifetime.ONE_OFF,
+            candidates=lambda _ctx: (),
+        )
+        with pytest.warns(RetirementDue, match="analytics"):
+            _flag_due((old,), {}, _manifest_version())
+
+    def test_flag_skips_permanent_rules(self, recwarn):
+        old = CleanupRule(
+            name="old",
+            issue=None,
+            added_in="2020.01.01",
+            lifetime=Lifetime.PERMANENT,
+            candidates=lambda _ctx: (),
+        )
+        _flag_due((old,), {}, _manifest_version())
+        assert not [w for w in recwarn if issubclass(w.category, RetirementDue)]
+
+    def test_flag_warns_for_an_old_migration_step(self):
+        with pytest.warns(RetirementDue, match="Migration step to version 8"):
+            _flag_due((), {8: "2020.01.01"}, _manifest_version())

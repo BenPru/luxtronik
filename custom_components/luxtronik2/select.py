@@ -5,17 +5,16 @@ from __future__ import annotations
 from dataclasses import replace
 
 from homeassistant.components.select import (
-    ENTITY_ID_FORMAT,  # pyright: ignore[reportAttributeAccessIssue]
     SelectEntity,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, active_descriptions
-from .common import get_sensor_data
+from .common import entity_unique_id, get_sensor_data
 from .const import (
     CONF_HA_SENSOR_PREFIX,
     DAY_NAME_TO_PARAM,
@@ -142,7 +141,9 @@ class LuxtronikThermalDesinfectionDaySelector(  # type: ignore  # pyright: ignor
 
         # ---- DO NOT TOUCH: manual entity_id + unique_id approach --------
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_thermal_desinfection_day")
+        self.entity_id = entity_unique_id(
+            Platform.SELECT, prefix, "thermal_desinfection_day"
+        )
         self._attr_unique_id = self.entity_id
 
     @callback
@@ -231,7 +232,7 @@ class LuxtronikModeSelector(
         self._reported_unknown_raw: set[str] = set()
 
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+        self.entity_id = entity_unique_id(Platform.SELECT, prefix, description.key)
         self._attr_unique_id = self.entity_id
 
     @callback

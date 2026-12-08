@@ -35,12 +35,14 @@ from homeassistant.components.recorder.statistics import (
     statistics_during_period,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
+from .common import entity_unique_id
 from .const import (
     CONF_HA_SENSOR_CURRENT_POWER_CONSUMPTION,
     CONF_HA_SENSOR_PREFIX,
@@ -350,7 +352,9 @@ class ScopTracker:
         """An enabled counter's entity_id; a disabled one records nothing."""
         registry = er.async_get(self.hass)
         entity_id = registry.async_get_entity_id(
-            "sensor", DOMAIN, f"sensor.{self._prefix}_{key}"
+            Platform.SENSOR,
+            DOMAIN,
+            entity_unique_id(Platform.SENSOR, self._prefix, key),
         )
         if entity_id is None:
             return None

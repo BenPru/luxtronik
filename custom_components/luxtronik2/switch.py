@@ -5,14 +5,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.switch import ENTITY_ID_FORMAT, SwitchEntity
+from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, active_descriptions
-from .common import evu2_manual_input_required, get_sensor_data
+from .common import entity_unique_id, evu2_manual_input_required, get_sensor_data
 from .const import CONF_HA_SENSOR_PREFIX, LOGGER, DeviceKey
 from .coordinator import LuxtronikCoordinator, LuxtronikCoordinatorData
 from .model import LuxtronikSwitchDescription
@@ -76,7 +77,7 @@ class LuxtronikSwitchEntity(LuxtronikEntity[LuxtronikSwitchDescription], SwitchE
         )
 
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+        self.entity_id = entity_unique_id(Platform.SWITCH, prefix, description.key)
         self._attr_unique_id = self.entity_id
 
     @callback

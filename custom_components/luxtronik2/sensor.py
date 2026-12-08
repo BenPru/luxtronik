@@ -11,12 +11,11 @@ from typing import Any
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.history import state_changes_during_period
 from homeassistant.components.sensor import (
-    ENTITY_ID_FORMAT,  # pyright: ignore[reportAttributeAccessIssue]
     SensorDeviceClass,
     SensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_platform
@@ -28,6 +27,7 @@ from homeassistant.util import dt as dt_util
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, active_descriptions
 from .common import (
+    entity_unique_id,
     get_sensor_data,
     read_smart_grid_inputs,
     smart_grid_enabled,
@@ -226,7 +226,7 @@ class LuxtronikSensorEntity(LuxtronikEntity[LuxtronikSensorDescription], SensorE
         )
 
         self._sensor_prefix = prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+        self.entity_id = entity_unique_id(Platform.SENSOR, prefix, description.key)
         self._attr_unique_id = self.entity_id
         # round(x, 0) still yields a float, which HA shows as "311.0" unless
         # it is told how many decimals to display (#874).

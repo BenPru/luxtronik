@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import importlib
 from unittest.mock import AsyncMock, MagicMock
 
+from homeassistant.const import Platform
 import pytest
 
 from conftest import make_coordinator_data
 from custom_components.luxtronik2.common import (
     async_get_mac_address,
+    entity_unique_id,
     evu2_manual_input_required,
     get_sensor_data,
     key_exists,
@@ -22,12 +25,35 @@ from custom_components.luxtronik2.common import (
     state_as_number_or_none,
 )
 from custom_components.luxtronik2.const import (
+    PLATFORMS,
     LuxCalculation as LC,
     LuxOperationMode,
     LuxSmartGridStatus,
     LuxStatus1Option,
     LuxStatus3Option,
+    SensorKey,
 )
+
+# ===========================================================================
+# entity_unique_id
+# ===========================================================================
+
+
+class TestEntityUniqueId:
+    @pytest.mark.parametrize("platform", PLATFORMS)
+    def test_entity_unique_id_matches_each_platforms_entity_id_format(self, platform):
+        """The unique id doubles as the default entity id HA would assign."""
+        module = importlib.import_module(f"homeassistant.components.{platform}")
+        assert entity_unique_id(
+            platform, "luxtronik2", "x"
+        ) == module.ENTITY_ID_FORMAT.format("luxtronik2_x")
+
+    def test_entity_unique_id_formats_enum_keys_by_value(self):
+        assert (
+            entity_unique_id(Platform.SENSOR, "lux", SensorKey.PUMP_FREQUENCY)
+            == "sensor.lux_pump_frequency"
+        )
+
 
 # ===========================================================================
 # key_exists

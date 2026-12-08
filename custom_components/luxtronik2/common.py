@@ -39,6 +39,16 @@ from .model import LuxtronikCoordinatorData
 SMART_GRID_RFV_RAIL = 5.0
 
 
+def entity_unique_id(platform: str, prefix: str, key: str) -> str:
+    """Return the unique id of an entity, `<platform>.<prefix>_<key>`.
+
+    It is also the entity's default entity id. The format lives here only;
+    the config-entry migrations keep their own literal strings, because they
+    describe the format as it was at each version.
+    """
+    return f"{platform}.{prefix}_{key}"
+
+
 def _register_returned(group_data: Any, group: str, index: int) -> bool:
     """Did the controller actually return this register in its last read?
 

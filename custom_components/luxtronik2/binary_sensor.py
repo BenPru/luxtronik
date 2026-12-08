@@ -5,15 +5,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.binary_sensor import ENTITY_ID_FORMAT, BinarySensorEntity
+from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, active_descriptions
 from .binary_sensor_entities_predefined import BINARY_SENSORS
-from .common import get_sensor_data, read_smart_grid_inputs
+from .common import entity_unique_id, get_sensor_data, read_smart_grid_inputs
 from .const import CONF_HA_SENSOR_PREFIX, LOGGER, DeviceKey, SensorKey
 from .coordinator import LuxtronikCoordinator, LuxtronikCoordinatorData
 from .model import LuxtronikBinarySensorEntityDescription
@@ -65,7 +66,9 @@ class LuxtronikBinarySensorEntity(  # type: ignore  # pyright: ignore[reportInco
         )
 
         prefix = entry.data[CONF_HA_SENSOR_PREFIX]
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{prefix}_{description.key}")
+        self.entity_id = entity_unique_id(
+            Platform.BINARY_SENSOR, prefix, description.key
+        )
         self._attr_unique_id = self.entity_id
 
     @callback

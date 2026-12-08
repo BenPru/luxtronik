@@ -11,7 +11,6 @@ import re
 from types import MappingProxyType
 from typing import Any, Final
 
-from homeassistant.components.switch import ENTITY_ID_FORMAT as SWITCH_ENTITY_ID_FORMAT
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_HOST,
@@ -37,6 +36,7 @@ from homeassistant.util import dt as dt_util
 from packaging.version import InvalidVersion, Version
 
 from .common import (
+    entity_unique_id,
     evu2_manual_input_required,
     evu2_manual_model,
     get_sensor_data,
@@ -369,7 +369,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         # Whether it is applied stays the per-poll decision.
         if prefix is None or not evu2_manual_model(self.data):
             return
-        unique_id = SWITCH_ENTITY_ID_FORMAT.format(f"{prefix}_{SensorKey.EVU2_MANUAL}")
+        unique_id = entity_unique_id(Platform.SWITCH, prefix, SensorKey.EVU2_MANUAL)
         registry = er.async_get(self.hass)
         entity_id = registry.async_get_entity_id(Platform.SWITCH, DOMAIN, unique_id)
         if entity_id is None:
