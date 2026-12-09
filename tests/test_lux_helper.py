@@ -494,6 +494,22 @@ class TestIsSocketClosed:
 
 class TestLuxtronikReadWrite:
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
+    def test_unreachable_controller_logs_no_error(self, mock_socket_class, caplog):
+        """A heat pump that is off the network fails to connect on every poll.
+        The coordinator reports that (at info level, once per outage), so the
+        client must not add an error line per poll."""
+        mock_socket_class.return_value.connect.side_effect = ConnectionRefusedError(
+            "refused"
+        )
+        client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
+
+        with caplog.at_level(logging.DEBUG), pytest.raises(ConnectionRefusedError):
+            client.connect()
+
+        assert client._socket is None
+        assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+    @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_read_write_os_error_disconnects(self, mock_socket_class):
         mock_sock = MagicMock()
         mock_sock.fileno.return_value = -1

@@ -275,7 +275,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 # (a malformed reply, a bug) stays an error.
                 if isinstance(err, OSError):
                     raise UpdateFailedUnreachable(
-                        f"Error fetching data: {err}"
+                        f"Cannot reach the heat pump: {err}"
                     ) from err
                 raise UpdateFailed(f"Error fetching data: {err}") from err
 
