@@ -438,7 +438,7 @@ The **Heating COP** and **DHW COP** sensors report an instantaneous efficiency r
 In case of connectivity or data issues, please perform the following steps first:
 1. **Restart the heat pump.** Perform a full power cycle by turning off the physical switch, waiting a few moments, and turning it back on. This solves most Luxtronik controller network issues.
 2. Ensure the heat pump has a **Static IP address** configured in your router.
-3. Update to the **latest (beta) version** of this integration in HACS.
+3. Update to the **latest (beta) version** of this integration in HACS (the Marketplace from Home Assistant 2026.11).
 4. If issues persist, enable debug logging for this integration and check the Home Assistant logs.
 
 **Missing an entity mentioned in this README?** It may simply not be created for your unit — see the note at the top of [§2 Using Luxtronik](#2-using-luxtronik) about hardware- and firmware-gated entities, and consider checking for a firmware update.
