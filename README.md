@@ -96,8 +96,6 @@ Click the button below to open the integration directly in HACS:
 
 ### Add your heat pump
 
-After installing or updating the integration, restart Home Assistant first to load it.
-
 1. **Auto-discovery:** Home Assistant should automatically discover your heat pump. Check the **Settings -> Devices & Services** page and click **Configure**.
 2. **Manual Addition:** If auto-discovery fails, click **Add Integration** in the bottom right corner, search for **Luxtronik**, and enter the IP address of your heat pump manually. *(Tip: Ensure the heat pump has a static IP in your router).*
 
