@@ -330,7 +330,11 @@ class Luxtronik:
                         self._socket_timeout,
                     )
                 except (TimeoutError, OSError) as err:
-                    LOGGER.error("Failed to connect: %s", err)
+                    # Debug, not error: a heat pump off the network fails here
+                    # on every poll. The caller reports it - the coordinator
+                    # once per outage ("... is unavailable"), setup as a retry,
+                    # the config flow as cannot_connect.
+                    LOGGER.debug("Failed to connect: %s", err)
                     self._disconnect()
                     raise
 
