@@ -268,9 +268,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 self._cooling_counter_read_at = None
                 self._cooling_counter_running = False
                 # Every network failure is an OSError: refused, reset, timed
-                # out, and the client's own "socket is not connected" and
-                # zeroed-block guards. Anything else (a malformed reply, a
-                # bug) stays an error.
+                # out, and the client's own "socket is not connected" guards.
+                # A zeroed calculations block only gets here on the first poll
+                # ("No calculations read ... yet"); later ones are retried and
+                # absorbed by the client, which logs them itself. Anything else
+                # (a malformed reply, a bug) stays an error.
                 if isinstance(err, OSError):
                     raise UpdateFailedUnreachable(
                         f"Error fetching data: {err}"
