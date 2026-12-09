@@ -10,7 +10,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    update_coordinator,
+)
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from luxtronik.datatypes import HeatpumpCode
 from packaging.version import Version
@@ -36,6 +40,7 @@ from custom_components.luxtronik2.const import (
     LuxVisibility as LV,
     SensorKey,
 )
+import custom_components.luxtronik2.coordinator as coord_mod
 from custom_components.luxtronik2.coordinator import (
     WRITE_CONFIRM_INITIAL_DELAY,
     WRITE_CONFIRM_MAX_ATTEMPTS,
@@ -2014,6 +2019,42 @@ class TestAsyncUpdateDataDirect:
         )
         with pytest.raises(UpdateFailed):
             await coord._async_update_data()
+
+    @pytest.mark.asyncio
+    async def test_unreachable_controller_raises_update_failed_unreachable(self):
+        # A network failure is the controller being unreachable: HA 2026.12
+        # logs UpdateFailedUnreachable at info level instead of error.
+        coord = _make_coordinator_direct()
+        coord.hass.async_add_executor_job = AsyncMock(
+            side_effect=ConnectionRefusedError("refused")
+        )
+        with (
+            patch.object(coord_mod, "UpdateFailedUnreachable", _Unreachable),
+            pytest.raises(_Unreachable),
+        ):
+            await coord._async_update_data()
+
+    @pytest.mark.asyncio
+    async def test_other_read_error_stays_update_failed(self):
+        # Anything that is not a network failure (a malformed reply, a bug)
+        # keeps the error-level UpdateFailed.
+        coord = _make_coordinator_direct()
+        coord.hass.async_add_executor_job = AsyncMock(side_effect=ValueError("bad"))
+        with (
+            patch.object(coord_mod, "UpdateFailedUnreachable", _Unreachable),
+            pytest.raises(UpdateFailed) as exc_info,
+        ):
+            await coord._async_update_data()
+        assert not isinstance(exc_info.value, _Unreachable)
+
+    def test_update_failed_unreachable_falls_back_before_ha_2026_12(self):
+        # HA 2026.12 added the class; older releases get plain UpdateFailed.
+        expected = getattr(update_coordinator, "UpdateFailedUnreachable", UpdateFailed)
+        assert coord_mod.UpdateFailedUnreachable is expected
+
+
+class _Unreachable(UpdateFailed):
+    """Stand-in for HA 2026.12's UpdateFailedUnreachable on older cores."""
 
 
 # ===========================================================================

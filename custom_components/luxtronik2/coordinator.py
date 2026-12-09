@@ -27,6 +27,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
     restore_state,
+    update_coordinator,
 )
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity import DeviceInfo
@@ -87,6 +88,14 @@ from .lux_overrides import (
 from .model import LuxtronikCoordinatorData, LuxtronikEntityDescription
 
 # endregion Imports
+
+# HA 2026.12 added this `UpdateFailed` subclass: it logs a controller that does
+# not answer at info level ("... is unavailable") instead of error. Releases
+# before it (min supported: 2026.9) get plain `UpdateFailed`, as before. Drop
+# the fallback once the minimum HA version is 2026.12 or newer.
+UpdateFailedUnreachable: type[UpdateFailed] = getattr(
+    update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
 
 
 # Some controllers do not reflect a freshly written parameter in their
@@ -258,6 +267,14 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 self._cooling_counter = None
                 self._cooling_counter_read_at = None
                 self._cooling_counter_running = False
+                # Every network failure is an OSError: refused, reset, timed
+                # out, and the client's own "socket is not connected" and
+                # zeroed-block guards. Anything else (a malformed reply, a
+                # bug) stays an error.
+                if isinstance(err, OSError):
+                    raise UpdateFailedUnreachable(
+                        f"Error fetching data: {err}"
+                    ) from err
                 raise UpdateFailed(f"Error fetching data: {err}") from err
 
     def _update_dhw_transition_hold(self, data: LuxtronikCoordinatorData) -> None:
