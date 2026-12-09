@@ -1,4 +1,6 @@
+<!-- ha-marketplace:exclude-start -->
 [![HACS Default](https://img.shields.io/badge/HACS-Default-blue.svg)](https://github.com/custom-components/hacs)
+<!-- ha-marketplace:exclude-end -->
 ![GitHub License](https://img.shields.io/github/license/benpru/luxtronik)
 
 [![Release](https://img.shields.io/github/v/release/BenPru/luxtronik?label=latest-release&color=green&logo=github)](https://github.com/BenPru/luxtronik/releases/latest)
@@ -71,7 +73,11 @@ It is used by manufacturers such as:
 
 ## 1. Installation
 
+<!-- Steps 1 and 2 are hidden in the Home Assistant Marketplace: a reader there is already on the integration's page, with its Download button. -->
+<!-- ha-marketplace:exclude-start -->
 ### Step 1: Add the repository to HACS
+
+> **ℹ️ HACS is now the Marketplace:** from Home Assistant 2026.11, HACS is built into Home Assistant as the **Marketplace** (**Settings** > **Marketplace**). Installed integrations carry over and keep getting updates. The steps below use the HACS names; in the Marketplace, search for **Luxtronik** and click **Download**.
 
 Click the button below to open the integration directly in HACS:
 
@@ -86,6 +92,7 @@ Click the button below to open the integration directly in HACS:
 3. Search for **Luxtronik**. Check that it's the BenPru integration by clicking on it. 
 4. Click on the integration, then click **Download** at the bottom right.
 5. **Restart** Home Assistant to load the new integration files.
+<!-- ha-marketplace:exclude-end -->
 
 ### Step 3: Add the Luxtronik Device(s)
 
