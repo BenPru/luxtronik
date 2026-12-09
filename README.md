@@ -29,7 +29,7 @@ Big thanks to [all community members](https://github.com/BenPru/luxtronik/graphs
 
 - [⚠️ Warning](#️-warning) — what you can break, and how the integration limits that
 - [🔧 Compatibility](#-compatibility) — supported controllers and brands
-- [1. Installation](#1-installation) — add the HACS repository, install, add your heat pump, configure options
+- [1. Installation](#1-installation) — install, add your heat pump, configure options
 - [2. Using Luxtronik](#2-using-luxtronik) — the devices and their entities
   - [2.1 Heatpump](#21-heatpump) · [2.2 Heating](#22-heating) · [2.3 Cooling](#23-cooling) · [2.4 DHW](#24-dhw-domestic-hot-water) (incl. [2.4.1 DHW Timer Schedule](#241-dhw-timer-schedule-blocking-times)) · [2.5 Ventilation](#25-ventilation)
 - [3. Automations & Advanced Usage](#3-automations--advanced-usage)
@@ -61,7 +61,7 @@ It is used by manufacturers such as:
 - Nibe, 
 - Wolf Heiztechnik.
 
-> **ℹ️ Home Assistant version:** this integration requires **Home Assistant 2026.9 or newer**. HACS should not offer you a newer release on an older core, so normally nothing breaks if you stay behind — you keep the release you have until you update Home Assistant. If a newer release does land on an older core (a manual install, or HACS letting it through), the integration refuses to set up, and adding or configuring it stops, with a *"requires Home Assistant 2026.9 or newer"* message. Either update Home Assistant, or redownload the last release supporting your version:
+> **ℹ️ Home Assistant version:** this integration requires **Home Assistant 2026.9 or newer**. HACS (the Marketplace from Home Assistant 2026.11) should not offer you a newer release on an older core, so normally nothing breaks if you stay behind — you keep the release you have until you update Home Assistant. If a newer release does land on an older core (a manual install, or a store letting it through), the integration refuses to set up, and adding or configuring it stops, with a *"requires Home Assistant 2026.9 or newer"* message. Either update Home Assistant, or redownload the last release supporting your version:
 >
 > | Home Assistant | Last supported release |
 > |---|---|
@@ -73,9 +73,9 @@ It is used by manufacturers such as:
 
 ## 1. Installation
 
-<!-- Steps 1 and 2 are hidden in the Home Assistant Marketplace: a reader there is already on the integration's page, with its Download button. -->
+<!-- The first two sections below are hidden in the Home Assistant Marketplace: a reader there is already on the integration's page, with its Download button. -->
 <!-- ha-marketplace:exclude-start -->
-### Step 1: Add the repository to HACS
+### Add the repository to HACS
 
 > **ℹ️ HACS is now the Marketplace:** from Home Assistant 2026.11, HACS is built into Home Assistant as the **Marketplace** (**Settings** > **Marketplace**). Installed integrations carry over and keep getting updates. The steps below use the HACS names; in the Marketplace, search for **Luxtronik** and click **Download**.
 
@@ -85,7 +85,7 @@ Click the button below to open the integration directly in HACS:
 
 *(Alternatively: Open **HACS** > **Integrations**, search for **Luxtronik**, select it, and click **Download**).*
 
-### Step 2: Install the Integration
+### Install the integration
 
 1. Open HACS in Home Assistant.
 2. In Home Assistant, go to **Integrations** -> **Explore & Download Repositories**.
@@ -94,12 +94,14 @@ Click the button below to open the integration directly in HACS:
 5. **Restart** Home Assistant to load the new integration files.
 <!-- ha-marketplace:exclude-end -->
 
-### Step 3: Add the Luxtronik Device(s)
+### Add your heat pump
+
+After installing or updating the integration, restart Home Assistant first to load it.
 
 1. **Auto-discovery:** Home Assistant should automatically discover your heat pump. Check the **Settings -> Devices & Services** page and click **Configure**.
 2. **Manual Addition:** If auto-discovery fails, click **Add Integration** in the bottom right corner, search for **Luxtronik**, and enter the IP address of your heat pump manually. *(Tip: Ensure the heat pump has a static IP in your router).*
 
-### Step 4 (optional): Configure Integration Options
+### Configure the integration options (optional)
 
 After setup, **Settings → Devices & Services → Luxtronik → Configure** lets you set an external indoor temperature sensor, an external power sensor for more accurate COP readings, and the polling interval. See [Advanced Features: Integration Options](ADVANCED_FEATURES.md#integration-options).
 
