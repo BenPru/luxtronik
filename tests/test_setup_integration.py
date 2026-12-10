@@ -33,7 +33,6 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.luxtronik2.const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
-    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONFIG_ENTRY_VERSION,
     DEFAULT_PORT,
@@ -42,6 +41,7 @@ from custom_components.luxtronik2.const import (
     DeviceKey,
     SensorKey,
 )
+from custom_components.luxtronik2.devices import CHILD_DEVICE_KEYS
 from tests.conftest import (
     DEFAULT_CALCULATIONS,
     DEFAULT_PARAMETERS,

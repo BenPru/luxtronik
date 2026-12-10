@@ -234,20 +234,6 @@ class DeviceKey(StrEnum):
     solar = "solar"
 
 
-# Logical parts of the heat pump registered as HA child devices
-# (`parent_device_id`), so they inherit its area. The other sub-devices are
-# full devices linked by `via_device_id`. The coordinator parents each child
-# device per key; it is not always the heat pump itself.
-CHILD_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (
-    DeviceKey.energy_management,
-    DeviceKey.mixing_circuit_1,
-    DeviceKey.mixing_circuit_2,
-    DeviceKey.mixing_circuit_3,
-    DeviceKey.circulation_pump,
-    DeviceKey.solar,
-)
-
-
 MIN_TIME_BETWEEN_UPDATES: Final = timedelta(seconds=10)
 DOWNLOAD_PORTAL_URL: Final = (
     "https://www.heatpump24.com/software/fetchSoftware.php?softwareID="

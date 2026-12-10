@@ -35,6 +35,7 @@ from .const import (
     CONF_HA_SENSOR_PREFIX,
     DOMAIN,
     LOGGER,
+    MIXING_CIRCUIT_TYPE_PARAMETERS,
     MK_CONFIGURED_TYPES,
     MK_HEATING_TYPES,
     LuxCalculation as LC,
@@ -216,21 +217,8 @@ _SOLAR_VISIBILITIES = (
 )
 
 
-def solar_ruled_out(coordinator: LuxtronikCoordinator) -> bool:
-    """Is it established that this heat pump has no solar?
-
-    A controller that does not return V0250 at all is not: every unit in the
-    diagnostics corpus returns it, so its absence means an unknown register
-    layout, not "no solar", and a false negative would strip a real solar
-    install.
-    """
-    return coordinator.get_value(LV.V0250_SOLAR) is not None and not (
-        coordinator.has_solar
-    )
-
-
 def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
-    if not solar_ruled_out(ctx.coordinator):
+    if not ctx.coordinator.solar_ruled_out:
         return
     for platform, descriptions in (
         (Platform.BINARY_SENSOR, BINARY_SENSORS),
@@ -250,7 +238,7 @@ def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
 # in the diagnostics corpus, none of which has it. The fixed heuristic no
 # longer creates those entities, but their registry entries would linger as
 # "no longer provided". On a unit that does have solar they are the real
-# thing, so this follows the live detection (`solar_ruled_out`). The hot
+# thing, so this follows the live detection (`coordinator.solar_ruled_out`). The hot
 # water device they may leave empty is handled in `__init__`.
 UNDETECTED_SOLAR = CleanupRule(
     name="undetected_solar",
@@ -258,12 +246,6 @@ UNDETECTED_SOLAR = CleanupRule(
     added_in="2026.10.06",
     lifetime=Lifetime.ONE_OFF,
     candidates=_undetected_solar,
-)
-
-_MIXING_CIRCUIT_TYPES = (
-    LP.P0042_MIXING_CIRCUIT1_TYPE,
-    LP.P0130_MIXING_CIRCUIT2_TYPE,
-    LP.P0780_MIXING_CIRCUIT3_TYPE,
 )
 
 
@@ -278,7 +260,7 @@ def _unconfigured_mixing_circuit(ctx: CleanupContext) -> Iterator[Removal]:
             gates = [
                 key
                 for key, formula in description.entity_active
-                if key in _MIXING_CIRCUIT_TYPES
+                if key in MIXING_CIRCUIT_TYPE_PARAMETERS.values()
                 and formula in (MK_HEATING_TYPES, MK_CONFIGURED_TYPES)
             ]
             if not gates or any(coordinator.get_value(key) is None for key in gates):

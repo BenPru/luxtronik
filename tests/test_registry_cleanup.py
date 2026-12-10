@@ -651,7 +651,7 @@ class TestRemoveUndetectedSolarEntities:
     Until 2026.10 the solar heuristic fired on 19 of the 33 heat pumps in the
     diagnostics corpus. With the heuristic fixed those entities are no longer
     created, but their registry entries would linger as "no longer provided".
-    The DHW device they left empty is `__init__._async_remove_empty_dhw_device`.
+    The DHW device they left empty is `devices.async_remove_empty_dhw_device`.
     """
 
     _SOLAR_UNIQUE_IDS = {
@@ -672,6 +672,8 @@ class TestRemoveUndetectedSolarEntities:
     def _coordinator(*, has_solar, has_domestic_water):
         coord = MagicMock()
         coord.has_solar = has_solar
+        # V0250 returned: only the detection decides (see the coordinator).
+        coord.solar_ruled_out = not has_solar
         coord.has_domestic_water = has_domestic_water
         coord.device_identifiers.side_effect = lambda key: (
             {(DOMAIN, "dhw")} if key is DeviceKey.domestic_water else set()
@@ -726,23 +728,6 @@ class TestRemoveUndetectedSolarEntities:
 
         await self._run(coord, ent_reg, dev_reg, remaining)
 
-        ent_reg.async_remove.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_keeps_everything_when_the_solar_flag_is_not_returned(self):
-        # Every corpus unit returns V0250, so a controller that does not has
-        # an unknown register layout: "no solar" is not established there.
-        coord = self._coordinator(has_solar=False, has_domestic_water=False)
-        coord.get_value.side_effect = lambda key: (
-            None if key == "visibilities.ID_Visi_Solar" else 0
-        )
-        ent_reg, dev_reg, remaining = self._registries(
-            {"sensor.luxtronik2_solar_buffer_temperature"}
-        )
-
-        await self._run(coord, ent_reg, dev_reg, remaining)
-
-        coord.get_value.assert_any_call("visibilities.ID_Visi_Solar")
         ent_reg.async_remove.assert_not_called()
 
 
