@@ -2801,6 +2801,22 @@ class TestDetectionMethods:
         )
         assert coord.has_solar is expected
 
+    @pytest.mark.parametrize(
+        ("visibilities", "expected"),
+        [
+            ({"ID_Visi_Solar": 0}, True),
+            ({"ID_Visi_Solar": 1}, False),
+            # Every corpus unit returns V0250, so a controller that does not
+            # has an unknown register layout: "no solar" is not established.
+            ({}, False),
+        ],
+    )
+    def test_solar_ruled_out(self, visibilities, expected):
+        coord = _make_coordinator(
+            visibilities=visibilities, parameters={"ID_BSTD_Solar": 0}
+        )
+        assert coord.solar_ruled_out is expected
+
     def test_detect_solar_by_operation_hours(self):
         coord = _make_coordinator(
             visibilities={"ID_Visi_Solar": 0},

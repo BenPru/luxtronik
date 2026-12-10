@@ -31,7 +31,6 @@ from .const import (
     DeviceKey,
     LuxMkTypes,
 )
-from .registry_cleanup import solar_ruled_out
 
 if TYPE_CHECKING:
     from .coordinator import LuxtronikCoordinator
@@ -118,9 +117,10 @@ def create_device_infos(
     host = config[CONF_HOST]
     heatpump = build_device_info(coordinator, DeviceKey.heatpump, host)
     heatpump_device_id = register_device(coordinator, hass, heatpump)
-    # Built as one map and assigned in a single step: `__init__` prunes the
-    # device registry against `device_infos`, so a half-filled map would
-    # read as "these devices are gone".
+    # Built as one map and assigned in a single step:
+    # `async_delete_legacy_devices` prunes the device registry against
+    # `device_infos`, so a half-filled map would read as "these devices are
+    # gone".
     device_infos: dict[DeviceKey, DeviceInfo | ChildDeviceInfo] = {
         DeviceKey.heatpump: heatpump
     }
@@ -350,7 +350,7 @@ async def async_remove_empty_dhw_device(
     Runs after the whole cleanup table, so a device another rule emptied goes
     on the same setup.
     """
-    if not solar_ruled_out(coordinator) or coordinator.has_domestic_water:
+    if not coordinator.solar_ruled_out or coordinator.has_domestic_water:
         return
     ent_reg = er.async_get(hass)
     dev_reg = dr.async_get(hass)

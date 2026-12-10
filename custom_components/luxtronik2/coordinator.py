@@ -1234,6 +1234,17 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         return self._detect_solar_present()
 
     @property
+    def solar_ruled_out(self) -> bool:
+        """Is it established that this heat pump has no solar?
+
+        A controller that does not return V0250 at all is not: every unit in the
+        diagnostics corpus returns it, so its absence means an unknown register
+        layout, not "no solar", and a false negative would strip a real solar
+        install.
+        """
+        return self.get_value(LV.V0250_SOLAR) is not None and not self.has_solar
+
+    @property
     def has_cooling(self) -> bool:
         """Is cooling activated."""
         val = self.get_value(LC.C0066_OPERATION_HOURS_COOLING)

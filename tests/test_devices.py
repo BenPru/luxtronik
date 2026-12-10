@@ -250,8 +250,14 @@ class TestEnergyManagementChildDevice:
             old.id, name_by_user="EM", area_id=utility.id
         )
 
-        coord.async_register_devices()
+        # HA restores a removed child's id, name and area from its deleted
+        # store, so only the removal itself shows a remove-and-recreate.
+        with patch.object(
+            registry, "async_remove_device", wraps=registry.async_remove_device
+        ) as remove:
+            coord.async_register_devices()
 
+        remove.assert_not_called()
         child = registry.async_get_child_device_by_identifier(
             next(iter(coord.device_identifiers(DeviceKey.energy_management))),
             entry.entry_id,
@@ -530,10 +536,18 @@ class TestMixingCircuitDevices:
             new_callable=PropertyMock,
             return_value=False,
         ):
-            coord, _entry = self._coordinator(hass, mk1=3)
+            coord, entry = self._coordinator(hass, mk1=3)
             assert coord.device_key_active(DeviceKey.mixing_circuit_1) is False
 
         assert DeviceKey.mixing_circuit_1 not in coord.device_infos
+        # The circuit does not pull in the cooling device as its parent.
+        assert (
+            dr.async_get(hass).async_get_device_by_identifier(
+                next(iter(coord.device_identifiers(DeviceKey.cooling))),
+                entry.entry_id,
+            )
+            is None
+        )
 
     async def test_no_circuit_devices_without_a_config_entry(
         self, hass: HomeAssistant
@@ -829,6 +843,30 @@ class TestCoordinatorSubDeviceParenting:
         assert "via_device_id" not in heating
         assert "serial_number" not in heating
 
+    async def test_probe_builds_root_and_sub_devices_only(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Without a config entry nothing is registered and no child is built."""
+        coord = _make_coordinator(
+            hass=hass,
+            parameters={
+                "ID_WP_SerienNummer_DATUM": 20230101,
+                "ID_WP_SerienNummer_HEX": 255,
+                _MK1: 1,
+            },
+            visibilities={"ID_Visi_Solar": 1},
+        )
+        assert coord.config_entry is None
+
+        coord.async_register_devices()
+
+        assert set(coord.device_infos) == {
+            key
+            for key, node in DEVICE_TOPOLOGY.items()
+            if node.kind in (DeviceKind.ROOT, DeviceKind.SUB)
+        }
+        assert list(dr.async_get(hass).devices) == []
+
 
 def _entry() -> MagicMock:
     return MagicMock(entry_id="test_entry_id")
@@ -972,6 +1010,8 @@ class TestRemoveEmptyDhwDevice:
     def _coordinator(*, has_solar, has_domestic_water):
         coord = MagicMock()
         coord.has_solar = has_solar
+        # V0250 returned: only the detection decides (see the coordinator).
+        coord.solar_ruled_out = not has_solar
         coord.has_domestic_water = has_domestic_water
         coord.device_identifiers.side_effect = lambda key: (
             {(DOMAIN, "dhw")} if key is DeviceKey.domestic_water else set()
@@ -1011,18 +1051,6 @@ class TestRemoveEmptyDhwDevice:
     @pytest.mark.asyncio
     async def test_keeps_the_dhw_device_when_solar_is_detected(self):
         coord = self._coordinator(has_solar=True, has_domestic_water=False)
-        ent_reg, dev_reg, remaining = self._registries(set())
-
-        await self._run(coord, ent_reg, dev_reg, remaining)
-
-        dev_reg.async_remove_device.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_keeps_the_dhw_device_when_the_solar_flag_is_not_returned(self):
-        coord = self._coordinator(has_solar=False, has_domestic_water=False)
-        coord.get_value.side_effect = lambda key: (
-            None if key == "visibilities.ID_Visi_Solar" else 0
-        )
         ent_reg, dev_reg, remaining = self._registries(set())
 
         await self._run(coord, ent_reg, dev_reg, remaining)

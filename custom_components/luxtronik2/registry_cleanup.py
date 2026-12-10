@@ -217,21 +217,8 @@ _SOLAR_VISIBILITIES = (
 )
 
 
-def solar_ruled_out(coordinator: LuxtronikCoordinator) -> bool:
-    """Is it established that this heat pump has no solar?
-
-    A controller that does not return V0250 at all is not: every unit in the
-    diagnostics corpus returns it, so its absence means an unknown register
-    layout, not "no solar", and a false negative would strip a real solar
-    install.
-    """
-    return coordinator.get_value(LV.V0250_SOLAR) is not None and not (
-        coordinator.has_solar
-    )
-
-
 def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
-    if not solar_ruled_out(ctx.coordinator):
+    if not ctx.coordinator.solar_ruled_out:
         return
     for platform, descriptions in (
         (Platform.BINARY_SENSOR, BINARY_SENSORS),
@@ -251,7 +238,7 @@ def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
 # in the diagnostics corpus, none of which has it. The fixed heuristic no
 # longer creates those entities, but their registry entries would linger as
 # "no longer provided". On a unit that does have solar they are the real
-# thing, so this follows the live detection (`solar_ruled_out`). The hot
+# thing, so this follows the live detection (`coordinator.solar_ruled_out`). The hot
 # water device they may leave empty is handled in `__init__`.
 UNDETECTED_SOLAR = CleanupRule(
     name="undetected_solar",
