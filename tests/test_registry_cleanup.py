@@ -651,7 +651,7 @@ class TestRemoveUndetectedSolarEntities:
     Until 2026.10 the solar heuristic fired on 19 of the 33 heat pumps in the
     diagnostics corpus. With the heuristic fixed those entities are no longer
     created, but their registry entries would linger as "no longer provided".
-    The DHW device they left empty is `__init__._async_remove_empty_dhw_device`.
+    The DHW device they left empty is `devices.async_remove_empty_dhw_device`.
     """
 
     _SOLAR_UNIQUE_IDS = {

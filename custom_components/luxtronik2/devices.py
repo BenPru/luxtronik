@@ -17,13 +17,21 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity import DeviceInfo
 
-from .const import MIXING_CIRCUIT_TYPE_PARAMETERS, DeviceKey, LuxMkTypes
+from .const import (
+    DOMAIN,
+    LOGGER,
+    MIXING_CIRCUIT_TYPE_PARAMETERS,
+    DeviceKey,
+    LuxMkTypes,
+)
+from .registry_cleanup import solar_ruled_out
 
 if TYPE_CHECKING:
     from .coordinator import LuxtronikCoordinator
@@ -291,3 +299,80 @@ def build_child_device_info(
         translation_key=key.value,
         parent_device_id=parent_device_id,
     )
+
+
+async def async_delete_legacy_devices(
+    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
+) -> None:
+    """Remove device-registry entries that no longer match this device's model.
+
+    Takes an already-connected coordinator rather than connecting itself, so
+    it can run from `async_setup_entry` (where `ConfigEntryNotReady` gives
+    automatic retries) instead of from `async_migrate_entry`, which does not
+    retry on failure (see I10 follow-up).
+    """
+    dr_instance = dr.async_get(hass)
+    devices: list[dr.DeviceEntry] = dr.async_entries_for_config_entry(
+        dr_instance, config_entry.entry_id
+    )
+    identifiers_list = [
+        coordinator.device_identifiers(key) for key in coordinator.device_infos
+    ]
+    for device_entry in devices:
+        if device_entry.identifiers not in identifiers_list:
+            dr_instance.async_remove_device(device_entry.id)
+    # Child devices are kept apart in the registry and never listed above, so
+    # an unconfigured mixing circuit is looked up by its own identifier.
+    for key in CHILD_DEVICE_KEYS:
+        if key in coordinator.device_infos:
+            continue
+        for identifier in coordinator.device_identifiers(key):
+            child = dr_instance.async_get_child_device_by_identifier(
+                identifier, config_entry.entry_id
+            )
+            if child is not None:
+                dr_instance.async_remove_device(child.id)
+
+
+async def async_remove_empty_dhw_device(
+    hass: HomeAssistant, config_entry: ConfigEntry, coordinator: LuxtronikCoordinator
+) -> None:
+    """Drop the hot water device once solar is ruled out and it holds nothing.
+
+    Until #880 the solar entities sat on the DHW device itself; they now sit
+    on the Solar child device under it. On a unit without hot water they were
+    the only thing that put the DHW device in the registry, so it goes too
+    once `registry_cleanup.UNDETECTED_SOLAR` has removed them and nothing is
+    left on it - that also tidies an empty DHW device on a heating-only unit
+    that never had phantom solar. Without solar the Solar child is not in
+    `device_infos`, so `async_delete_legacy_devices` has already pruned it.
+
+    Runs after the whole cleanup table, so a device another rule emptied goes
+    on the same setup.
+    """
+    if not solar_ruled_out(coordinator) or coordinator.has_domestic_water:
+        return
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+    # `async_get_device(identifiers=...)` is deprecated since HA 2026.9 and
+    # removed in 2027.8; identifiers are only unique within a config entry.
+    (identifier,) = coordinator.device_identifiers(DeviceKey.domestic_water)
+    device = dev_reg.async_get_device_by_identifier(identifier, config_entry.entry_id)
+    if device is None:
+        return
+    if not er.async_entries_for_device(
+        ent_reg, device.id, include_disabled_entities=True
+    ):
+        dev_reg.async_remove_device(device.id)
+        LOGGER.info("Removed the empty hot water device - no hot water detected")
+
+
+def child_device_entry(hass: HomeAssistant, device_id: str) -> ConfigEntry | None:
+    """Return our config entry owning the child device, if `device_id` is one."""
+    child = dr.async_get(hass).async_get(
+        device_id, include_main_devices=False, include_composite_devices=False
+    )
+    if child is None:
+        return None
+    entry = hass.config_entries.async_get_entry(child.config_entry_id)
+    return entry if entry is not None and entry.domain == DOMAIN else None

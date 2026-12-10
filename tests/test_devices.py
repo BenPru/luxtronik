@@ -31,6 +31,8 @@ from custom_components.luxtronik2.devices import (
     CHILD_DEVICE_KEYS,
     DEVICE_TOPOLOGY,
     DeviceKind,
+    async_delete_legacy_devices,
+    async_remove_empty_dhw_device,
     build_device_info,
     create_device_infos,
     parent_of,
@@ -826,3 +828,264 @@ class TestCoordinatorSubDeviceParenting:
 
         assert "via_device_id" not in heating
         assert "serial_number" not in heating
+
+
+def _entry() -> MagicMock:
+    return MagicMock(entry_id="test_entry_id")
+
+
+# ===========================================================================
+# async_delete_legacy_devices
+# ===========================================================================
+
+
+class TestAsyncDeleteLegacyDevices:
+    @pytest.mark.asyncio
+    async def test_removes_devices_with_no_matching_identifiers(self):
+        """I10 follow-up: takes an already-connected coordinator, no device I/O."""
+        hass = MagicMock()
+        entry = _entry()
+
+        current_device = MagicMock()
+        current_device.id = "device_current"
+        current_device.identifiers = {(DOMAIN, "current")}
+        stale_device = MagicMock()
+        stale_device.id = "device_stale"
+        stale_device.identifiers = {(DOMAIN, "stale")}
+
+        device_registry = MagicMock()
+        device_registry.async_remove_device = MagicMock()
+        device_registry.async_get_child_device_by_identifier.return_value = None
+
+        coordinator = MagicMock()
+        coordinator.device_infos = {DeviceKey.heatpump: MagicMock()}
+        coordinator.device_identifiers.return_value = {(DOMAIN, "current")}
+
+        with (
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_get",
+                return_value=device_registry,
+            ),
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_entries_for_config_entry",
+                return_value=[current_device, stale_device],
+            ),
+        ):
+            await async_delete_legacy_devices(hass, entry, coordinator)
+
+        device_registry.async_remove_device.assert_called_once_with("device_stale")
+
+    @pytest.mark.asyncio
+    async def test_keeps_devices_matching_current_identifiers(self):
+        """A device matching a current coordinator identifier is never removed."""
+        hass = MagicMock()
+        entry = _entry()
+
+        device = MagicMock()
+        device.id = "device_current"
+        device.identifiers = {(DOMAIN, "current")}
+
+        device_registry = MagicMock()
+        device_registry.async_remove_device = MagicMock()
+        device_registry.async_get_child_device_by_identifier.return_value = None
+
+        coordinator = MagicMock()
+        coordinator.device_infos = {DeviceKey.heatpump: MagicMock()}
+        coordinator.device_identifiers.return_value = {(DOMAIN, "current")}
+
+        with (
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_get",
+                return_value=device_registry,
+            ),
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_entries_for_config_entry",
+                return_value=[device],
+            ),
+        ):
+            await async_delete_legacy_devices(hass, entry, coordinator)
+
+        device_registry.async_remove_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_prunes_only_child_devices_missing_from_device_infos(self):
+        """A configured circuit's child is kept; an unconfigured one's removed.
+
+        The end-to-end tests cannot pin this: HA restores a removed child and
+        its entities from the deleted stores on the next setup.
+        """
+        hass = MagicMock()
+        entry = _entry()
+
+        children = {
+            (DOMAIN, f"uid_{key}"): MagicMock(id=f"child_{key}")
+            for key in CHILD_DEVICE_KEYS
+        }
+        device_registry = MagicMock()
+        device_registry.async_get_child_device_by_identifier.side_effect = (
+            lambda identifier, _entry_id: children.get(identifier)
+        )
+
+        coordinator = MagicMock()
+        coordinator.device_infos = {
+            DeviceKey.heatpump: MagicMock(),
+            DeviceKey.energy_management: MagicMock(),
+            DeviceKey.mixing_circuit_1: MagicMock(),
+        }
+        coordinator.device_identifiers.side_effect = lambda key: {
+            (DOMAIN, f"uid_{key}")
+        }
+
+        with (
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_get",
+                return_value=device_registry,
+            ),
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_entries_for_config_entry",
+                return_value=[],
+            ),
+        ):
+            await async_delete_legacy_devices(hass, entry, coordinator)
+
+        removed = {
+            c.args[0] for c in device_registry.async_remove_device.call_args_list
+        }
+        assert removed == {
+            f"child_{DeviceKey.mixing_circuit_2}",
+            f"child_{DeviceKey.mixing_circuit_3}",
+            f"child_{DeviceKey.circulation_pump}",
+            f"child_{DeviceKey.solar}",
+        }
+
+
+class TestRemoveEmptyDhwDevice:
+    """The DHW device goes once solar is ruled out and nothing is left on it.
+
+    Until #880 the solar entities sat on the DHW device itself. On a unit
+    without hot water they were the only thing that put that device in the
+    registry, so once the solar rule (`registry_cleanup.UNDETECTED_SOLAR`) has
+    removed them it would stay behind holding nothing.
+    """
+
+    @staticmethod
+    def _coordinator(*, has_solar, has_domestic_water):
+        coord = MagicMock()
+        coord.has_solar = has_solar
+        coord.has_domestic_water = has_domestic_water
+        coord.device_identifiers.side_effect = lambda key: (
+            {(DOMAIN, "dhw")} if key is DeviceKey.domestic_water else set()
+        )
+        return coord
+
+    @staticmethod
+    def _registries(registered, remaining_on_device=()):
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in registered else None
+        )
+        dev_reg = MagicMock()
+        dev_reg.async_get_device_by_identifier.return_value = MagicMock(
+            id="dhw_device_id"
+        )
+        return ent_reg, dev_reg, list(remaining_on_device)
+
+    async def _run(self, coord, ent_reg, dev_reg, remaining):
+        with (
+            patch(
+                "custom_components.luxtronik2.devices.er.async_get",
+                return_value=ent_reg,
+            ),
+            patch(
+                "custom_components.luxtronik2.devices.dr.async_get",
+                return_value=dev_reg,
+            ),
+            patch(
+                "custom_components.luxtronik2.devices.er.async_entries_for_device",
+                return_value=remaining,
+            ) as entries_for_device,
+        ):
+            await async_remove_empty_dhw_device(MagicMock(), _entry(), coord)
+        return entries_for_device
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_dhw_device_when_solar_is_detected(self):
+        coord = self._coordinator(has_solar=True, has_domestic_water=False)
+        ent_reg, dev_reg, remaining = self._registries(set())
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        dev_reg.async_remove_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_dhw_device_when_the_solar_flag_is_not_returned(self):
+        coord = self._coordinator(has_solar=False, has_domestic_water=False)
+        coord.get_value.side_effect = lambda key: (
+            None if key == "visibilities.ID_Visi_Solar" else 0
+        )
+        ent_reg, dev_reg, remaining = self._registries(set())
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        dev_reg.async_remove_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_removes_the_emptied_dhw_device_without_hot_water(self):
+        coord = self._coordinator(has_solar=False, has_domestic_water=False)
+        ent_reg, dev_reg, remaining = self._registries(
+            {"sensor.luxtronik2_solar_buffer_temperature"}
+        )
+
+        entries_for_device = await self._run(coord, ent_reg, dev_reg, remaining)
+
+        dev_reg.async_get_device_by_identifier.assert_called_once_with(
+            (DOMAIN, "dhw"), "test_entry_id"
+        )
+        entries_for_device.assert_called_once_with(
+            ent_reg, "dhw_device_id", include_disabled_entities=True
+        )
+        dev_reg.async_remove_device.assert_called_once_with("dhw_device_id")
+
+    @pytest.mark.asyncio
+    async def test_logs_the_removed_dhw_device(self, caplog):
+        coord = self._coordinator(has_solar=False, has_domestic_water=False)
+        ent_reg, dev_reg, remaining = self._registries(set())
+
+        with caplog.at_level("INFO", logger="custom_components.luxtronik2"):
+            await self._run(coord, ent_reg, dev_reg, remaining)
+
+        assert [r.getMessage() for r in caplog.records] == [
+            "Removed the empty hot water device - no hot water detected"
+        ]
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_dhw_device_while_entities_remain_on_it(self):
+        coord = self._coordinator(has_solar=False, has_domestic_water=False)
+        ent_reg, dev_reg, remaining = self._registries(
+            set(), remaining_on_device=[MagicMock()]
+        )
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        dev_reg.async_remove_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_dhw_device_with_hot_water(self):
+        coord = self._coordinator(has_solar=False, has_domestic_water=True)
+        ent_reg, dev_reg, remaining = self._registries(set())
+
+        await self._run(coord, ent_reg, dev_reg, remaining)
+
+        dev_reg.async_get_device_by_identifier.assert_not_called()
+        dev_reg.async_remove_device.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_tolerates_an_unregistered_dhw_device(self):
+        coord = self._coordinator(has_solar=False, has_domestic_water=False)
+        ent_reg, dev_reg, remaining = self._registries(set())
+        dev_reg.async_get_device_by_identifier.return_value = None
+
+        entries_for_device = await self._run(coord, ent_reg, dev_reg, remaining)
+
+        entries_for_device.assert_not_called()
+        dev_reg.async_remove_device.assert_not_called()
