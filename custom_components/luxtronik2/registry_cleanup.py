@@ -1,8 +1,8 @@
 """Registry cleanups: entities a past release created that must go.
 
-Each `CleanupRule` names the entities it would remove; one runner looks them
-up and removes them, so the unique-id format and the destructive registry
-calls live in one place. Every rule runs on each setup of a config entry,
+Each `CleanupRule` names the entities it would remove (or, rarely, re-enable);
+one runner looks them up and applies that, so the unique-id format and the
+registry calls live in one place. Every rule runs on each setup of a config entry,
 lazily rather than through a CONFIG_ENTRY_VERSION bump, which would stop the
 entry loading on older releases and take rollback away from every user.
 
@@ -102,6 +102,19 @@ class Removal(NamedTuple):
     log: str
 
 
+class Reenable(NamedTuple):
+    """An entity a rule wants enabled, and the log line for when it is.
+
+    Only an entry disabled by the integration's own default is touched: a user
+    who disabled it, or chose "disable new entities" on the config entry
+    (under which HA marks new entities INTEGRATION too), keeps it off.
+    """
+
+    platform: Platform
+    key: str
+    log: str
+
+
 @dataclass(frozen=True, kw_only=True)
 class CleanupContext:
     """What a rule may look at to decide its candidates."""
@@ -118,7 +131,7 @@ class CleanupRule:
     issue: str | None
     added_in: str
     lifetime: Lifetime
-    candidates: Callable[[CleanupContext], Iterable[Removal]]
+    candidates: Callable[[CleanupContext], Iterable[Removal | Reenable]]
 
 
 def fixed_keys(
@@ -436,6 +449,75 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
     candidates=_replaced_compressor_frequency,
 )
 
+# Visibility flags only ever decided whether these started enabled, and on most
+# units they hid hardware that is there (corpus, 2026-12). Until 2026.12 the
+# entities existed on every unit; their gates now keep them off where the
+# register says the hardware is missing, and the entries would linger as "no
+# longer provided". Only a returned "no" counts (`gate_condition_fails`).
+_NEWLY_GATED_KEYS: Final = (
+    SK.COMPRESSOR2_OPERATION_HOURS,
+    SK.COMPRESSOR2_IMPULSES,
+    SK.DHW_CHARGING_PUMP,
+    SK.HIGH_PRESSURE,
+    SK.LOW_PRESSURE,
+    SK.SUCTION_COMPRESSOR_TEMPERATURE,
+    SK.SUCTION_EVAPORATOR_TEMPERATURE,
+    SK.COMPRESSOR_HEATING_TEMPERATURE,
+    SK.OVERHEATING_TEMPERATURE,
+    SK.OVERHEATING_TARGET_TEMPERATURE,
+    SK.COMPRESSOR_HEATER,
+    SK.HEAT_SOURCE_INPUT_TEMPERATURE,
+)
+
+
+def _newly_gated(ctx: CleanupContext) -> Iterator[Removal]:
+    for platform, descriptions in (
+        (Platform.SENSOR, SENSORS),
+        (Platform.BINARY_SENSOR, BINARY_SENSORS),
+    ):
+        for description in descriptions:
+            if description.key in _NEWLY_GATED_KEYS and any(
+                ctx.coordinator.gate_condition_fails(key, formula)
+                for key, formula in description.entity_active
+            ):
+                yield Removal(
+                    platform,
+                    description.key,
+                    "Removed %s - this heat pump does not have it",
+                )
+
+
+NEWLY_GATED_ENTITIES = CleanupRule(
+    name="newly_gated_entities",
+    issue=None,
+    added_in="2026.12.15",
+    lifetime=Lifetime.ONE_OFF,
+    candidates=_newly_gated,
+)
+
+
+def _sought_entities(_ctx: CleanupContext) -> Iterator[Reenable]:
+    for key in (
+        SK.HEAT_SOURCE_INPUT_TEMPERATURE,
+        SK.HEAT_SOURCE_OUTPUT_TEMPERATURE,
+        SK.CURRENT_POWER_CONSUMPTION,
+        SK.CURRENT_HEAT_OUTPUT,
+    ):
+        yield Reenable(Platform.SENSOR, key, "Enabled %s - it now starts enabled")
+
+
+# Users went looking for these and found them disabled (#76, #504, #528,
+# #895). They now start enabled, but a new default only reaches new
+# registrations, so existing installs get them enabled once.
+SOUGHT_ENTITIES_ENABLED = CleanupRule(
+    name="sought_entities_enabled",
+    issue="#895",
+    added_in="2026.12.15",
+    lifetime=Lifetime.ONE_OFF,
+    candidates=_sought_entities,
+)
+
+
 CLEANUP_RULES: tuple[CleanupRule, ...] = (
     LEGACY_SMART_GRID_SWITCH,
     WITHDRAWN_VENTILATION_SCHEDULES,
@@ -446,6 +528,8 @@ CLEANUP_RULES: tuple[CleanupRule, ...] = (
     UNSUPPORTED_ENTITIES,
     DISABLED_ENTITY_GROUPS,
     REPLACED_COMPRESSOR_FREQUENCY,
+    NEWLY_GATED_ENTITIES,
+    SOUGHT_ENTITIES_ENABLED,
 )
 
 
@@ -456,15 +540,34 @@ def async_remove_stale_entities(
     coordinator: LuxtronikCoordinator,
     rules: Sequence[CleanupRule] = CLEANUP_RULES,
 ) -> None:
-    """Remove every registered entity the rules name, in table order."""
+    """Apply every rule's removals and re-enables, in table order."""
     ctx = CleanupContext(coordinator=coordinator, entry=entry)
     prefix = entry.data[CONF_HA_SENSOR_PREFIX]
     ent_reg = er.async_get(hass)
     for rule in rules:
-        for platform, key, log in rule.candidates(ctx):
+        for candidate in rule.candidates(ctx):
+            platform, key, log = candidate
             entity_id = ent_reg.async_get_entity_id(
                 platform, DOMAIN, entity_unique_id(platform, prefix, key)
             )
-            if entity_id is not None:
+            if entity_id is None:
+                continue
+            if isinstance(candidate, Removal):
                 ent_reg.async_remove(entity_id)
                 LOGGER.info(log, entity_id)
+            elif _integration_disabled(ent_reg, entity_id, entry):
+                ent_reg.async_update_entity(entity_id, disabled_by=None)
+                LOGGER.info(log, entity_id)
+
+
+def _integration_disabled(
+    ent_reg: er.EntityRegistry, entity_id: str, entry: ConfigEntry
+) -> bool:
+    """Is this entry off only because of the integration's own default?"""
+    if entry.pref_disable_new_entities:
+        return False
+    registry_entry = ent_reg.async_get(entity_id)
+    return (
+        registry_entry is not None
+        and registry_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    )
