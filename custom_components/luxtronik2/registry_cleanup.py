@@ -102,7 +102,7 @@ class Removal(NamedTuple):
     log: str
 
 
-class Reenable(NamedTuple):
+class Enable(NamedTuple):
     """An entity a rule wants enabled, and the log line for when it is.
 
     Only an entry disabled by the integration's own default is touched: a user
@@ -131,7 +131,7 @@ class CleanupRule:
     issue: str | None
     added_in: str
     lifetime: Lifetime
-    candidates: Callable[[CleanupContext], Iterable[Removal | Reenable]]
+    candidates: Callable[[CleanupContext], Iterable[Removal | Enable]]
 
 
 def fixed_keys(
@@ -490,14 +490,14 @@ NEWLY_GATED_ENTITIES = CleanupRule(
 )
 
 
-def _sought_entities(_ctx: CleanupContext) -> Iterator[Reenable]:
+def _sought_entities(_ctx: CleanupContext) -> Iterator[Enable]:
     for key in (
         SK.HEAT_SOURCE_INPUT_TEMPERATURE,
         SK.HEAT_SOURCE_OUTPUT_TEMPERATURE,
         SK.CURRENT_POWER_CONSUMPTION,
         SK.CURRENT_HEAT_OUTPUT,
     ):
-        yield Reenable(Platform.SENSOR, key, "Enabled %s - it now starts enabled")
+        yield Enable(Platform.SENSOR, key, "Enabled %s - it now starts enabled")
 
 
 # Users went looking for these and found them disabled (#76, #504, #528,

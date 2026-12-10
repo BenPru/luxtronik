@@ -42,8 +42,8 @@ from custom_components.luxtronik2.registry_cleanup import (
     UNSUPPORTED_ENTITIES,
     WITHDRAWN_VENTILATION_SCHEDULES,
     CleanupRule,
+    Enable,
     Lifetime,
-    Reenable,
     Removal,
     async_remove_stale_entities,
     release_date,
@@ -151,37 +151,35 @@ class TestRunner:
         )
         assert _run(ent_reg, rules) == ["switch.b", "sensor.a"]
 
-    def _reenable(self, disabled_by, entry=None, registered=True):
+    def _enable(self, disabled_by, entry=None, registered=True):
         ent_reg = _fake_registry(
             {"sensor.luxtronik2_a": "sensor.a"} if registered else {},
             {"sensor.a": disabled_by},
         )
-        rule = _rule("a", Reenable(Platform.SENSOR, "a", "Enabled %s"))
+        rule = _rule("a", Enable(Platform.SENSOR, "a", "Enabled %s"))
         _run(ent_reg, (rule,), entry=entry)
         return ent_reg.async_update_entity
 
-    def test_reenable_clears_integration_disabled(self, caplog):
+    def test_enable_clears_integration_disabled(self, caplog):
         with caplog.at_level(logging.INFO):
-            update = self._reenable(RegistryEntryDisabler.INTEGRATION)
+            update = self._enable(RegistryEntryDisabler.INTEGRATION)
         update.assert_called_once_with("sensor.a", disabled_by=None)
         assert "Enabled sensor.a" in caplog.text
 
-    def test_reenable_leaves_user_disabled_alone(self):
-        self._reenable(RegistryEntryDisabler.USER).assert_not_called()
+    def test_enable_leaves_user_disabled_alone(self):
+        self._enable(RegistryEntryDisabler.USER).assert_not_called()
 
-    def test_reenable_skips_enabled(self):
-        self._reenable(None).assert_not_called()
+    def test_enable_skips_enabled(self):
+        self._enable(None).assert_not_called()
 
-    def test_reenable_skips_when_new_entities_are_disabled(self):
+    def test_enable_skips_when_new_entities_are_disabled(self):
         """HA marks new entities INTEGRATION under this option too."""
         entry = _mock_entry()
         entry.pref_disable_new_entities = True
-        self._reenable(
-            RegistryEntryDisabler.INTEGRATION, entry=entry
-        ).assert_not_called()
+        self._enable(RegistryEntryDisabler.INTEGRATION, entry=entry).assert_not_called()
 
-    def test_reenable_skips_unregistered(self):
-        self._reenable(
+    def test_enable_skips_unregistered(self):
+        self._enable(
             RegistryEntryDisabler.INTEGRATION, registered=False
         ).assert_not_called()
 
