@@ -1237,12 +1237,14 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     def solar_ruled_out(self) -> bool:
         """Is it established that this heat pump has no solar?
 
-        A controller that does not return V0250 at all is not: every unit in the
-        diagnostics corpus returns it, so its absence means an unknown register
-        layout, not "no solar", and a false negative would strip a real solar
-        install.
+        Not when the controller did not return the solar operating hours
+        (P0882), the detection's main evidence: then "no solar" rests on
+        nothing, and a false negative would strip a real solar install.
         """
-        return self.get_value(LV.V0250_SOLAR) is not None and not self.has_solar
+        return (
+            self.get_value(LP.P0882_SOLAR_OPERATION_HOURS) is not None
+            and not self.has_solar
+        )
 
     @property
     def has_cooling(self) -> bool:
@@ -1364,10 +1366,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     def _detect_solar_present(self) -> bool:
         """Detect and returns True if solar is present.
 
-        The solar flag or a solar run decides first. Of the temperatures only
-        the buffer reading is consulted, and only as a fallback for a fresh
-        install that has neither yet. The visibility flags V0038/V0039 read 1
-        on units without solar, and the collector reading is no evidence
+        A solar run decides first. Of the temperatures only the buffer
+        reading is consulted, and only as a fallback for a fresh install that
+        has not run yet. The visibility flags are no evidence: V0038/V0039 read
+        1 on units without solar, and V0250 only ever matched the solar hours
+        (43 of 43 corpus units). The collector reading is no evidence
         either way: the one unit in the diagnostics corpus with solar reads
         5.0 on its collector and 150.0 on its buffer. An unwired buffer sensor
         reads 150.0 on some units and 0.0 on others - the 0.0 ones all
@@ -1378,8 +1381,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         "no solar" would also hide a real buffer sensor in the DHW tank that
         happens to read the same, so it is accepted.
         """
-        if bool(self.get_value(LV.V0250_SOLAR)):
-            return True
         if (self.get_value(LP.P0882_SOLAR_OPERATION_HOURS) or 0) > 0.01:
             return True
         buffer_temp = self.get_value(LC.C0027_SOLAR_BUFFER_TEMPERATURE)

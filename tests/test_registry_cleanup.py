@@ -872,7 +872,7 @@ class TestRemoveUndetectedSolarEntities:
     def _coordinator(*, has_solar, has_domestic_water):
         coord = MagicMock()
         coord.has_solar = has_solar
-        # V0250 returned: only the detection decides (see the coordinator).
+        # P0882 returned: only the detection decides (see the coordinator).
         coord.solar_ruled_out = not has_solar
         coord.has_domestic_water = has_domestic_water
         coord.device_identifiers.side_effect = lambda key: (

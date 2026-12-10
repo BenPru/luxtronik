@@ -599,9 +599,8 @@ class TestCirculationAndSolarDevices:
                 "ID_WP_SerienNummer_DATUM": 20230101,
                 "ID_WP_SerienNummer_HEX": 255,
                 "ID_Einst_BWZIP_akt": p0085,
-                "ID_BSTD_Solar": 0,
+                "ID_BSTD_Solar": 100.0 if solar else 0,
             },
-            visibilities={"ID_Visi_Solar": 1 if solar else 0},
         )
         coord.config_entry = entry
         coord.async_register_devices()
@@ -853,8 +852,8 @@ class TestCoordinatorSubDeviceParenting:
                 "ID_WP_SerienNummer_DATUM": 20230101,
                 "ID_WP_SerienNummer_HEX": 255,
                 _MK1: 1,
+                "ID_BSTD_Solar": 100.0,
             },
-            visibilities={"ID_Visi_Solar": 1},
         )
         assert coord.config_entry is None
 

@@ -2787,39 +2787,37 @@ class TestDetectionMethods:
         )
         assert coord._detect_solar_present() is False
 
-    def test_detect_solar_by_visibility(self):
+    def test_v0250_alone_is_not_solar(self):
+        """V0250 matched the solar hours on all 43 corpus units, so it adds
+        nothing; a flag is no evidence on its own (corpus, 2026-12)."""
         coord = _make_coordinator(
             visibilities={"ID_Visi_Solar": 1},
-        )
-        assert coord._detect_solar_present() is True
-
-    @pytest.mark.parametrize(("flag", "expected"), [(1, True), (0, False)])
-    def test_has_solar_is_the_detection(self, flag, expected):
-        coord = _make_coordinator(
-            visibilities={"ID_Visi_Solar": flag},
             parameters={"ID_BSTD_Solar": 0},
+            calculations={"ID_WEB_Temperatur_TSS": 150.0},
         )
+        assert coord.has_solar is False
+
+    @pytest.mark.parametrize(("hours", "expected"), [(100.0, True), (0, False)])
+    def test_has_solar_is_the_detection(self, hours, expected):
+        coord = _make_coordinator(parameters={"ID_BSTD_Solar": hours})
         assert coord.has_solar is expected
 
     @pytest.mark.parametrize(
-        ("visibilities", "expected"),
+        ("parameters", "expected"),
         [
-            ({"ID_Visi_Solar": 0}, True),
-            ({"ID_Visi_Solar": 1}, False),
-            # Every corpus unit returns V0250, so a controller that does not
-            # has an unknown register layout: "no solar" is not established.
+            ({"ID_BSTD_Solar": 0}, True),
+            ({"ID_BSTD_Solar": 100.0}, False),
+            # Without the solar hours "no solar" is not established: the
+            # detection's main evidence was never read.
             ({}, False),
         ],
     )
-    def test_solar_ruled_out(self, visibilities, expected):
-        coord = _make_coordinator(
-            visibilities=visibilities, parameters={"ID_BSTD_Solar": 0}
-        )
+    def test_solar_ruled_out_needs_p0882_returned(self, parameters, expected):
+        coord = _make_coordinator(parameters=parameters)
         assert coord.solar_ruled_out is expected
 
     def test_detect_solar_by_operation_hours(self):
         coord = _make_coordinator(
-            visibilities={"ID_Visi_Solar": 0},
             parameters={"ID_BSTD_Solar": 100.0},
         )
         assert coord._detect_solar_present() is True

@@ -38,9 +38,9 @@ from .const import (
     MIXING_CIRCUIT_TYPE_PARAMETERS,
     MK_CONFIGURED_TYPES,
     MK_HEATING_TYPES,
+    DeviceKey,
     LuxCalculation as LC,
     LuxParameter as LP,
-    LuxVisibility as LV,
     SensorKey as SK,
 )
 from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
@@ -223,12 +223,6 @@ EFFICIENCY_PUMP_PERCENTAGE_SENSORS = CleanupRule(
     ),
 )
 
-_SOLAR_VISIBILITIES = (
-    LV.V0038_SOLAR_COLLECTOR,
-    LV.V0039_SOLAR_BUFFER,
-    LV.V0250_SOLAR,
-)
-
 
 def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
     if not ctx.coordinator.solar_ruled_out:
@@ -239,7 +233,7 @@ def _undetected_solar(ctx: CleanupContext) -> Iterator[Removal]:
         (Platform.SENSOR, SENSORS),
     ):
         for description in descriptions:
-            if description.visibility in _SOLAR_VISIBILITIES:
+            if description.device_key is DeviceKey.solar:
                 yield Removal(
                     platform,
                     description.key,
