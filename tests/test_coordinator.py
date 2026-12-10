@@ -1422,7 +1422,7 @@ class TestFormulaExists:
         with caplog.at_level("WARNING"):
             assert self._gated_on_own_register(-350.0) is True
             assert self._gated_on_own_register(0) is True
-        assert "visibility formula" not in caplog.text
+        assert "gate formula" not in caplog.text
 
     def test_entity_is_not_created_without_its_register(self):
         """A short block (V1.73) ends before the register (#738)."""
