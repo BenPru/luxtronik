@@ -1,8 +1,9 @@
 # Step 3: device topology module — design
 
-Architecture review step 3 (`2026-12-07-architecture-review.md`). A refactor that changes no
-behaviour: every install keeps the same devices, identifiers, parents, areas, entity links and
-log lines.
+Architecture review step 3 (`2026-12-07-architecture-review.md`). A refactor: every install
+keeps the same devices, identifiers, parents, areas, entity links and log lines. The one intended
+difference is internal: the energy management device is registered at setup like the other child
+devices, instead of by its first entity (see "Energy management").
 
 ## Intent
 
@@ -32,6 +33,9 @@ registers listed 3×".
    (still imported by `text.py`) becomes a value derived from the table.
 3. The "register DHW when solar is present" special case becomes a general rule (below).
 4. `registry_cleanup._MIXING_CIRCUIT_TYPES` is replaced by `MIXING_CIRCUIT_TYPE_PARAMETERS`.
+5. Every child device is registered the same way, energy management included (the user's
+   decision: keep the architecture simple; add complexity only where it has significant benefits
+   that outweigh its costs).
 
 ## Non-goals and anti-goals
 
@@ -48,6 +52,8 @@ registers listed 3×".
 - The dead lazy build in `get_device` (review backlog) is not touched.
 - Anti-goal: any difference, on any unit, in which devices exist, which device is whose parent,
   which device gets pruned, or which area a device starts in.
+- Anti-goal: a table field or code path that exists for a single key without a significant
+  benefit.
 
 ## Approaches considered
 
@@ -72,12 +78,11 @@ class DeviceNode:
     kind: DeviceKind
     parent: DeviceKey | None = None   # fixed parent; None for ROOT and for SUB (always the heat pump)
     parent_by_type: bool = False      # parent read from the mixing-circuit type register
-    registered_at_setup: bool = True  # CHILD only: registered in `async_register_devices`
 
 DEVICE_TOPOLOGY: Final[dict[DeviceKey, DeviceNode]] = {
     heatpump: ROOT,
     heating, domestic_water, cooling, ventilation: SUB,
-    energy_management: CHILD under heatpump, registered_at_setup=False,
+    energy_management: CHILD under heatpump,
     mixing_circuit_1..3: CHILD, parent_by_type=True,
     circulation_pump, solar: CHILD under domestic_water,
 }
@@ -88,13 +93,24 @@ CHILD_DEVICE_KEYS = tuple(k for k, n in DEVICE_TOPOLOGY.items() if n.kind is CHI
 The table lists every `DeviceKey`; a test checks that (and that `CHILD_DEVICE_KEYS` keeps its
 current order, which the legacy-pruning loop and `text.py` rely on only for membership).
 
-`registered_at_setup=False` for energy management preserves today's behaviour: its info is built
-but HA's entity platform creates the device when the first entity on it is added, so a unit with
-none of its entities gets no device. It was the first child device and has no need to be
-registered early: its parent, the heat pump, is registered at setup and never changes. Early
-registration came with the mixing circuits (a parent that is a sub-device, and reparenting on a
-type change); that plan kept energy management "built, not registered, as today", and circulation
-pump and solar followed the circuits' pattern. Changing it is out of scope here.
+### Energy management
+
+Today the energy management info is built but not registered at setup: HA's entity platform
+creates the device when the first entity on it is added. It was the first child device; early
+registration came later with the mixing circuits (a parent that is a sub-device, and reparenting
+on a type change), whose plan kept energy management "built, not registered, as today".
+
+Step 3 registers it at setup through `register_child_device`, like the other child devices, so the
+table needs no per-key flag. Nothing a user sees changes:
+
+- Every unit gets the device either way: `evu_unlocked` (`C0031_EVU_UNLOCKED`) sits on it with no
+  gate, and C0031 is a low calculation index every controller returns.
+- Same parent (the heat pump, registered first and never changing), same identifiers, name and
+  translation key; the first entity finds the existing device. `register_child_device`'s reparent
+  check and type 4 area copy are no-ops for it.
+- Pruning is unchanged: energy management is in `device_infos` in both cases.
+
+Only the moment of creation moves, which nothing depends on.
 
 `parent_of(coordinator, key) -> DeviceKey | None` resolves a node's parent: the fixed parent,
 the heat pump for SUB, or `MIXING_CIRCUIT_PARENTS[coordinator.mixing_circuit_type(key)]` for a
@@ -115,12 +131,13 @@ today's result:
   solar (`has_solar`), so: `has_domestic_water or has_solar` — today's condition.
 - ventilation: no children.
 
-A CHILD with `registered_at_setup` is registered when `device_key_active(key)` holds and its
-parent was registered. For mixing circuits, circulation pump and solar, that equals today's
-conditions (each `device_key_active` already implies the parent is registered).
+A CHILD is registered when `device_key_active(key)` holds and its parent was registered. For
+mixing circuits, circulation pump and solar, that equals today's conditions (each
+`device_key_active` already implies the parent is registered); energy management is always
+active under the always-registered heat pump.
 
 Registration order stays: the root, then the SUB devices, then the CHILD devices in table order
-(mixing circuits before circulation pump and solar). A parent must exist before its children,
+(energy management, mixing circuits, then circulation pump and solar). A parent must exist before its children,
 and the type 4 area copy reads the heating device, so it must already be registered.
 
 ### What `device_infos` holds
@@ -130,7 +147,7 @@ half-built map would delete devices):
 
 - the root and **every** SUB device, registered or not (an inactive cooling device keeps an
   info, so legacy pruning never removes it — today's behaviour);
-- with a config entry: energy management, and each CHILD registered at setup;
+- with a config entry: each CHILD registered at setup (energy management always);
 - without a config entry (config-flow probe): root and SUB only, unparented.
 
 ### Module contents
@@ -177,8 +194,9 @@ Imports stay acyclic: `devices.py` imports `const`/`common`, and the coordinator
 - **Corpus guard** (as in step 1): for each of the 92 diagnostics dumps, and for each mixing
   circuit type, record the device tree before and after: the `device_infos` keys, each
   registered device's parent key, and which devices were registered at setup (via a recording
-  device registry). Before and after must be identical. A one-off script, not committed; the
-  result goes in the PR.
+  device registry). Before and after must be identical, apart from energy management now being
+  registered at setup on every dump (same parent, same `device_infos` entry). A one-off script,
+  not committed; the result goes in the PR.
 - Pre-commit checklist from `CLAUDE.md`; `devices.py` and every touched file at 100% coverage.
 
 ## Left to the plan
