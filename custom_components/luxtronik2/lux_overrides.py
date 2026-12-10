@@ -695,10 +695,9 @@ def name_unknown_visibilities_correctly():
 
     Not cosmetic: controllers routinely return 400 visibilities (46 of the 80
     diagnostics dumps do), so every index from 355 up is generated on most
-    units, and a ``LuxVisibility`` member pointing at one has to spell the
-    placeholder exactly or its gate silently falls open.  Renaming here means
-    const.py can name them the way the rest of the table is named, and the
-    eventual library bump becomes a no-op for those keys.
+    units, and the diagnostics download names them.  Renaming here names them
+    the way the rest of the table is named, and the eventual library bump
+    becomes a no-op for those keys.
     """
     # No lock needed: called only from synchronous code path (no await),
     # so the event loop cannot preempt between the guard check and flag set.

@@ -40,7 +40,6 @@ from custom_components.luxtronik2.const import (
     LuxSmartGridStatus,
     LuxStatus1Option,
     LuxStatus3Option,
-    LuxVisibility,
     SensorAttrFormat,
     SensorAttrKey as SA,
     SensorKey,
@@ -85,7 +84,6 @@ def _mock_coordinator(data=None, *, last_update_success=True, firmware_series=3)
     coord.data = data
     coord.last_update_success = last_update_success
     coord.entity_active.return_value = True
-    coord.entity_visible.return_value = True
     coord.get_device.return_value = MagicMock()
     coord.firmware_series = firmware_series
     return coord
@@ -1054,13 +1052,6 @@ class TestVentilationStageSetpoints:
             entity._handle_coordinator_update(data)
             assert entity._attr_native_value == raw
 
-    def test_stages_are_not_gated_on_the_ventilation_visibility_flags(self):
-        """Same flag family that reads 0 on a working module, which is why
-        has_ventilation ignores it - the ventilation device is the gate."""
-        for key in self.STAGE_KEYS:
-            description = next(d for d in SENSORS if d.key == key)
-            assert description.visibility == LuxVisibility.UNSET
-
 
 class TestAnalogOutScaling:
     """The analog outputs are per mille of a 10 V full scale: the library's
@@ -1530,7 +1521,6 @@ class TestPumpPwmSensors:
             assert description.factor is None
             assert description.entity_registry_enabled_default is False
             assert description.device_key == DeviceKey.heatpump
-            assert description.visibility == LuxVisibility.UNSET
 
     def test_series_3_air_unit_reads_tenths(self):
         """LP5V (#910): 309 while its display showed 30.9 %."""
@@ -1597,7 +1587,6 @@ class TestRoomThermostatTypeSensor:
         assert description.options == [e.name for e in LuxRoomThermostatType]
         # This entity exists to explain why the P0033-gated ones are
         # missing, so it must not share their gate.
-        assert description.visibility == LuxVisibility.UNSET
         assert description.entity_active == ()
 
     @pytest.mark.parametrize("thermostat_type", list(LuxRoomThermostatType))
@@ -1746,8 +1735,7 @@ class TestCompressorFrequency:
         on every brine inverter and 2 on every air one, which gets the rpm
         sensor instead. Where the entity exists it is enabled."""
         description = _compressor_frequency_description()
-        assert description.entity_registry_enabled_default is None
-        assert description.visibility == LuxVisibility.UNSET
+        assert description.entity_registry_enabled_default is True
         assert description.entity_active == (
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
@@ -1801,7 +1789,7 @@ class TestCompressorSpeed:
         by_model, fallback = (d for d in SENSORS if d.key == SensorKey.COMPRESSOR_SPEED)
         models = AIR_INVERTER_MODELS
         for description in (by_model, fallback):
-            assert description.entity_registry_enabled_default is None
+            assert description.entity_registry_enabled_default is True
             assert description.luxtronik_key == LC.C0231_PUMP_FREQUENCY
             assert description.native_unit_of_measurement == "rpm"
         assert by_model.entity_active == (
@@ -1896,7 +1884,7 @@ def _fan_rpm_descriptions(*, enabled: bool) -> list[LuxtronikSensorDescription]:
         d
         for d in _fan_descriptions()
         if d.key == SensorKey.FAN_SPEED
-        and (d.entity_registry_enabled_default is None) is enabled
+        and (d.entity_registry_enabled_default is not False) is enabled
     ]
 
 

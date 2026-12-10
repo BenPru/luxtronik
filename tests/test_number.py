@@ -62,7 +62,6 @@ def _mock_coordinator(data=None):
     coord = MagicMock()
     coord.data = data
     coord.entity_active.return_value = True
-    coord.entity_visible.return_value = True
     coord.get_device.return_value = MagicMock()
     coord.async_write = AsyncMock(return_value=data)
     return coord
@@ -91,7 +90,7 @@ def _make_number_entity(data=None, description=None):
 
 
 def _make_coordinator_direct(data=None):
-    """Create a real coordinator with data for visibility tests."""
+    """Create a real coordinator with data."""
     coord = object.__new__(LuxtronikCoordinator)
     coord._lock = MagicMock()
     coord.hass = MagicMock()
@@ -505,7 +504,6 @@ class TestCoolingTargetTemperatureDynamicMinMax:
             native_max_value=30.0,
             native_step=0.5,
             mode=NumberMode.BOX,
-            visibility=LP.P0042_MIXING_CIRCUIT1_TYPE,
             min_value_luxtronik_key=LP.P0993_COOLING_MIN_FLOW_OUT_TEMPERATURE,
         )
         entity = _make_number_entity(data, desc)
@@ -619,47 +617,6 @@ class TestEfficiencyPump:
         entity._handle_coordinator_update(data)
 
         assert entity._attr_native_value == 5.0
-
-    def test_efficiency_pump_visibility_formula_high_value(self):
-        data = make_coordinator_data(
-            parameters={"ID_Einst_Effizienzpumpe_Nominal_akt": 500}
-        )
-        desc_volt = LuxtronikNumberDescription(
-            key=SensorKey.EFFICIENCY_PUMP_NOMINAL_VOLTAGE,
-            luxtronik_key=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility_formula="> 100",
-        )
-        desc_percent = LuxtronikNumberDescription(
-            key=SensorKey.EFFICIENCY_PUMP_NOMINAL_PERCENTAGE,
-            luxtronik_key=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility_formula="<= 100",
-        )
-        # Real coordinator to evaluate visibility formulas
-        coord = _make_coordinator_direct(data)
-        assert coord.entity_visible(desc_volt) is True
-        assert coord.entity_visible(desc_percent) is False
-
-    def test_efficiency_pump_visibility_formula_low_value(self):
-        data = make_coordinator_data(
-            parameters={"ID_Einst_Effizienzpumpe_Nominal_akt": 50}
-        )
-        desc_volt = LuxtronikNumberDescription(
-            key=SensorKey.EFFICIENCY_PUMP_NOMINAL_VOLTAGE,
-            luxtronik_key=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility_formula="> 100",
-        )
-        desc_percent = LuxtronikNumberDescription(
-            key=SensorKey.EFFICIENCY_PUMP_NOMINAL_PERCENTAGE,
-            luxtronik_key=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility=LP.P0867_EFFICIENCY_PUMP_NOMINAL,
-            visibility_formula="<= 100",
-        )
-        coord = _make_coordinator_direct(data)
-        assert coord.entity_visible(desc_volt) is False
-        assert coord.entity_visible(desc_percent) is True
 
 
 # ===========================================================================

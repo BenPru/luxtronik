@@ -9,7 +9,6 @@ from custom_components.luxtronik2.const import (
     DeviceKey,
     LuxCalculation,
     LuxParameter,
-    LuxVisibility,
     SensorKey,
 )
 from custom_components.luxtronik2.model import (
@@ -62,7 +61,6 @@ class TestLuxtronikEntityDescription:
         assert desc.has_entity_name is True
         assert desc.device_key == DeviceKey.heatpump
         assert desc.luxtronik_key == LuxParameter.UNSET
-        assert desc.visibility == LuxVisibility.UNSET
         assert desc.icon_by_state is None
         assert desc.extra_attributes == ()
         assert desc.min_firmware_version is None

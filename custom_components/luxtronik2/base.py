@@ -149,12 +149,6 @@ class LuxtronikEntity[DescriptionT: LuxtronikEntityDescription](  # type: ignore
             translation_key=translation_key,
         )
 
-        if description.entity_registry_enabled_default is None:
-            description = replace(
-                description,
-                entity_registry_enabled_default=coordinator.entity_visible(description),
-            )
-
         # ✅ Now assign once
         self.entity_description = description
 

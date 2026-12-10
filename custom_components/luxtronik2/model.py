@@ -38,7 +38,6 @@ from .const import (
     LuxCalculation,
     LuxOperationMode,
     LuxParameter,
-    LuxVisibility,
     ScopCircuit,
     SensorAttrFormat,
     SensorAttrKey,
@@ -46,7 +45,7 @@ from .const import (
 
 # endregion Imports
 
-type EntityActiveCondition = tuple[LuxParameter | LuxCalculation | LuxVisibility, str]
+type EntityActiveCondition = tuple[LuxParameter | LuxCalculation, str]
 """One `entity_active` condition: a register and the formula it must meet."""
 
 
@@ -77,7 +76,7 @@ class PresenceRequirement:
     the coordinator.
     """
 
-    keys: tuple[LuxParameter | LuxCalculation | LuxVisibility, ...]
+    keys: tuple[LuxParameter | LuxCalculation, ...]
     presence: RegisterPresence = RegisterPresence.DEFINED
     any_of: bool = False
 
@@ -140,15 +139,13 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     required_registers: tuple[PresenceRequirement, ...] | None = None
     translation_key: str | None = None
     translation_key_name: str | None = None
-    visibility: LuxVisibility | LuxParameter = LuxVisibility.UNSET
-    visibility_formula: str | None = None
     # Whether the entity exists at all: (register, formula) conditions that
     # must all hold, e.g. ((LP.P1010_IS_TWIN, "!= 0"),). The register is named
-    # even when it is the entity's own `luxtronik_key`. Unlike a plain
-    # `visibility` flag, which only decides whether an entity starts enabled,
-    # this decides existence - so a niche feature can keep its entities off
-    # every other install by declaring its gate here, without a special case
-    # in the coordinator. A register the controller does not return fails the
+    # even when it is the entity's own `luxtronik_key`. This decides existence,
+    # so a niche feature keeps its entities off every other install by
+    # declaring its gate here, without a special case in the coordinator.
+    # Never name an ID_Visi_* register: those flags read 0 with the hardware
+    # present and 1 without it (corpus, 2026-12). A register the controller does not return fails the
     # gate, and so does the entity's own register (#738, #815). Formulas:
     # `== != < <= > >=`, `in a,b,c`, `not_in a,b,c`, or `exists` alone, which
     # holds for any value: the gate then only asks for the register itself,
@@ -186,9 +183,10 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     firmware_series: tuple[int, ...] = ()
 
     extra_attributes: tuple[LuxtronikEntityAttributeDescription, ...] = ()
-    entity_registry_enabled_default: bool | None = (  # pyright: ignore[reportIncompatibleVariableOverride]
-        None
-    )
+    # A plain constant: users find disabled-by-default entities hard to find
+    # (#895), so only disable one for a concrete reason. Whether an entity
+    # belongs on a unit at all is `entity_active`'s job.
+    entity_registry_enabled_default: bool = True
     state_class: str | None = None
 
 

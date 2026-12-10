@@ -55,7 +55,6 @@ def _entity(key: SensorKey = SensorKey.SCOP, tracker=None):
     entry.options = {}
     coord = MagicMock()
     coord.data = make_coordinator_data()
-    coord.entity_visible.return_value = True
     tracker = tracker or _tracker()
     description = _description(key)
     entity = LuxtronikScopSensorEntity(
@@ -199,7 +198,6 @@ def _setup_entry() -> MagicMock:
     coord = MagicMock()
     coord.data = make_coordinator_data()
     coord.last_update_success = True
-    coord.entity_visible.return_value = True
     entry = MagicMock()
     entry.data = {CONF_HA_SENSOR_PREFIX: DOMAIN}
     entry.options = {}

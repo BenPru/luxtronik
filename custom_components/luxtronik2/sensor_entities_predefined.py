@@ -33,7 +33,6 @@ from .const import (
     LuxStatus1Option,
     LuxStatus3Option,
     LuxSwitchoffReason,
-    LuxVisibility as LV,
     ScopCircuit,
     SensorAttrFormat,
     SensorAttrKey as SA,
@@ -275,7 +274,6 @@ SENSORS: list[descr] = [
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
         entity_registry_enabled_default=False,
-        visibility=LV.V0081_COMPRESSOR1_IMPULSES,
     ),
     descr(
         key=SensorKey.COMPRESSOR1_OPERATION_HOURS,
@@ -283,7 +281,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
-        visibility=LV.V0080_COMPRESSOR1_OPERATION_HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
@@ -295,7 +292,6 @@ SENSORS: list[descr] = [
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
         entity_registry_enabled_default=False,
-        visibility=LV.V0084_COMPRESSOR2_IMPULSES,
     ),
     descr(
         key=SensorKey.COMPRESSOR2_OPERATION_HOURS,
@@ -304,7 +300,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
-        visibility=LV.V0083_COMPRESSOR2_OPERATION_HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
@@ -350,7 +345,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0027_HOT_GAS_TEMPERATURE,
     ),
     descr(
         key=SensorKey.SUCTION_COMPRESSOR_TEMPERATURE,
@@ -359,7 +353,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0289_SUCTION_COMPRESSOR_TEMPERATURE,
     ),
     descr(
         key=SensorKey.SUCTION_EVAPORATOR_TEMPERATURE,
@@ -368,7 +361,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0310_SUCTION_EVAPORATOR_TEMPERATURE,
     ),
     descr(
         key=SensorKey.COMPRESSOR_HEATING_TEMPERATURE,
@@ -377,7 +369,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0290_COMPRESSOR_HEATING,
     ),
     descr(
         key=SensorKey.OVERHEATING_TEMPERATURE,
@@ -386,7 +377,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
-        visibility=LV.V0291_OVERHEATING_TEMPERATURE,
     ),
     descr(
         key=SensorKey.OVERHEATING_TARGET_TEMPERATURE,
@@ -395,7 +385,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
-        visibility=LV.V0291_OVERHEATING_TEMPERATURE,
     ),
     descr(
         key=SensorKey.HIGH_PRESSURE,
@@ -404,7 +393,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
-        visibility=LV.V0292_LIN_PRESSURE,
     ),
     descr(
         key=SensorKey.LOW_PRESSURE,
@@ -413,7 +401,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
-        visibility=LV.V0292_LIN_PRESSURE,
     ),
     descr(
         key=SensorKey.ADDITIONAL_HEAT_GENERATOR_OPERATION_HOURS,
@@ -421,7 +408,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
-        visibility=LV.V0086_ADDITIONAL_HEAT_GENERATOR_OPERATION_HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
@@ -431,7 +417,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
-        visibility=LV.V0087_ADDITIONAL_HEAT_GENERATOR2_OPERATION_HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
@@ -443,7 +428,6 @@ SENSORS: list[descr] = [
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         entity_active=((LP.P1059_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER, "!= 0.0"),),
-        visibility=LV.V0324_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER,
         # Register unit differs by controller generation - see
         # AUX_HEATER_ENERGY_FACTOR_BY_SERIES for the measurements behind each.
         factor_by_firmware_series=AUX_HEATER_ENERGY_FACTOR_BY_SERIES,
@@ -502,7 +486,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        visibility=LV.V0248_ANALOG_OUT1,
         entity_registry_enabled_default=False,
         factor=0.1,
     ),
@@ -512,7 +495,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
-        visibility=LV.V0249_ANALOG_OUT2,
         entity_registry_enabled_default=False,
         factor=0.1,
     ),
@@ -902,7 +884,6 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         entity_active=((LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE, "!= -50.0"),),
-        visibility=LV.V0291_OVERHEATING_TEMPERATURE,
     ),
     descr(
         key=SensorKey.ERROR_REASON,
@@ -1100,7 +1081,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL,
     ),
     descr(
         key=SensorKey.ROOM_THERMOSTAT_TEMPERATURE,
@@ -1198,7 +1178,6 @@ SENSORS: list[descr] = [
         entity_category=None,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0038_SOLAR_COLLECTOR,
     ),
     descr(
         key=SensorKey.SOLAR_BUFFER_TEMPERATURE,
@@ -1207,7 +1186,6 @@ SENSORS: list[descr] = [
         entity_category=None,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        visibility=LV.V0039_SOLAR_BUFFER,
     ),
     descr(
         key=SensorKey.OPERATION_HOURS_SOLAR,
@@ -1218,7 +1196,6 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
-        visibility=LV.V0038_SOLAR_COLLECTOR,
     ),
     # endregion Domestic water
     # region Cooling

@@ -928,66 +928,6 @@ class LuxCalculation(StrEnum):
 # endregion Lux calculations
 
 
-# region visibilities
-class LuxVisibility(StrEnum):
-    """Luxtronik visibility ids."""
-
-    UNSET = "UNSET"
-    V0005_COOLING = "visibilities.ID_Visi_Kuhlung"
-    V0007_MK1 = "visibilities.ID_Visi_MK1"
-    V0008_MK2 = "visibilities.ID_Visi_MK2"
-    V0023_FLOW_IN_TEMPERATURE = "visibilities.ID_Visi_Temp_Vorlauf"
-    V0024_FLOW_OUT_TEMPERATURE_EXTERNAL = "visibilities.ID_Visi_Temp_Rucklauf"
-    V0027_HOT_GAS_TEMPERATURE = "visibilities.ID_Visi_Temp_Heissgas"
-    V0029_DHW_TEMPERATURE = "visibilities.ID_Visi_Temp_BW_Ist"
-    V0038_SOLAR_COLLECTOR = "visibilities.ID_Visi_Temp_Solarkoll"
-    V0039_SOLAR_BUFFER = "visibilities.ID_Visi_Temp_Solarsp"
-    V0041_DEFROST_END_FLOW_OKAY = "visibilities.ID_Visi_IN_ASD"
-    V0043_EVU_IN = "visibilities.ID_Visi_IN_EVU"
-    V0045_MOTOR_PROTECTION = "visibilities.ID_Visi_IN_MOT"
-    V0049_DEFROST_VALVE = "visibilities.ID_Visi_OUT_Abtauventil"
-    V0050_DHW_RECIRCULATION_PUMP = "visibilities.ID_Visi_OUT_BUP"
-    V0052_CIRCULATION_PUMP_HEATING = "visibilities.ID_Visi_OUT_HUP"
-    V0059_DHW_CIRCULATION_PUMP = "visibilities.ID_Visi_OUT_ZIP"
-    V0059A_DHW_CHARGING_PUMP = "V0059A_DHW_CHARGING_PUMP"
-    V0060_ADDITIONAL_CIRCULATION_PUMP = "visibilities.ID_Visi_OUT_ZUP"
-    V0061_SECOND_HEAT_GENERATOR = "visibilities.ID_Visi_OUT_ZWE1"
-    V0080_COMPRESSOR1_OPERATION_HOURS = "visibilities.ID_Visi_Bst_BStdVD1"
-    V0081_COMPRESSOR1_IMPULSES = "visibilities.ID_Visi_Bst_ImpVD1"
-    V0083_COMPRESSOR2_OPERATION_HOURS = "visibilities.ID_Visi_Bst_BStdVD2"
-    V0084_COMPRESSOR2_IMPULSES = "visibilities.ID_Visi_Bst_ImpVD2"
-    V0086_ADDITIONAL_HEAT_GENERATOR_OPERATION_HOURS = (
-        "visibilities.ID_Visi_Bst_BStdZWE1"
-    )
-    V0087_ADDITIONAL_HEAT_GENERATOR2_OPERATION_HOURS = (
-        "visibilities.ID_Visi_Bst_BStdZWE2"
-    )
-    V0105_HEAT_SOURCE_INPUT_TEMPERATURE_MIN = "visibilities.ID_Visi_EinstTemp_TWQmin"
-    V0121_EVU_LOCKED = "visibilities.ID_Visi_SysEin_EVUSperre"
-    V0122_ROOM_THERMOSTAT = "visibilities.ID_Visi_SysEin_Raumstation"
-    V0144_PUMP_OPTIMIZATION = "visibilities.ID_Visi_SysEin_Pumpenoptim"
-    V0163_PUMP_VENT_HUP = "visibilities.ID_Visi_Enlt_HUP"
-    V0175_PUMP_VENT_TIMER_H = "visibilities.ID_Visi_Enlt_Laufzeit"
-    V0211_MK3 = "visibilities.ID_Visi_MK3"
-    V0239_EFFICIENCY_PUMP_NOMINAL = "visibilities.ID_Visi_SysEin_EffizienzpumpeNom"
-    V0240_EFFICIENCY_PUMP_MINIMAL = "visibilities.ID_Visi_SysEin_EffizienzpumpeMin"
-    V0248_ANALOG_OUT1 = "visibilities.ID_Visi_OUT_Analog_1"
-    V0249_ANALOG_OUT2 = "visibilities.ID_Visi_OUT_Analog_2"
-    V0250_SOLAR = "visibilities.ID_Visi_Solar"
-    V0289_SUCTION_COMPRESSOR_TEMPERATURE = "visibilities.ID_Visi_LIN_ANSAUG_VERDICHTER"
-    V0290_COMPRESSOR_HEATING = "visibilities.ID_Visi_LIN_VDH"
-    V0291_OVERHEATING_TEMPERATURE = "visibilities.ID_Visi_LIN_UH"
-    V0292_LIN_PRESSURE = "visibilities.ID_Visi_LIN_Druck"
-    V0310_SUCTION_EVAPORATOR_TEMPERATURE = "visibilities.ID_Visi_LIN_ANSAUG_VERDAMPFER"
-    V0324_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER = (
-        "visibilities.ID_Visi_Waermemenge_ZWE"
-    )
-    V0357_ELECTRICAL_POWER_LIMITATION_SWITCH = "visibilities.Unknown_Visibility_357"
-
-
-# endregion visibilities
-
-
 # region Keys
 class SensorKey(StrEnum):
     """Sensor keys."""

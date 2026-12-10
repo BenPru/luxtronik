@@ -44,7 +44,6 @@ def _mock_coordinator(data):
     coord.data = data
     coord.last_update_success = True
     coord.entity_active.return_value = True
-    coord.entity_visible.return_value = True
     coord.get_device.return_value = MagicMock()
     return coord
 

@@ -8,7 +8,6 @@ from .const import (
     LuxCalculation as LC,
     LuxMode,
     LuxParameter as LP,
-    LuxVisibility as LV,
     SensorKey,
 )
 from .model import LuxtronikSwitchDescription
@@ -41,7 +40,6 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         luxtronik_key=LP.P1158_POWER_LIMIT_SWITCH,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
-        visibility=LV.V0357_ELECTRICAL_POWER_LIMITATION_SWITCH,
     ),
     LuxtronikSwitchDescription(
         key=SensorKey.THERMAL_POWER_LIMITATION_SWITCH,
@@ -76,7 +74,6 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         luxtronik_key=LP.P0049_PUMP_OPTIMIZATION,
         key=SensorKey.PUMP_OPTIMIZATION,
         entity_category=EntityCategory.CONFIG,
-        visibility=LV.V0144_PUMP_OPTIMIZATION,
     ),
     LuxtronikSwitchDescription(
         device_key=DeviceKey.heating,
@@ -89,7 +86,6 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         luxtronik_key=LP.P0678_VENTING_HUP_ACTIVE,
         key=SensorKey.PUMP_VENT_HUP,
         entity_category=EntityCategory.CONFIG,
-        visibility=LV.V0163_PUMP_VENT_HUP,
     ),
     # No visibility gate: ID_Visi_Enlt_ZUP reads 1 on every known unit, with
     # or without a ZUP fitted, so it cannot tell the two apart (#802).
