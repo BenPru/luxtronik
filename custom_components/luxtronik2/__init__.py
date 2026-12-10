@@ -33,7 +33,6 @@ from .common import normalize_write_value
 from .const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
-    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONFIG_ENTRY_VERSION,
     DOMAIN,
@@ -47,6 +46,7 @@ from .const import (
     SensorKey as SK,
 )
 from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
+from .devices import CHILD_DEVICE_KEYS
 from .registry_cleanup import async_remove_stale_entities, solar_ruled_out
 
 # endregion Imports

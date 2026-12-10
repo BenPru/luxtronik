@@ -72,6 +72,7 @@ from .const import (
     LuxVisibility as LV,
     SensorKey,
 )
+from .devices import DEVICE_TOPOLOGY, DeviceKind, parent_of
 from .entity_groups import disabled_entity_groups
 from .lux_helper import Luxtronik, get_manufacturer_by_model, is_buderus_firmware
 from .lux_overrides import (
@@ -139,23 +140,6 @@ READONLY_FIRMWARE_FORUM_URL: Final = "https://forum.iobroker.net/post/1357814"
 # _detect_solar_present() keeps its own buffer pair (0.0 / 150.0): 150.0 is
 # buffer-specific and deliberately not in this set.
 LUX_TEMPERATURE_SENTINELS: Final[frozenset[float]] = frozenset({0.0, 5.0, 75.0})
-
-# The logical sub-devices, linked to the heat pump with `via_device_id`.
-SUB_DEVICE_KEYS: Final[tuple[DeviceKey, ...]] = (
-    DeviceKey.heating,
-    DeviceKey.domestic_water,
-    DeviceKey.cooling,
-    DeviceKey.ventilation,
-)
-
-# The device a mixing circuit hangs under, by its type (#880). A
-# heating/cooling circuit serves both sides, so it goes on the heat pump.
-MIXING_CIRCUIT_PARENTS: Final[dict[LuxMkTypes, DeviceKey]] = {
-    LuxMkTypes.discharge: DeviceKey.heating,
-    LuxMkTypes.load: DeviceKey.heating,
-    LuxMkTypes.cooling: DeviceKey.cooling,
-    LuxMkTypes.heating_cooling: DeviceKey.heatpump,
-}
 
 
 def _write_confirmed(written: Any, confirmed: Any) -> bool:
@@ -796,7 +780,8 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         }
         sub_devices = {
             key: self._build_device_info(key, host, heatpump_device_id)
-            for key in SUB_DEVICE_KEYS
+            for key, node in DEVICE_TOPOLOGY.items()
+            if node.kind is DeviceKind.SUB
         }
         device_infos.update(sub_devices)
         if heatpump_device_id is not None:
@@ -821,7 +806,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 # (hot water, the one exception, parents no circuit), so this
                 # is exactly `device_key_active(key)`: configured, and its
                 # parent active.
-                parent_key = self._mixing_circuit_parent(key)
+                parent_key = parent_of(self, key)
                 if parent_key is not None and parent_key in registered:
                     device_infos[key] = self._register_child_device(
                         hass, key, registered[parent_key]
@@ -1230,13 +1215,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 return mk_type
         return None
 
-    def _mixing_circuit_parent(self, key: DeviceKey) -> DeviceKey | None:
-        """The device a mixing circuit hangs under, `None` when it is unused."""
-        mk_type = self.mixing_circuit_type(key)
-        if mk_type is None:
-            return None
-        return MIXING_CIRCUIT_PARENTS.get(mk_type)
-
     @staticmethod
     def _mk_type_can_cool(value: Any) -> bool:
         """Does a mixing-circuit type register say the circuit can cool?
@@ -1416,7 +1394,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             return True
         if device_key in MIXING_CIRCUIT_TYPE_PARAMETERS:
             # Configured, and the device it hangs under is there too.
-            parent_key = self._mixing_circuit_parent(device_key)
+            parent_key = parent_of(self, device_key)
             return parent_key is not None and self.device_key_active(parent_key)
         if device_key == DeviceKey.circulation_pump:
             # P0085 only tells ZIP from BLP; whether a pump is fitted cannot

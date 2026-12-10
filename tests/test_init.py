@@ -38,7 +38,6 @@ from custom_components.luxtronik2.const import (
     ATTR_DEVICE_ID,
     ATTR_PARAMETER,
     ATTR_VALUE,
-    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
     CONFIG_ENTRY_VERSION,
@@ -53,6 +52,7 @@ from custom_components.luxtronik2.const import (
     DeviceKey,
     SensorKey as SK,
 )
+from custom_components.luxtronik2.devices import CHILD_DEVICE_KEYS
 
 _ENTRY_DATA = {
     CONF_HOST: "192.168.1.100",

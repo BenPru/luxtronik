@@ -13,7 +13,6 @@ from luxtronik.parameters import Parameters
 from luxtronik.visibilities import Visibilities
 
 from custom_components.luxtronik2.const import (
-    CHILD_DEVICE_KEYS,
     CONF_UPDATE_INTERVAL,
     CONFIG_ENTRY_VERSION,
     DEFAULT_MAX_DATA_LENGTH,
@@ -80,16 +79,6 @@ class TestDeviceKey:
 
     def test_energy_management(self):
         assert DeviceKey.energy_management == "energy_management"
-
-    def test_child_device_keys(self):
-        assert (
-            DeviceKey.energy_management,
-            DeviceKey.mixing_circuit_1,
-            DeviceKey.mixing_circuit_2,
-            DeviceKey.mixing_circuit_3,
-            DeviceKey.circulation_pump,
-            DeviceKey.solar,
-        ) == CHILD_DEVICE_KEYS
 
     def test_mixing_circuit_keys(self):
         assert DeviceKey.mixing_circuit_1 == "mixing_circuit_1"

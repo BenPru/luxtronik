@@ -24,7 +24,6 @@ from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity
 from .common import entity_unique_id, get_sensor_data, key_exists
 from .const import (
-    CHILD_DEVICE_KEYS,
     CONF_HA_SENSOR_PREFIX,
     CONF_SUPPORTS_TIME_24_00,
     DOMAIN,
@@ -33,6 +32,7 @@ from .const import (
     DeviceKey,
 )
 from .coordinator import LuxtronikCoordinator, LuxtronikCoordinatorData
+from .devices import CHILD_DEVICE_KEYS
 from .model import LuxtronikTimerScheduleTextDescription
 from .timer_schedule_entities_predefined import TIMER_SCHEDULE_ENTITIES
 

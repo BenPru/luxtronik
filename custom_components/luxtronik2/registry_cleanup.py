@@ -35,6 +35,7 @@ from .const import (
     CONF_HA_SENSOR_PREFIX,
     DOMAIN,
     LOGGER,
+    MIXING_CIRCUIT_TYPE_PARAMETERS,
     MK_CONFIGURED_TYPES,
     MK_HEATING_TYPES,
     LuxCalculation as LC,
@@ -260,12 +261,6 @@ UNDETECTED_SOLAR = CleanupRule(
     candidates=_undetected_solar,
 )
 
-_MIXING_CIRCUIT_TYPES = (
-    LP.P0042_MIXING_CIRCUIT1_TYPE,
-    LP.P0130_MIXING_CIRCUIT2_TYPE,
-    LP.P0780_MIXING_CIRCUIT3_TYPE,
-)
-
 
 def _unconfigured_mixing_circuit(ctx: CleanupContext) -> Iterator[Removal]:
     coordinator = ctx.coordinator
@@ -278,7 +273,7 @@ def _unconfigured_mixing_circuit(ctx: CleanupContext) -> Iterator[Removal]:
             gates = [
                 key
                 for key, formula in description.entity_active
-                if key in _MIXING_CIRCUIT_TYPES
+                if key in MIXING_CIRCUIT_TYPE_PARAMETERS.values()
                 and formula in (MK_HEATING_TYPES, MK_CONFIGURED_TYPES)
             ]
             if not gates or any(coordinator.get_value(key) is None for key in gates):
