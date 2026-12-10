@@ -89,8 +89,12 @@ The table lists every `DeviceKey`; a test checks that (and that `CHILD_DEVICE_KE
 current order, which the legacy-pruning loop and `text.py` rely on only for membership).
 
 `registered_at_setup=False` for energy management preserves today's behaviour: its info is built
-but HA creates the device when the first entity is added. This predates the other child devices
-and is not a recorded decision; changing it is out of scope (my call).
+but HA's entity platform creates the device when the first entity on it is added, so a unit with
+none of its entities gets no device. It was the first child device and has no need to be
+registered early: its parent, the heat pump, is registered at setup and never changes. Early
+registration came with the mixing circuits (a parent that is a sub-device, and reparenting on a
+type change); that plan kept energy management "built, not registered, as today", and circulation
+pump and solar followed the circuits' pattern. Changing it is out of scope here.
 
 `parent_of(coordinator, key) -> DeviceKey | None` resolves a node's parent: the fixed parent,
 the heat pump for SUB, or `MIXING_CIRCUIT_PARENTS[coordinator.mixing_circuit_type(key)]` for a
