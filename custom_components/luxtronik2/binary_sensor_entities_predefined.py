@@ -46,6 +46,8 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.COMPRESSOR_HEATER,
         luxtronik_key=LC.C0182_COMPRESSOR_HEATER,
+        # The LIN group gate, see `_LIN_GATE` in sensor_entities_predefined.
+        entity_active=((LC.C0180_HIGH_PRESSURE, "!= 0.0"),),
         device_class=BinarySensorDeviceClass.RUNNING,
         visibility=LV.V0290_COMPRESSOR_HEATING,
     ),
@@ -114,6 +116,8 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
         key=SensorKey.DHW_CHARGING_PUMP,
         luxtronik_key=LC.C0046_DHW_CIRCULATION_PUMP,
         device_key=DeviceKey.domestic_water,
+        # Output 2 is the charging pump only where P0085 says so (#880).
+        entity_active=((LP.P0085_DHW_CHARGING_PUMP, "== 1"),),
         device_class=BinarySensorDeviceClass.RUNNING,
         visibility=LV.V0059A_DHW_CHARGING_PUMP,
     ),

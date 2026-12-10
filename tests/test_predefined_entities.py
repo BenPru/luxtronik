@@ -450,6 +450,64 @@ class TestVisibilityGates:
         assert offenders == []
 
 
+def _descr(key: SensorKey) -> LuxtronikEntityDescription:
+    """The one description with this key (modules re-export lists, so dedupe)."""
+    found = {id(d): d for d in _all_descriptions() if d.key == key}
+    assert len(found) == 1, (key, len(found))
+    return next(iter(found.values()))
+
+
+_LIN_KEYS = {
+    SensorKey.HIGH_PRESSURE,
+    SensorKey.LOW_PRESSURE,
+    SensorKey.SUCTION_COMPRESSOR_TEMPERATURE,
+    SensorKey.SUCTION_EVAPORATOR_TEMPERATURE,
+    SensorKey.COMPRESSOR_HEATING_TEMPERATURE,
+    SensorKey.OVERHEATING_TEMPERATURE,
+    SensorKey.OVERHEATING_TARGET_TEMPERATURE,
+    SensorKey.COMPRESSOR_HEATER,
+}
+
+
+class TestVisibilityReplacementGates:
+    """Where a visibility flag stood in for "is it fitted", a register decides
+    existence now (corpus, 2026-12)."""
+
+    def test_compressor2_counters_need_a_twin(self):
+        for key in (
+            SensorKey.COMPRESSOR2_OPERATION_HOURS,
+            SensorKey.COMPRESSOR2_IMPULSES,
+        ):
+            assert (LuxParameter.P1010_IS_TWIN, "!= 0") in _descr(key).entity_active
+
+    def test_charging_pump_needs_p0085_charging(self):
+        assert (LuxParameter.P0085_DHW_CHARGING_PUMP, "== 1") in _descr(
+            SensorKey.DHW_CHARGING_PUMP
+        ).entity_active
+
+    def test_lin_group_needs_a_high_pressure_reading(self):
+        for key in _LIN_KEYS:
+            assert (LuxCalculation.C0180_HIGH_PRESSURE, "!= 0.0") in _descr(
+                key
+            ).entity_active, key
+
+    def test_heat_source_input_needs_a_wired_sensor(self):
+        assert (
+            LuxCalculation.C0019_HEAT_SOURCE_INPUT_TEMPERATURE,
+            "!= -50.0",
+        ) in _descr(SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE).entity_active
+
+    def test_sought_entities_start_enabled(self):
+        """Users went looking for these (#76, #504, #528, #895)."""
+        for key in (
+            SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE,
+            SensorKey.HEAT_SOURCE_OUTPUT_TEMPERATURE,
+            SensorKey.CURRENT_POWER_CONSUMPTION,
+            SensorKey.CURRENT_HEAT_OUTPUT,
+        ):
+            assert _descr(key).entity_registry_enabled_default is not False, key
+
+
 class TestShortBlockGates:
     """Registers that a short block (V1.73: 1021 parameters, 183 calculations)
     does not return sit below UPSTREAM_MAX_DEFINED_INDEX, where `key_exists`

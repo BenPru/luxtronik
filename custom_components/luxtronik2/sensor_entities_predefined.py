@@ -187,6 +187,12 @@ _TFL1_MODELS = "77,87,88,89,90,LD9V,LP5V,LP8V,LP11V,LP16V"
 _TFL2_MODELS = "87,88,89,90,LP5V,LP8V,LP11V,LP16V"
 
 
+# Series 1 controllers read 0.0 on every LIN (refrigerant circuit) register,
+# and a refrigerant circuit never reads 0 bar high pressure, so the pressure
+# tells whether the controller has the LIN sensors (corpus, 2026-12). The
+# `compressor_heater` binary sensor declares the same gate.
+_LIN_GATE = ((LC.C0180_HIGH_PRESSURE, "!= 0.0"),)
+
 SENSORS: list[descr] = [
     # region Main heatpump
     descr(
@@ -244,7 +250,8 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_registry_enabled_default=False,
+        # -50 is the unwired-sensor reading (a V1.77 L1A without it).
+        entity_active=((LC.C0019_HEAT_SOURCE_INPUT_TEMPERATURE, "!= -50.0"),),
     ),
     descr(
         key=SensorKey.OUTDOOR_TEMPERATURE,
@@ -283,6 +290,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_IMPULSES,
         luxtronik_key=LC.C0059_COMPRESSOR2_IMPULSES,
+        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
@@ -292,6 +300,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_OPERATION_HOURS,
         luxtronik_key=LC.C0058_COMPRESSOR2_OPERATION_HOURS,
+        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
@@ -346,6 +355,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.SUCTION_COMPRESSOR_TEMPERATURE,
         luxtronik_key=LC.C0176_SUCTION_COMPRESSOR_TEMPERATURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -354,6 +364,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.SUCTION_EVAPORATOR_TEMPERATURE,
         luxtronik_key=LC.C0175_SUCTION_EVAPORATOR_TEMPERATURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -362,6 +373,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR_HEATING_TEMPERATURE,
         luxtronik_key=LC.C0177_COMPRESSOR_HEATING_TEMPERATURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -370,6 +382,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.OVERHEATING_TEMPERATURE,
         luxtronik_key=LC.C0178_OVERHEATING_TEMPERATURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -378,6 +391,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.OVERHEATING_TARGET_TEMPERATURE,
         luxtronik_key=LC.C0179_OVERHEATING_TARGET_TEMPERATURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -386,6 +400,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.HIGH_PRESSURE,
         luxtronik_key=LC.C0180_HIGH_PRESSURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
@@ -394,6 +409,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.LOW_PRESSURE,
         luxtronik_key=LC.C0181_LOW_PRESSURE,
+        entity_active=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
@@ -608,7 +624,6 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.POWER,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfPower.WATT,
-        entity_registry_enabled_default=False,
         native_precision=0,
     ),
     descr(
@@ -886,7 +901,6 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_registry_enabled_default=False,
         entity_active=((LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE, "!= -50.0"),),
         visibility=LV.V0291_OVERHEATING_TEMPERATURE,
     ),
@@ -907,7 +921,6 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.POWER,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfPower.WATT,
-        entity_registry_enabled_default=False,
         native_precision=0,
     ),
     descr(
