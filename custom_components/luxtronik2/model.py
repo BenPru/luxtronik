@@ -145,8 +145,9 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # so a niche feature keeps its entities off every other install by
     # declaring its gate here, without a special case in the coordinator.
     # Never name an ID_Visi_* register: those flags read 0 with the hardware
-    # present and 1 without it (corpus, 2026-12). A register the controller does not return fails the
-    # gate, and so does the entity's own register (#738, #815). Formulas:
+    # present and 1 without it (corpus, 2026-12). A register the controller
+    # does not return fails the gate, and so does the entity's own register
+    # (#738, #815). Formulas:
     # `== != < <= > >=`, `in a,b,c`, `not_in a,b,c`, or `exists` alone, which
     # holds for any value: the gate then only asks for the register itself,
     # for a register `key_exists` cannot rule out because it lies within

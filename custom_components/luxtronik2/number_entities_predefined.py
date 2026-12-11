@@ -487,9 +487,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     # Smart Grid setpoint offsets. Ranges and 0.5 K step come from the HMD2
     # manual (83055600 rev d, p.43); zero is deliberately outside them, since
-    # the controller's own smallest offset is 0.5 K. `visibility` makes
-    # `entity_active` drop these entirely while Smart Grid is off - they are
-    # not reachable in the controller's menu then either. #765
+    # the controller's own smallest offset is 0.5 K. Their `entity_active`
+    # gate drops these entirely while Smart Grid is off - they are not
+    # reachable in the controller's menu then either. #765
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_HEATING_REDUCTION,
         luxtronik_key=LP.P1120_SMART_GRID_HEATING_REDUCTION,

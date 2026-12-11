@@ -484,7 +484,7 @@ def _newly_gated(ctx: CleanupContext) -> Iterator[Removal]:
 NEWLY_GATED_ENTITIES = CleanupRule(
     name="newly_gated_entities",
     issue=None,
-    added_in="2026.12.15",
+    added_in="2026.12.11",
     lifetime=Lifetime.ONE_OFF,
     candidates=_newly_gated,
 )
@@ -506,7 +506,7 @@ def _sought_entities(_ctx: CleanupContext) -> Iterator[Enable]:
 SOUGHT_ENTITIES_ENABLED = CleanupRule(
     name="sought_entities_enabled",
     issue="#895",
-    added_in="2026.12.15",
+    added_in="2026.12.11",
     lifetime=Lifetime.ONE_OFF,
     candidates=_sought_entities,
 )
