@@ -49,7 +49,6 @@ from .const import (
     CONF_PARAMETERS,
     CONF_SUPPORTS_TIME_24_00,
     CONF_UPDATE_INTERVAL,
-    CONF_VISIBILITIES,
     COOLING_COUNTER_MIN_SPACING,
     DEFAULT_MAX_DATA_LENGTH,
     DEFAULT_PORT,
@@ -68,7 +67,6 @@ from .const import (
     LuxOperationMode,
     LuxParameter as LP,
     LuxRoomThermostatType,
-    LuxVisibility as LV,
     SensorKey,
 )
 from .devices import create_device_infos, parent_of
@@ -939,7 +937,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         except Exception:
             return None
 
-    _VISIBILITY_FORMULA_OPERATORS: Final[dict[str, Callable[[Any, Any], bool]]] = {
+    _FORMULA_OPERATORS: Final[dict[str, Callable[[Any, Any], bool]]] = {
         ">": operator.gt,
         ">=": operator.ge,
         "<": operator.lt,
@@ -948,7 +946,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         "!=": operator.ne,
     }
 
-    def _evaluate_visibility_formula(self, value: Any, formula: str) -> bool | None:
+    def _evaluate_formula(self, value: Any, formula: str) -> bool | None:
         if formula.strip() == "exists":
             # The controller returned the register, whatever it reads. Meant
             # for a register below UPSTREAM_MAX_DEFINED_INDEX, where
@@ -960,7 +958,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         # ("LW SEC 2", "LD7 (230 V)").
         parts = formula.strip().split(maxsplit=1)
         if len(parts) != 2:
-            LOGGER.warning("Invalid visibility formula: %s", formula)
+            LOGGER.warning("Invalid gate formula: %s", formula)
             return None
         op_str, threshold_str = parts
         if op_str in ("in", "not_in"):
@@ -969,13 +967,13 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             # Items are separated by commas only. `not_in a,b,c` is the
             # negation.
             found = any(
-                self._evaluate_visibility_formula(value, f"== {item.strip()}")
+                self._evaluate_formula(value, f"== {item.strip()}")
                 for item in threshold_str.split(",")
             )
             return found if op_str == "in" else not found
-        op_func = self._VISIBILITY_FORMULA_OPERATORS.get(op_str)
+        op_func = self._FORMULA_OPERATORS.get(op_str)
         if op_func is None:
-            LOGGER.warning("Unsupported operator in visibility formula: %s", formula)
+            LOGGER.warning("Unsupported operator in gate formula: %s", formula)
             return None
         try:
             threshold = float(threshold_str)
@@ -1000,7 +998,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 return op_func(str(value), threshold)
             except Exception:
                 LOGGER.warning(
-                    "Could not evaluate visibility formula %s with value %s",
+                    "Could not evaluate gate formula %s with value %s",
                     formula,
                     value,
                 )
@@ -1026,8 +1024,8 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
 
         It reads a raw code today, but `lux_overrides` gives parameters
         selection datatypes as their codes become known, and the register
-        would then read "cooling" rather than 3. Unlike the visibility gate
-        that raised in #773, this comparison fails silently: it evaluates
+        would then read "cooling" rather than 3. Unlike the gate that raised
+        in #773, this comparison fails silently: it evaluates
         False and, through `_detect_cooling_mk`, takes the whole cooling
         device away from every affected user, with nothing in the log to
         say so. Accepting both spellings of the same answer costs a tuple.
@@ -1038,81 +1036,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             value == mk_type.value or value == mk_type.name
             for mk_type in (LuxMkTypes.cooling, LuxMkTypes.heating_cooling)
         )
-
-    def _special_visibility(self, visibility: LV | LP) -> bool | None:
-        """Decide the gates a plain numeric read cannot decide.
-
-        Flags the controller sets unreliably (solar, the DHW pump pair,
-        cooling) are detected from the registers instead. Note that this
-        method only drives `entity_registry_enabled_default`, while
-        `entity_active` is what decides whether an entity exists at all - a
-        register that decides existence is declared on the description
-        through `entity_active` rather than handled here.
-
-        Returns None for the gates that are ordinary numeric flags.
-        """
-        if visibility in (
-            LV.V0038_SOLAR_COLLECTOR,
-            LV.V0039_SOLAR_BUFFER,
-            LV.V0250_SOLAR,
-        ):
-            return self._detect_solar_present()
-        if visibility == LV.V0059_DHW_CIRCULATION_PUMP:
-            return self._detect_dhw_circulation_pump_present()
-        if visibility == LV.V0059A_DHW_CHARGING_PUMP:
-            return not self._detect_dhw_circulation_pump_present()
-        if visibility == LV.V0005_COOLING:
-            return self.detect_cooling_present()
-        return None
-
-    def _visibility_flag_set(self, value: Any, visibility: LV | LP) -> bool:
-        """Read a visibility register as the on/off flag it is meant to be.
-
-        A register whose datatype decodes it to a name is not a flag and
-        cannot be compared to 0. Guessing what such a name means would be
-        worse than useless, so this falls open exactly as an unreadable
-        register does: one entity enabled by default is a far smaller failure
-        than the `TypeError` that aborts `async_setup_entry` and leaves the
-        whole platform without entities (#773). The gate belongs in
-        `_special_visibility`; the warning names it.
-        """
-        # bool is an int, and True/False compare against 0 as intended.
-        if isinstance(value, (int, float)):
-            return value > 0
-        if isinstance(value, str):
-            try:
-                return float(value) > 0
-            except ValueError:
-                pass
-        LOGGER.warning(
-            "Visibility %s reads %s, which is not a flag - treating the entity "
-            "as visible. This register needs its own rule in "
-            "_special_visibility.",
-            visibility,
-            value,
-        )
-        return True
-
-    def entity_visible(self, description: LuxtronikEntityDescription) -> bool:
-        """Is description visible."""
-        if description.visibility == LV.UNSET:
-            return True
-        # Detecting some options based on visibilities doesn't work reliably.
-        # Use special functions
-        special_result = self._special_visibility(description.visibility)
-        if special_result is not None:
-            return special_result
-        visibility_result = self.get_value(description.visibility)
-        if visibility_result is None:
-            LOGGER.warning("Could not load visibility %s", description.visibility)
-            return True
-        if description.visibility_formula is not None:
-            formula_result = self._evaluate_visibility_formula(
-                visibility_result, description.visibility_formula
-            )
-            if formula_result is not None:
-                return formula_result
-        return self._visibility_flag_set(visibility_result, description.visibility)
 
     def entity_active(self, description: LuxtronikEntityDescription) -> bool:
         """Does the entity exist at all?
@@ -1169,11 +1092,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 # it permanently unavailable (#738).
                 return False
             # An unparsable formula (None) does not decide; the others do.
-            if self._evaluate_visibility_formula(value, formula) is False:
+            if self._evaluate_formula(value, formula) is False:
                 return False
         return True
 
-    def gate_condition_fails(self, key: LP | LC | LV, formula: str) -> bool:
+    def gate_condition_fails(self, key: LP | LC, formula: str) -> bool:
         """Does one `entity_active` condition read, and read False?
 
         A register the controller did not return, or a formula that does not
@@ -1182,7 +1105,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         value = self.get_value(key)
         if value is None:
             return False
-        return self._evaluate_visibility_formula(value, formula) is False
+        return self._evaluate_formula(value, formula) is False
 
     def device_key_active(self, device_key: DeviceKey) -> bool:
         """Is device key activated."""
@@ -1237,12 +1160,14 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     def solar_ruled_out(self) -> bool:
         """Is it established that this heat pump has no solar?
 
-        A controller that does not return V0250 at all is not: every unit in the
-        diagnostics corpus returns it, so its absence means an unknown register
-        layout, not "no solar", and a false negative would strip a real solar
-        install.
+        Not when the controller did not return the solar operating hours
+        (P0882), the detection's main evidence: then "no solar" rests on
+        nothing, and a false negative would strip a real solar install.
         """
-        return self.get_value(LV.V0250_SOLAR) is not None and not self.has_solar
+        return (
+            self.get_value(LP.P0882_SOLAR_OPERATION_HOURS) is not None
+            and not self.has_solar
+        )
 
     @property
     def has_cooling(self) -> bool:
@@ -1321,7 +1246,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         except (TypeError, ValueError):
             return False
 
-    def get_value(self, group_sensor_id: str | LP | LC | LV):
+    def get_value(self, group_sensor_id: str | LP | LC):
         """Get a sensor value from Luxtronik."""
         sensor = self.get_sensor_by_id(str(group_sensor_id))
         if sensor is None:
@@ -1348,8 +1273,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
             return self.data.parameters.get(sensor_id)
         if group == CONF_CALCULATIONS:
             return self.data.calculations.get(sensor_id)
-        if group == CONF_VISIBILITIES:
-            return self.data.visibilities.get(sensor_id)
         return None
 
     def _detect_cooling_mk(self):
@@ -1364,10 +1287,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     def _detect_solar_present(self) -> bool:
         """Detect and returns True if solar is present.
 
-        The solar flag or a solar run decides first. Of the temperatures only
-        the buffer reading is consulted, and only as a fallback for a fresh
-        install that has neither yet. The visibility flags V0038/V0039 read 1
-        on units without solar, and the collector reading is no evidence
+        A solar run decides first. Of the temperatures only the buffer
+        reading is consulted, and only as a fallback for a fresh install that
+        has not run yet. The visibility flags are no evidence: V0038/V0039 read
+        1 on units without solar, and V0250 only ever matched the solar hours
+        (43 of 43 corpus units). The collector reading is no evidence
         either way: the one unit in the diagnostics corpus with solar reads
         5.0 on its collector and 150.0 on its buffer. An unwired buffer sensor
         reads 150.0 on some units and 0.0 on others - the 0.0 ones all
@@ -1378,8 +1302,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         "no solar" would also hide a real buffer sensor in the DHW tank that
         happens to read the same, so it is accepted.
         """
-        if bool(self.get_value(LV.V0250_SOLAR)):
-            return True
         if (self.get_value(LP.P0882_SOLAR_OPERATION_HOURS) or 0) > 0.01:
             return True
         buffer_temp = self.get_value(LC.C0027_SOLAR_BUFFER_TEMPERATURE)

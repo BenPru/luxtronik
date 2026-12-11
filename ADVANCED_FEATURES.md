@@ -340,7 +340,7 @@ Two config entities (disabled by default, category *Configuration*) control when
 - **Release Second Heat Generator**: the outdoor temperature (range −20…20 °C) below which the backup heater is allowed to engage.
 - **Release Time Second Heat Generator**: how long (20–120 minutes) the heat pump must be unable to keep up before the backup heater is allowed to kick in.
 
-Both entities — and the **Additional Heat Generator** running-state binary sensor — only appear if your unit reports having a second heat generator installed. Setting the temperature threshold too high, or the delay too short, causes the backup heater to engage more often than necessary, increasing electricity cost; setting them too conservatively risks insufficient heat output during cold snaps.
+The controller does not reliably report whether a second heat generator is fitted, so both entities exist on every unit; the **Additional Heat Generator** running-state binary sensor is enabled. Setting the temperature threshold too high, or the delay too short, causes the backup heater to engage more often than necessary, increasing electricity cost; setting them too conservatively risks insufficient heat output during cold snaps.
 
 ## Pump Venting
 

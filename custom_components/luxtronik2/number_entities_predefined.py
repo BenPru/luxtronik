@@ -20,7 +20,6 @@ from .const import (
     DeviceKey,
     LuxCalculation as LC,
     LuxParameter as LP,
-    LuxVisibility as LV,
     SensorAttrFormat,
     SensorAttrKey as SA,
     SensorKey,
@@ -51,7 +50,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
-        visibility=LV.V0061_SECOND_HEAT_GENERATOR,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.RELEASE_TIME_SECOND_HEAT_GENERATOR,
@@ -63,7 +61,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=5,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
-        visibility=LV.V0061_SECOND_HEAT_GENERATOR,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.EFFICIENCY_PUMP_NOMINAL_VOLTAGE,
@@ -76,7 +73,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         factor=0.01,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
-        visibility=LV.V0239_EFFICIENCY_PUMP_NOMINAL,
         entity_active=((LP.P0867_EFFICIENCY_PUMP_NOMINAL, "> 100"),),
     ),
     # Series 3 (<= 100) holds a percentage. Disabled by default: it sets the
@@ -105,7 +101,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         factor=0.01,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
-        visibility=LV.V0240_EFFICIENCY_PUMP_MINIMAL,
         entity_active=((LP.P0868_EFFICIENCY_PUMP_MINIMAL, "> 100"),),
     ),
     LuxtronikNumberDescription(
@@ -130,7 +125,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
-        visibility=LV.V0105_HEAT_SOURCE_INPUT_TEMPERATURE_MIN,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.ELECTRICAL_POWER_LIMITATION_VALUE,
@@ -211,7 +205,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0144_PUMP_OPTIMIZATION,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_THRESHOLD_TEMPERATURE,
@@ -494,9 +487,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     # Smart Grid setpoint offsets. Ranges and 0.5 K step come from the HMD2
     # manual (83055600 rev d, p.43); zero is deliberately outside them, since
-    # the controller's own smallest offset is 0.5 K. `visibility` makes
-    # `entity_active` drop these entirely while Smart Grid is off - they are
-    # not reachable in the controller's menu then either. #765
+    # the controller's own smallest offset is 0.5 K. Their `entity_active`
+    # gate drops these entirely while Smart Grid is off - they are not
+    # reachable in the controller's menu then either. #765
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_HEATING_REDUCTION,
         luxtronik_key=LP.P1120_SMART_GRID_HEATING_REDUCTION,
@@ -658,7 +651,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0250_SOLAR,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_OFF_DIFFERENCE_TEMPERATURE,
@@ -671,7 +663,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0250_SOLAR,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_OFF_MAX_DIFFERENCE_TEMPERATURE_BOILER,
@@ -684,7 +675,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=1,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0250_SOLAR,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.SOLAR_PUMP_MAX_TEMPERATURE_COLLECTOR,
@@ -697,7 +687,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=1,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0038_SOLAR_COLLECTOR,
     ),
     # endregion Solar
     # region Circulation pump
@@ -746,7 +735,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0005_COOLING,
         min_firmware_version_minor=Version("92.1"),
     ),
     LuxtronikNumberDescription(
@@ -761,7 +749,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0005_COOLING,
         max_firmware_version_minor=Version("92.0"),
     ),
     LuxtronikNumberDescription(
@@ -774,7 +761,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0005_COOLING,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.COOLING_STOP_DELAY_HOURS,
@@ -786,7 +772,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0005_COOLING,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.COOLING_TARGET_TEMPERATURE_MK1,
@@ -851,7 +836,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        visibility=LV.V0005_COOLING,
     ),
     # endregion Cooling
 ]

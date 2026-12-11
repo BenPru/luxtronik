@@ -57,7 +57,6 @@ def _mock_coordinator(data=None):
     coord = MagicMock()
     coord.data = data
     coord.entity_active.return_value = True
-    coord.entity_visible.return_value = True
     coord.get_device.return_value = MagicMock()
     coord.model = "LWP 10"
     coord.manufacturer = "Alpha Innotec"
@@ -98,7 +97,6 @@ def _make_full_update_entity():
     coord = MagicMock()
     coord.data = data
     coord.entity_active.return_value = True
-    coord.entity_visible.return_value = True
     coord.get_device.return_value = MagicMock()
     coord.model = "LW"
     coord.manufacturer = "Alpha Innotec"

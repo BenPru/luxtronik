@@ -27,7 +27,6 @@ from custom_components.luxtronik2.const import (
     DeviceKey,
     LuxCalculation,
     LuxParameter,
-    LuxVisibility,
     SensorKey,
 )
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
@@ -123,7 +122,6 @@ class TestSwitchPredefined:
         assert zup.luxtronik_key == LuxParameter.P0679_VENTING_ZUP_ACTIVE
         assert Parameters().get(679).name == "ID_Einst_Entl_Typ_1"
         assert zup.luxtronik_key.value == "parameters.ID_Einst_Entl_Typ_1"
-        assert zup.visibility == LuxVisibility.UNSET
         assert zup.entity_registry_enabled_default is False
         assert zup.device_key == DeviceKey.heating
 
@@ -291,36 +289,31 @@ class TestFirmwareVersionFields:
 class TestVisibilityGates:
     """Every gate must survive the value its register actually reports."""
 
-    def test_no_description_gates_on_a_parameter_through_visibility(self):
-        """A parameter that decides whether an entity should exist belongs in
-        `entity_active`, which decides existence and is declared on the
-        description. As a `visibility` it only decides enabled-by-default,
-        and a mode-valued one needed its own rule in the coordinator (#773,
-        #815). Visibility flags stay in `visibility`.
-        """
+    def test_nothing_decides_on_a_visibility_register(self):
+        """ID_Visi_* flags read 0 with the hardware present and 1 without it
+        (corpus, 2026-12); no gate or presence requirement may name one, and
+        descriptions no longer carry a visibility flag at all."""
+        descriptions = list(_all_descriptions())
         offenders = [
-            (type(descr).__name__, descr.key)
-            for descr in _all_descriptions()
-            if isinstance(descr.visibility, LuxParameter)
+            (type(descr).__name__, descr.key, key)
+            for descr in descriptions
+            for key in [k for k, _f in descr.entity_active]
+            + [k for r in (descr.required_registers or ()) for k in r.keys]
+            if str(key).startswith("visibilities.")
         ]
         assert offenders == []
+        assert not any(hasattr(descr, "visibility") for descr in descriptions)
 
     def test_no_solar_description_declares_a_gate(self):
-        """`entity_active` decides a solar description by solar detection
-        alone and never reads its declared conditions. The setup cleanup
-        reads them (a failing model condition removes the registry entry,
-        #880), so a solar description with one would be created on every
-        solar unit and have its entry deleted at each setup.
+        """The solar device's gate (the solar detection) decides these. The
+        setup cleanup reads declared conditions (a failing model condition
+        removes the registry entry, #880), so a solar description with one
+        could be created on a solar unit and have its entry deleted at setup.
         """
-        solar = {
-            LuxVisibility.V0038_SOLAR_COLLECTOR,
-            LuxVisibility.V0039_SOLAR_BUFFER,
-            LuxVisibility.V0250_SOLAR,
-        }
         offenders = [
             (type(descr).__name__, descr.key)
             for descr in _all_descriptions()
-            if descr.visibility in solar and descr.entity_active
+            if descr.device_key is DeviceKey.solar and descr.entity_active
         ]
         assert offenders == []
 
@@ -362,9 +355,7 @@ class TestVisibilityGates:
             if not (
                 isinstance(condition, tuple)
                 and len(condition) == 2
-                and isinstance(
-                    condition[0], LuxParameter | LuxCalculation | LuxVisibility
-                )
+                and isinstance(condition[0], LuxParameter | LuxCalculation)
                 and condition[0] != LuxParameter.UNSET
                 and isinstance(condition[1], str)
             )
@@ -425,29 +416,63 @@ class TestVisibilityGates:
             LuxParameter.P1010_IS_TWIN,
         } <= checked
 
-    def test_no_description_pairs_a_special_gate_with_a_formula(self):
-        """`_special_visibility` answers before `visibility_formula` is read.
 
-        That early return is deliberate - the special gates exist precisely
-        because their register cannot be read at face value - but it means a
-        formula written against one of those keys would be silently ignored.
-        Nothing does that today; this fails the moment something starts to.
-        """
-        offenders = [
-            (type(descr).__name__, descr.key)
-            for descr in _all_descriptions()
-            if descr.visibility_formula is not None
-            and descr.visibility
-            in (
-                LuxVisibility.V0038_SOLAR_COLLECTOR,
-                LuxVisibility.V0039_SOLAR_BUFFER,
-                LuxVisibility.V0250_SOLAR,
-                LuxVisibility.V0059_DHW_CIRCULATION_PUMP,
-                LuxVisibility.V0059A_DHW_CHARGING_PUMP,
-                LuxVisibility.V0005_COOLING,
-            )
-        ]
-        assert offenders == []
+def _descr(key: SensorKey) -> LuxtronikEntityDescription:
+    """The one description with this key (modules re-export lists, so dedupe)."""
+    found = {id(d): d for d in _all_descriptions() if d.key == key}
+    assert len(found) == 1, (key, len(found))
+    return next(iter(found.values()))
+
+
+_LIN_KEYS = {
+    SensorKey.HIGH_PRESSURE,
+    SensorKey.LOW_PRESSURE,
+    SensorKey.SUCTION_COMPRESSOR_TEMPERATURE,
+    SensorKey.SUCTION_EVAPORATOR_TEMPERATURE,
+    SensorKey.COMPRESSOR_HEATING_TEMPERATURE,
+    SensorKey.OVERHEATING_TEMPERATURE,
+    SensorKey.OVERHEATING_TARGET_TEMPERATURE,
+    SensorKey.COMPRESSOR_HEATER,
+}
+
+
+class TestVisibilityReplacementGates:
+    """Where a visibility flag stood in for "is it fitted", a register decides
+    existence now (corpus, 2026-12)."""
+
+    def test_compressor2_counters_need_a_twin(self):
+        for key in (
+            SensorKey.COMPRESSOR2_OPERATION_HOURS,
+            SensorKey.COMPRESSOR2_IMPULSES,
+        ):
+            assert (LuxParameter.P1010_IS_TWIN, "!= 0") in _descr(key).entity_active
+
+    def test_charging_pump_needs_p0085_charging(self):
+        assert (LuxParameter.P0085_DHW_CHARGING_PUMP, "== 1") in _descr(
+            SensorKey.DHW_CHARGING_PUMP
+        ).entity_active
+
+    def test_lin_group_needs_a_high_pressure_reading(self):
+        for key in _LIN_KEYS:
+            assert (LuxCalculation.C0180_HIGH_PRESSURE, "!= 0.0") in _descr(
+                key
+            ).entity_active, key
+
+    def test_heat_source_input_needs_a_wired_sensor(self):
+        assert (
+            LuxCalculation.C0019_HEAT_SOURCE_INPUT_TEMPERATURE,
+            "!= -50.0",
+        ) in _descr(SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE).entity_active
+
+    def test_sought_entities_start_enabled(self):
+        """Users went looking for these (#76, #504, #528, #895)."""
+        for key in (
+            SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE,
+            SensorKey.HEAT_SOURCE_OUTPUT_TEMPERATURE,
+            SensorKey.CURRENT_POWER_CONSUMPTION,
+            SensorKey.CURRENT_HEAT_OUTPUT,
+        ):
+            assert _descr(key).entity_registry_enabled_default is not False, key
 
 
 class TestShortBlockGates:

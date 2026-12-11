@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 import warnings
 
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TIMEOUT, Platform
+from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 import pytest
 
 from conftest import make_coordinator_data
@@ -33,12 +34,15 @@ from custom_components.luxtronik2.registry_cleanup import (
     DISABLED_ENTITY_GROUPS,
     EFFICIENCY_PUMP_PERCENTAGE_SENSORS,
     LEGACY_SMART_GRID_SWITCH,
+    NEWLY_GATED_ENTITIES,
     REPLACED_COMPRESSOR_FREQUENCY,
+    SOUGHT_ENTITIES_ENABLED,
     UNCONFIGURED_MIXING_CIRCUIT,
     UNDETECTED_SOLAR,
     UNSUPPORTED_ENTITIES,
     WITHDRAWN_VENTILATION_SCHEDULES,
     CleanupRule,
+    Enable,
     Lifetime,
     Removal,
     async_remove_stale_entities,
@@ -62,14 +66,29 @@ def _mock_entry(prefix: str = DOMAIN):
     entry.data = {**_ENTRY_DATA, CONF_HA_SENSOR_PREFIX: prefix}
     entry.entry_id = "test_entry_id"
     entry.options = {}
+    # A MagicMock attribute is truthy: the re-enable would always skip.
+    entry.pref_disable_new_entities = False
     return entry
 
 
-def _fake_registry(registered: dict[str, str]) -> MagicMock:
-    """An entity registry holding `registered` (unique id -> entity id)."""
+def _fake_registry(
+    registered: dict[str, str],
+    disabled: dict[str, RegistryEntryDisabler | None] | None = None,
+) -> MagicMock:
+    """An entity registry holding `registered` (unique id -> entity id).
+
+    `disabled` maps an entity id to its `disabled_by`; an entity id missing
+    from it reads as enabled.
+    """
+    disabled = disabled or {}
     ent_reg = MagicMock()
     ent_reg.async_get_entity_id.side_effect = lambda _platform, _domain, uid: (
         registered.get(uid)
+    )
+    ent_reg.async_get.side_effect = lambda entity_id: (
+        MagicMock(disabled_by=disabled.get(entity_id))
+        if entity_id in registered.values()
+        else None
     )
     return ent_reg
 
@@ -131,6 +150,38 @@ class TestRunner:
             _rule("a", Removal(Platform.SENSOR, "a", "Removed %s")),
         )
         assert _run(ent_reg, rules) == ["switch.b", "sensor.a"]
+
+    def _enable(self, disabled_by, entry=None, registered=True):
+        ent_reg = _fake_registry(
+            {"sensor.luxtronik2_a": "sensor.a"} if registered else {},
+            {"sensor.a": disabled_by},
+        )
+        rule = _rule("a", Enable(Platform.SENSOR, "a", "Enabled %s"))
+        _run(ent_reg, (rule,), entry=entry)
+        return ent_reg.async_update_entity
+
+    def test_enable_clears_integration_disabled(self, caplog):
+        with caplog.at_level(logging.INFO):
+            update = self._enable(RegistryEntryDisabler.INTEGRATION)
+        update.assert_called_once_with("sensor.a", disabled_by=None)
+        assert "Enabled sensor.a" in caplog.text
+
+    def test_enable_leaves_user_disabled_alone(self):
+        self._enable(RegistryEntryDisabler.USER).assert_not_called()
+
+    def test_enable_skips_enabled(self):
+        self._enable(None).assert_not_called()
+
+    def test_enable_skips_when_new_entities_are_disabled(self):
+        """HA marks new entities INTEGRATION under this option too."""
+        entry = _mock_entry()
+        entry.pref_disable_new_entities = True
+        self._enable(RegistryEntryDisabler.INTEGRATION, entry=entry).assert_not_called()
+
+    def test_enable_skips_unregistered(self):
+        self._enable(
+            RegistryEntryDisabler.INTEGRATION, registered=False
+        ).assert_not_called()
 
 
 # ===========================================================================
@@ -491,6 +542,153 @@ class TestRemoveChargingPumpCirculationSensor:
 
 
 # ===========================================================================
+# NEWLY_GATED_ENTITIES
+# ===========================================================================
+
+_LIN_CALCULATIONS = {
+    "ID_WEB_LIN_HD": 0.0,
+    "ID_WEB_LIN_ND": 0.0,
+    "ID_WEB_LIN_ANSAUG_VERDICHTER": 0.0,
+    "ID_WEB_LIN_ANSAUG_VERDAMPFER": 0.0,
+    "ID_WEB_LIN_VDH": 0.0,
+    "ID_WEB_LIN_UH": 0.0,
+    "ID_WEB_LIN_UH_Soll": 0.0,
+    "ID_WEB_LIN_VDH_out": False,
+}
+_LIN_UNIQUE_IDS = {
+    "sensor.luxtronik2_high_pressure",
+    "sensor.luxtronik2_low_pressure",
+    "sensor.luxtronik2_suction_compressor_temperature",
+    "sensor.luxtronik2_suction_evaporator_temperature",
+    "sensor.luxtronik2_compressor_heating_temperature",
+    "sensor.luxtronik2_overheating_temperature",
+    "sensor.luxtronik2_overheating_target_temperature",
+    "binary_sensor.luxtronik2_compressor_heater",
+}
+_COMPRESSOR2_UNIQUE_IDS = {
+    "sensor.luxtronik2_compressor2_operation_hours",
+    "sensor.luxtronik2_compressor2_impulses",
+}
+_CHARGING_PUMP_UNIQUE_ID = "binary_sensor.luxtronik2_dhw_charging_pump"
+_HEAT_SOURCE_INPUT_UNIQUE_ID = "sensor.luxtronik2_heat_source_input_temperature"
+_NEWLY_GATED_UNIQUE_IDS = (
+    _LIN_UNIQUE_IDS
+    | _COMPRESSOR2_UNIQUE_IDS
+    | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID}
+)
+
+
+def _rule_coordinator(parameters=None, calculations=None) -> LuxtronikCoordinator:
+    client = MagicMock()
+    data = make_coordinator_data(
+        parameters=parameters or {}, calculations=calculations or {}
+    )
+    client.parameters = data.parameters
+    client.calculations = data.calculations
+    client.visibilities = data.visibilities
+    with patch("homeassistant.helpers.frame.report_usage"):
+        coord = LuxtronikCoordinator(
+            hass=MagicMock(),
+            client=client,
+            config={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
+        )
+    coord.data = data
+    return coord
+
+
+def _applied(coord, rule, registered, disabled=None) -> MagicMock:
+    """Run one rule against a registry where every unique id is its entity id."""
+    ent_reg = _fake_registry({uid: uid for uid in registered}, disabled)
+    with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+        async_remove_stale_entities(MagicMock(), _mock_entry(), coord, (rule,))
+    return ent_reg
+
+
+def _removed_by(coord, rule, registered) -> set[str]:
+    ent_reg = _applied(coord, rule, registered)
+    return {c.args[0] for c in ent_reg.async_remove.call_args_list}
+
+
+class TestNewlyGatedEntities:
+    """Entities a visibility flag used to leave disabled now have a gate;
+    where it reads no, their registry entries go (2026.12)."""
+
+    def test_removes_compressor2_on_a_single_compressor_unit(self):
+        coord = _rule_coordinator(parameters={"ID_Einst_isTwin": 0})
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _COMPRESSOR2_UNIQUE_IDS)
+            == _COMPRESSOR2_UNIQUE_IDS
+        )
+
+    def test_keeps_compressor2_on_a_twin(self):
+        coord = _rule_coordinator(parameters={"ID_Einst_isTwin": 1})
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _COMPRESSOR2_UNIQUE_IDS) == set()
+        )
+
+    def test_removes_the_charging_pump_on_a_circulation_unit(self):
+        coord = _rule_coordinator(parameters={"ID_Einst_BWZIP_akt": 0})
+        assert _removed_by(coord, NEWLY_GATED_ENTITIES, {_CHARGING_PUMP_UNIQUE_ID}) == {
+            _CHARGING_PUMP_UNIQUE_ID
+        }
+
+    def test_removes_the_lin_group_on_a_series_1_unit(self):
+        coord = _rule_coordinator(calculations=_LIN_CALCULATIONS)
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == _LIN_UNIQUE_IDS
+        )
+
+    def test_keeps_the_lin_group_with_a_pressure_reading(self):
+        coord = _rule_coordinator(
+            calculations={**_LIN_CALCULATIONS, "ID_WEB_LIN_HD": 8.9}
+        )
+        assert _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == set()
+
+    def test_removes_heat_source_input_without_a_sensor(self):
+        coord = _rule_coordinator(calculations={"ID_WEB_Temperatur_TWE": -50.0})
+        assert _removed_by(
+            coord, NEWLY_GATED_ENTITIES, {_HEAT_SOURCE_INPUT_UNIQUE_ID}
+        ) == {_HEAT_SOURCE_INPUT_UNIQUE_ID}
+
+    def test_keeps_entries_when_the_gate_register_is_missing(self):
+        """Only a returned "no" counts: a Buderus B1.52 returns no LIN
+        calculations, and a short read may miss P0085 or P1010."""
+        coord = _rule_coordinator()
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _NEWLY_GATED_UNIQUE_IDS) == set()
+        )
+
+
+# ===========================================================================
+# SOUGHT_ENTITIES_ENABLED
+# ===========================================================================
+
+_SOUGHT_UNIQUE_IDS = {
+    "sensor.luxtronik2_heat_source_input_temperature",
+    "sensor.luxtronik2_heat_source_output_temperature",
+    "sensor.luxtronik2_current_power_consumption",
+    "sensor.luxtronik2_current_heat_output",
+}
+
+
+class TestSoughtEntitiesEnabled:
+    """Users went looking for these (#895); a new default only reaches new
+    registrations, so existing installs get them enabled once."""
+
+    def test_enables_exactly_the_sought_sensors(self):
+        other = "sensor.luxtronik2_compressor1_impulses"
+        registered = _SOUGHT_UNIQUE_IDS | {other}
+        ent_reg = _applied(
+            _rule_coordinator(),
+            SOUGHT_ENTITIES_ENABLED,
+            registered,
+            dict.fromkeys(registered, RegistryEntryDisabler.INTEGRATION),
+        )
+        enabled = {c.args[0] for c in ent_reg.async_update_entity.call_args_list}
+        assert enabled == _SOUGHT_UNIQUE_IDS
+
+
+# ===========================================================================
 # UNSUPPORTED_ENTITIES
 # ===========================================================================
 
@@ -672,7 +870,7 @@ class TestRemoveUndetectedSolarEntities:
     def _coordinator(*, has_solar, has_domestic_water):
         coord = MagicMock()
         coord.has_solar = has_solar
-        # V0250 returned: only the detection decides (see the coordinator).
+        # P0882 returned: only the detection decides (see the coordinator).
         coord.solar_ruled_out = not has_solar
         coord.has_domestic_water = has_domestic_water
         coord.device_identifiers.side_effect = lambda key: (

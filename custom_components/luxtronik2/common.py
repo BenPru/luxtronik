@@ -26,7 +26,6 @@ from .const import (
     LuxSmartGridStatus,
     LuxStatus1Option,
     LuxStatus3Option,
-    LuxVisibility as LV,
 )
 from .lux_overrides import UPSTREAM_MAX_DEFINED_INDEX
 from .model import LuxtronikCoordinatorData
@@ -90,7 +89,7 @@ def _register_returned(group_data: Any, group: str, index: int) -> bool:
 
 
 def _locate_register(
-    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC | LV
+    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC
 ) -> tuple[Any, str, int] | None:
     """Find a key's block, group and index in the library's definitions."""
     if luxtronik_key == LC.UNSET:
@@ -126,7 +125,7 @@ def _locate_register(
 
 
 def key_exists(
-    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC | LV
+    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC
 ) -> bool:
     """Check if the given Luxtronik key exists in the coordinator's data by matching item.name."""
     try:
@@ -140,7 +139,7 @@ def key_exists(
 
 
 def register_beyond_block(
-    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC | LV
+    coordinator: LuxtronikCoordinatorData, luxtronik_key: str | LP | LC
 ) -> bool:
     """Is this register defined, but past the end of the block the controller sent?
 
@@ -160,7 +159,7 @@ def register_beyond_block(
 
 def get_sensor_data(
     coordinator: LuxtronikCoordinatorData,
-    luxtronik_key: str | LP | LC | LV,
+    luxtronik_key: str | LP | LC,
     warn_unset=True,
     raw_value=False,
 ) -> Any:
@@ -492,7 +491,7 @@ def _derive_operation_mode(value: Any, coordinator: LuxtronikCoordinatorData) ->
 def normalize_sensor_value(
     value: Any,
     coordinator: LuxtronikCoordinatorData | None,
-    sensor_id: str | LP | LC | LV,
+    sensor_id: str | LP | LC,
 ) -> Any:
     """Normalize special Luxtronik sensor values."""
     # prevent dealing with None value, and skip unnecessary processing

@@ -35,7 +35,6 @@ from custom_components.luxtronik2.const import (
     LuxParameter as LP,
     LuxRoomThermostatType,
     LuxStatus3Option,
-    LuxVisibility as LV,
     SensorKey,
 )
 import custom_components.luxtronik2.coordinator as coord_mod
@@ -560,205 +559,41 @@ class TestDeviceKeyActive:
 
 
 # ===========================================================================
-# entity_visible
+# _evaluate_formula
 # ===========================================================================
 
 
-class TestEntityVisible:
-    def test_unset_visibility_always_visible(self):
-        coord = _make_coordinator()
-        desc = LuxtronikEntityDescription(key="test")
-        assert coord.entity_visible(desc) is True
+class TestEvaluateFormula:
+    """The gate formula evaluator, on the value a register reads."""
 
-    def test_visibility_value_positive(self):
-        coord = _make_coordinator(visibilities={"ID_Visi_Zirkulationspumpe": 1})
-        desc = LuxtronikEntityDescription(
-            key="test",
-            visibility=LV.V0059_DHW_CIRCULATION_PUMP,
-        )
-        # This uses special detection logic for DHW pump
-        result = coord.entity_visible(desc)
-        assert isinstance(result, bool)
-
-    def test_solar_visibility_no_solar(self):
-        coord = _make_coordinator(
-            visibilities={
-                "ID_Visi_Solar": 0,
-                "ID_Visi_Solar_Kollektor": 0,
-                "ID_Visi_Solar_Puffer": 0,
-            },
-            parameters={"ID_Einst_SolBW_akt": 0},
-        )
-        desc = LuxtronikEntityDescription(
-            key="test",
-            visibility=LV.V0250_SOLAR,
-        )
-        assert coord.entity_visible(desc) is False
-
-    def test_cooling_visibility(self):
-        coord = _make_coordinator(
-            visibilities={"ID_Visi_Kuhlung": 0},
-            parameters={
-                "ID_Einst_HzMKE1_akt": 0,
-                "ID_Einst_HzMKE2_akt": 0,
-                "ID_Einst_HzMKE3_akt": 0,
-            },
-        )
-        desc = LuxtronikEntityDescription(
-            key="test",
-            visibility=LV.V0005_COOLING,
-        )
-        assert coord.entity_visible(desc) is False
-
-    def test_solar_collector_visibility(self):
+    @pytest.mark.parametrize(
+        ("value", "formula", "expected"),
+        [
+            (11, "> 10", True),
+            (9, "> 10", False),
+            (True, "== True", True),
+            (False, "== True", False),
+            (False, "== False", True),
+            ("true", "== True", True),
+            (15, "~ 10", None),
+            (11, "invalid", None),
+        ],
+    )
+    def test_formula(self, value, formula, expected):
         coord = _make_coordinator_direct()
-        coord._detect_solar_present = MagicMock(return_value=True)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0038_SOLAR_COLLECTOR
-        assert coord.entity_visible(desc) is True
+        assert coord._evaluate_formula(value, formula) is expected
 
-    def test_solar_buffer_visibility(self):
+    def test_operator_raising_is_undecided(self):
         coord = _make_coordinator_direct()
-        coord._detect_solar_present = MagicMock(return_value=False)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0039_SOLAR_BUFFER
-        assert coord.entity_visible(desc) is False
-
-    def test_solar_250_visibility(self):
-        coord = _make_coordinator_direct()
-        coord._detect_solar_present = MagicMock(return_value=True)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0250_SOLAR
-        assert coord.entity_visible(desc) is True
-
-    def test_dhw_circulation_pump(self):
-        coord = _make_coordinator_direct()
-        coord._detect_dhw_circulation_pump_present = MagicMock(return_value=True)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0059_DHW_CIRCULATION_PUMP
-        assert coord.entity_visible(desc) is True
-
-    def test_dhw_charging_pump(self):
-        coord = _make_coordinator_direct()
-        coord._detect_dhw_circulation_pump_present = MagicMock(return_value=False)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0059A_DHW_CHARGING_PUMP
-        assert coord.entity_visible(desc) is True
-
-    def test_non_numeric_visibility_value_is_visible(self):
-        """A visibility register a datatype decodes to a name must not raise.
-
-        Nothing knows what such a value means, so it falls open the same way
-        an unreadable register does - an entity enabled by default is a far
-        smaller failure than a platform that does not load at all. #773
-        """
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value="plus_minus")
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = None
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_none_returns_true(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=None)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_value_zero(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=0)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        assert coord.entity_visible(desc) is False
-
-    def test_visibility_formula_numeric_greater_than(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=11)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "> 10"
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_numeric_less_than(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=9)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "> 10"
-        assert coord.entity_visible(desc) is False
-
-    def test_visibility_formula_boolean_true(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=True)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "== True"
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_boolean_false(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=False)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "== True"
-        assert coord.entity_visible(desc) is False
-
-    def test_visibility_formula_none_value_falls_back(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=None)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "> 10"
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_unsupported_operator(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=15)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "~ 10"
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_boolean_false_threshold(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=False)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "== False"
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_string_value_boolean(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value="true")
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "== True"
-        assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_operator_raises_exception(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=10)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "== something"
 
         def _raise(*_args, **_kwargs):
             raise RuntimeError("operator failed")
 
-        with patch.object(coord, "_VISIBILITY_FORMULA_OPERATORS", {"==": _raise}):
-            assert coord.entity_visible(desc) is True
-
-    def test_visibility_formula_invalid_falls_back(self):
-        coord = _make_coordinator_direct()
-        coord.get_value = MagicMock(return_value=11)
-        desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
-        desc.visibility_formula = "invalid"
-        assert coord.entity_visible(desc) is True
+        with patch.object(coord, "_FORMULA_OPERATORS", {"==": _raise}):
+            assert coord._evaluate_formula(10, "== something") is None
 
 
+# ===========================================================================
 # ===========================================================================
 # entity_active
 # ===========================================================================
@@ -1400,7 +1235,6 @@ class TestEntityActive:
         coord._is_version_not_compatible = MagicMock(return_value=False)
         coord.device_key_active = MagicMock(return_value=False)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
         desc.device_key = DeviceKey.heating
         assert coord.entity_active(desc) is False
 
@@ -1410,7 +1244,6 @@ class TestEntityActive:
         coord.device_key_active = MagicMock(return_value=True)
         coord.get_value = MagicMock(return_value=42)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
         desc.device_key = DeviceKey.heatpump
         desc.luxtronik_key = LP.P0001_HEATING_TARGET_CORRECTION
         desc.entity_active = ((LP.P0001_HEATING_TARGET_CORRECTION, "== 42"),)
@@ -1422,7 +1255,6 @@ class TestEntityActive:
         coord.device_key_active = MagicMock(return_value=True)
         coord.get_value = MagicMock(return_value=99)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
         desc.device_key = DeviceKey.heatpump
         desc.luxtronik_key = LP.P0001_HEATING_TARGET_CORRECTION
         desc.entity_active = ((LP.P0001_HEATING_TARGET_CORRECTION, "== 42"),)
@@ -1435,7 +1267,6 @@ class TestEntityActive:
         coord.device_key_active = MagicMock(return_value=True)
         coord.get_value = MagicMock(return_value=None)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
         desc.device_key = DeviceKey.heatpump
         desc.luxtronik_key = LP.P0001_HEATING_TARGET_CORRECTION
         desc.entity_active = ((LP.P0001_HEATING_TARGET_CORRECTION, "!= 0.0"),)
@@ -1453,7 +1284,6 @@ class TestEntityActive:
         coord.device_key_active = MagicMock(return_value=True)
         coord.get_value = MagicMock(return_value=0.0)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
         desc.device_key = DeviceKey.heatpump
         desc.luxtronik_key = LP.P0001_HEATING_TARGET_CORRECTION
         desc.entity_active = ((LP.P0001_HEATING_TARGET_CORRECTION, "== 0.0"),)
@@ -1466,7 +1296,6 @@ class TestEntityActive:
         coord.device_key_active = MagicMock(return_value=True)
         coord.get_value = MagicMock(return_value=12.3)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.V0024_FLOW_OUT_TEMPERATURE_EXTERNAL
         desc.device_key = DeviceKey.heatpump
         desc.luxtronik_key = LP.P0001_HEATING_TARGET_CORRECTION
         desc.entity_active = ((LP.P0001_HEATING_TARGET_CORRECTION, "!= 0.0"),)
@@ -1524,41 +1353,36 @@ class TestFormulaInOperator:
 
     def test_matches_a_raw_code(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula(3, "in 3,4,cooling") is True
+        assert coord._evaluate_formula(3, "in 3,4,cooling") is True
 
     def test_matches_a_decoded_name(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula("cooling", "in 3,4,cooling") is True
+        assert coord._evaluate_formula("cooling", "in 3,4,cooling") is True
 
     def test_matches_a_float_code(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula(4.0, "in 3,4") is True
+        assert coord._evaluate_formula(4.0, "in 3,4") is True
 
     def test_misses(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula(2, "in 3,4,cooling") is False
-        assert coord._evaluate_visibility_formula("load", "in 3,4,cooling") is False
+        assert coord._evaluate_formula(2, "in 3,4,cooling") is False
+        assert coord._evaluate_formula("load", "in 3,4,cooling") is False
 
     def test_items_may_hold_spaces(self):
         """Model names such as "LW SEC 2" hold spaces; only commas separate
         items, and the space after a comma is ignored."""
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula("LW SEC 2", "in 85,LW SEC 2") is True
-        assert coord._evaluate_visibility_formula("LW SEC", "in 85,LW SEC 2") is False
-        assert coord._evaluate_visibility_formula(4, "in 3, 4") is True
-        assert (
-            coord._evaluate_visibility_formula("LW SEC 2", "not_in LP11V, LW SEC 2")
-            is False
-        )
+        assert coord._evaluate_formula("LW SEC 2", "in 85,LW SEC 2") is True
+        assert coord._evaluate_formula("LW SEC", "in 85,LW SEC 2") is False
+        assert coord._evaluate_formula(4, "in 3, 4") is True
+        assert coord._evaluate_formula("LW SEC 2", "not_in LP11V, LW SEC 2") is False
 
     def test_not_in_is_the_negation(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula(3, "not_in 3,4,cooling") is False
-        assert (
-            coord._evaluate_visibility_formula("cooling", "not_in 3,cooling") is False
-        )
-        assert coord._evaluate_visibility_formula(2, "not_in 3,4,cooling") is True
-        assert coord._evaluate_visibility_formula("load", "not_in 3,cooling") is True
+        assert coord._evaluate_formula(3, "not_in 3,4,cooling") is False
+        assert coord._evaluate_formula("cooling", "not_in 3,cooling") is False
+        assert coord._evaluate_formula(2, "not_in 3,4,cooling") is True
+        assert coord._evaluate_formula("load", "not_in 3,cooling") is True
 
 
 class TestFormulaExists:
@@ -1569,15 +1393,15 @@ class TestFormulaExists:
         none of them says anything about whether the register is there."""
         coord = _make_coordinator_direct()
         for value in (0, 0.0, False, -350.0, "off", "automatic"):
-            assert coord._evaluate_visibility_formula(value, "exists") is True, value
+            assert coord._evaluate_formula(value, "exists") is True, value
 
     def test_fails_for_a_register_not_returned(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula(None, "exists") is False
+        assert coord._evaluate_formula(None, "exists") is False
 
     def test_surrounding_whitespace_is_ignored(self):
         coord = _make_coordinator_direct()
-        assert coord._evaluate_visibility_formula(1, " exists ") is True
+        assert coord._evaluate_formula(1, " exists ") is True
 
     def _gated_on_own_register(self, value):
         coord = _make_coordinator_direct()
@@ -1585,7 +1409,6 @@ class TestFormulaExists:
         coord.device_key_active = MagicMock(return_value=True)
         coord.get_value = MagicMock(return_value=value)
         desc = MagicMock(spec=LuxtronikEntityDescription)
-        desc.visibility = LV.UNSET
         desc.device_key = DeviceKey.heatpump
         desc.device_gate = None
         desc.luxtronik_key = LC.C0257_CURRENT_HEAT_OUTPUT
@@ -1599,7 +1422,7 @@ class TestFormulaExists:
         with caplog.at_level("WARNING"):
             assert self._gated_on_own_register(-350.0) is True
             assert self._gated_on_own_register(0) is True
-        assert "visibility formula" not in caplog.text
+        assert "gate formula" not in caplog.text
 
     def test_entity_is_not_created_without_its_register(self):
         """A short block (V1.73) ends before the register (#738)."""
@@ -1837,15 +1660,13 @@ class TestDeclaredActiveGates:
         assert self._active(coord, self.MK_HEATING[3]) == [False] * 4
         assert self._active(coord, self.MK_FLOW[3]) == [True] * 2
 
-    def test_existing_circuit_entities_are_enabled_whatever_the_visibility_flag(self):
-        """Existence now says the circuit is configured, so a 0 in
-        ID_Visi_MK* must not disable its entities by default."""
-        coord = self._mk_coord((1, 1, 1))
+    def test_existing_circuit_entities_start_enabled(self):
+        """Existence says the circuit is configured, so its entities start
+        enabled."""
         for circuit in (1, 2, 3):
             for group, key in self.MK_HEATING[circuit] + self.MK_FLOW[circuit]:
                 description = next(d for d in group if d.key == key)
                 assert description.entity_registry_enabled_default is not False, key
-                assert coord.entity_visible(description) is True, key
 
     # endregion Mixing circuits
     # region Smart Grid offsets - P1030
@@ -2787,39 +2608,37 @@ class TestDetectionMethods:
         )
         assert coord._detect_solar_present() is False
 
-    def test_detect_solar_by_visibility(self):
+    def test_v0250_alone_is_not_solar(self):
+        """V0250 matched the solar hours on all 43 corpus units, so it adds
+        nothing; a flag is no evidence on its own (corpus, 2026-12)."""
         coord = _make_coordinator(
             visibilities={"ID_Visi_Solar": 1},
-        )
-        assert coord._detect_solar_present() is True
-
-    @pytest.mark.parametrize(("flag", "expected"), [(1, True), (0, False)])
-    def test_has_solar_is_the_detection(self, flag, expected):
-        coord = _make_coordinator(
-            visibilities={"ID_Visi_Solar": flag},
             parameters={"ID_BSTD_Solar": 0},
+            calculations={"ID_WEB_Temperatur_TSS": 150.0},
         )
+        assert coord.has_solar is False
+
+    @pytest.mark.parametrize(("hours", "expected"), [(100.0, True), (0, False)])
+    def test_has_solar_is_the_detection(self, hours, expected):
+        coord = _make_coordinator(parameters={"ID_BSTD_Solar": hours})
         assert coord.has_solar is expected
 
     @pytest.mark.parametrize(
-        ("visibilities", "expected"),
+        ("parameters", "expected"),
         [
-            ({"ID_Visi_Solar": 0}, True),
-            ({"ID_Visi_Solar": 1}, False),
-            # Every corpus unit returns V0250, so a controller that does not
-            # has an unknown register layout: "no solar" is not established.
+            ({"ID_BSTD_Solar": 0}, True),
+            ({"ID_BSTD_Solar": 100.0}, False),
+            # Without the solar hours "no solar" is not established: the
+            # detection's main evidence was never read.
             ({}, False),
         ],
     )
-    def test_solar_ruled_out(self, visibilities, expected):
-        coord = _make_coordinator(
-            visibilities=visibilities, parameters={"ID_BSTD_Solar": 0}
-        )
+    def test_solar_ruled_out_needs_p0882_returned(self, parameters, expected):
+        coord = _make_coordinator(parameters=parameters)
         assert coord.solar_ruled_out is expected
 
     def test_detect_solar_by_operation_hours(self):
         coord = _make_coordinator(
-            visibilities={"ID_Visi_Solar": 0},
             parameters={"ID_BSTD_Solar": 100.0},
         )
         assert coord._detect_solar_present() is True

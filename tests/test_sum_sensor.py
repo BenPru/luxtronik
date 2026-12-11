@@ -55,7 +55,6 @@ def _mock_coordinator(data, *, firmware_series=3):
     coord.data = data
     coord.last_update_success = True
     coord.entity_active.return_value = True
-    coord.entity_visible.return_value = True
     coord.get_device.return_value = MagicMock()
     coord.firmware_series = firmware_series
     return coord

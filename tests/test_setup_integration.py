@@ -251,14 +251,14 @@ async def test_evu_recalculation_by_device_and_refused_on_smart_grid_status(
         )
 
 
-async def test_setup_entry_registers_entities_with_visibility_driven_defaults(
+async def test_setup_entry_ignores_visibility_flags_for_enabled_defaults(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """async_setup_entry loads the entry and registers entities (regression net for C2).
 
-    ID_Visi_SysEin_EVUSperre=0 makes the EVU_UNLOCKED binary sensor invisible on
-    this (fake) heat pump model, so it must land in the registry disabled by
-    default; a sibling entity with no visibility flag (EVU2) must stay enabled.
+    ID_Visi_SysEin_EVUSperre=0 used to land the EVU_UNLOCKED binary sensor
+    disabled; the flags read 0 with the hardware present (corpus, 2026-12), so
+    it now starts enabled like its sibling.
     """
     visibilities = DEFAULT_VISIBILITIES.copy()
     visibilities["ID_Visi_SysEin_EVUSperre"] = 0
@@ -280,19 +280,51 @@ async def test_setup_entry_registers_entities_with_visibility_driven_defaults(
     assert entry.state is ConfigEntryState.LOADED
 
     ent_reg = er.async_get(hass)
-    invisible_entity_id = f"binary_sensor.{DOMAIN}_{SensorKey.EVU_UNLOCKED}"
-    visible_entity_id = f"binary_sensor.{DOMAIN}_{SensorKey.EVU2}"
+    for key in (SensorKey.EVU_UNLOCKED, SensorKey.EVU2):
+        registry_entry = ent_reg.entities.get(f"binary_sensor.{DOMAIN}_{key}")
+        assert registry_entry is not None, key
+        assert registry_entry.disabled_by is None, key
 
-    invisible_entry = ent_reg.entities.get(invisible_entity_id)
-    visible_entry = ent_reg.entities.get(visible_entity_id)
-    assert invisible_entry is not None
-    assert visible_entry is not None
 
-    assert invisible_entry.unique_id == invisible_entity_id
-    assert visible_entry.unique_id == visible_entity_id
+async def test_setup_enables_a_sought_sensor_the_integration_had_disabled(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An install from before 2026.12 has heat source output disabled by the
+    integration's old default; the one-off rule enables it during setup
+    (#895), while a user's own choice stays."""
+    client = FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+    )
+    _patch_client(monkeypatch, client)
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    ent_reg = er.async_get(hass)
+    by_integration = ent_reg.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"sensor.{DOMAIN}_{SensorKey.HEAT_SOURCE_OUTPUT_TEMPERATURE}",
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    )
+    by_user = ent_reg.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"sensor.{DOMAIN}_{SensorKey.CURRENT_HEAT_OUTPUT}",
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
 
-    assert invisible_entry.disabled_by is not None
-    assert visible_entry.disabled_by is None
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert ent_reg.async_get(by_integration.entity_id).disabled_by is None
+    assert (
+        ent_reg.async_get(by_user.entity_id).disabled_by
+        is er.RegistryEntryDisabler.USER
+    )
 
 
 async def test_failed_refresh_makes_entities_unavailable(

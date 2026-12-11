@@ -31,7 +31,6 @@ from custom_components.luxtronik2.const import (
     LuxStatus1Option,
     LuxStatus3Option,
     LuxSwitchoffReason,
-    LuxVisibility as LV,
 )
 from custom_components.luxtronik2.model import LuxtronikCoordinatorData
 
@@ -1330,11 +1329,3 @@ class TestUnknownVisibilityNames:
         installed = Visibilities.parse
         lux_overrides.name_unknown_visibilities_correctly()
         assert Visibilities.parse is installed
-
-    def test_the_const_key_matches_what_parse_produces(self, restore_parse):
-        """V0357 is the one member naming a generated visibility."""
-        visibilities = self._parsed()
-        raw_name = LV.V0357_ELECTRICAL_POWER_LIMITATION_SWITCH.removeprefix(
-            "visibilities."
-        )
-        assert visibilities.get(raw_name) is not None
