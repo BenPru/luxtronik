@@ -6,7 +6,6 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
-import operator
 import re
 from types import MappingProxyType
 from typing import Any, Final
@@ -70,7 +69,6 @@ from .const import (
     SensorKey,
 )
 from .devices import create_device_infos
-from .entity_groups import disabled_entity_groups
 from .lux_helper import Luxtronik, get_manufacturer_by_model, is_buderus_firmware
 from .lux_overrides import (
     TimeOfDay,
@@ -766,30 +764,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         """
         self.device_infos = create_device_infos(self, self.hass, self._config)
 
-    def _is_version_not_compatible(
-        self, description: LuxtronikEntityDescription
-    ) -> bool:
-        """Check if the current firmware version is NOT compatible with the entity description."""
-
-        if (
-            description.firmware_series
-            and self.firmware_series not in description.firmware_series
-        ):
-            return True
-
-        # Check minimum minor version if specified
-        if (
-            description.min_firmware_version_minor is not None
-            and self.firmware_version_minor < description.min_firmware_version_minor
-        ):
-            return True
-
-        # Check maximum minor version if specified
-        return (
-            description.max_firmware_version_minor is not None
-            and self.firmware_version_minor > description.max_firmware_version_minor
-        )
-
     @property
     def serial_number(self) -> str:
         """Return the serial number.
@@ -916,73 +890,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         except Exception:
             return None
 
-    _FORMULA_OPERATORS: Final[dict[str, Callable[[Any, Any], bool]]] = {
-        ">": operator.gt,
-        ">=": operator.ge,
-        "<": operator.lt,
-        "<=": operator.le,
-        "==": operator.eq,
-        "!=": operator.ne,
-    }
-
-    def _evaluate_formula(self, value: Any, formula: str) -> bool | None:
-        if formula.strip() == "exists":
-            # The controller returned the register, whatever it reads. Meant
-            # for a register below UPSTREAM_MAX_DEFINED_INDEX, where
-            # `key_exists` cannot tell a short block from a full one (#765).
-            # Inside `entity_active` a None value has already failed the
-            # gate, so this only has to pass everything else.
-            return value is not None
-        # Split off the operator only: a decoded name may hold spaces
-        # ("LW SEC 2", "LD7 (230 V)").
-        parts = formula.strip().split(maxsplit=1)
-        if len(parts) != 2:
-            LOGGER.warning("Invalid gate formula: %s", formula)
-            return None
-        op_str, threshold_str = parts
-        if op_str in ("in", "not_in"):
-            # `in a,b,c` - equal to any item, each compared exactly as `==`
-            # would, so a raw code and its decoded name can share one list.
-            # Items are separated by commas only. `not_in a,b,c` is the
-            # negation.
-            found = any(
-                self._evaluate_formula(value, f"== {item.strip()}")
-                for item in threshold_str.split(",")
-            )
-            return found if op_str == "in" else not found
-        op_func = self._FORMULA_OPERATORS.get(op_str)
-        if op_func is None:
-            LOGGER.warning("Unsupported operator in gate formula: %s", formula)
-            return None
-        try:
-            threshold = float(threshold_str)
-            return op_func(float(value), threshold)
-        except (ValueError, TypeError):
-            pass
-        try:
-            if threshold_str.lower() == "true":
-                threshold = True
-            elif threshold_str.lower() == "false":
-                threshold = False
-            else:
-                raise ValueError
-            if isinstance(value, str):
-                bool_value = value.lower() == "true"
-            else:
-                bool_value = bool(value)
-            return op_func(bool_value, threshold)
-        except Exception:
-            try:
-                threshold = str(threshold_str)
-                return op_func(str(value), threshold)
-            except Exception:
-                LOGGER.warning(
-                    "Could not evaluate gate formula %s with value %s",
-                    formula,
-                    value,
-                )
-                return None
-
     def mixing_circuit_type(self, key: DeviceKey) -> LuxMkTypes | None:
         """Decode a mixing circuit's type register, from its code or its name.
 
@@ -998,74 +905,16 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         return None
 
     def entity_active(self, description: LuxtronikEntityDescription) -> bool:
-        """Does the entity exist at all?
-
-        Not while the user has its group switched off in the options dialog
-        (#880): that is part of "does it exist", never the enable flag, so
-        `text.py`'s per-poll sync and every platform setup skip the entity
-        without a check of their own. Otherwise `entity_supported` decides.
-        """
-        entry = self.config_entry
-        if entry is not None and description.entity_group in disabled_entity_groups(
-            entry.options
-        ):
-            return False
-        return self.entity_supported(description)
+        """Does the entity exist at all? See `gating.entity_active`."""
+        return gating.entity_active(self, description)
 
     def entity_supported(self, description: LuxtronikEntityDescription) -> bool:
-        """Can the entity exist on this heat pump?
-
-        Register-based gates are declared on the description through
-        `entity_active`, not special-cased here.
-        What remains here cannot be declared: firmware compatibility and the
-        device gates (solar's heuristic over several registers is the solar
-        device's gate).
-        """
-        if self._is_version_not_compatible(description):
-            return False
-        if not self.device_key_active(description.device_key):
-            return False
-        if description.device_gate is not None and not self.device_key_active(
-            description.device_gate
-        ):
-            return False
-        if not description.entity_active:
-            return True
-        # A derived entity has no register of its own (UNSET): its gate alone
-        # decides, and `required_registers` says what it reads.
-        if (
-            description.luxtronik_key != LP.UNSET
-            and self.get_value(description.luxtronik_key) is None
-        ):
-            # The gate may say yes, but the controller never sent the
-            # entity's own register, so it would sit on unknown forever
-            # (#738). `key_exists` cannot stand in for this: its
-            # `_register_returned` only infers absence above
-            # UPSTREAM_MAX_DEFINED_INDEX (1125) - one corpus unit returns
-            # P1030 but ends its parameter block before 1120.
-            return False
-        for key, formula in description.entity_active:
-            value = self.get_value(key)
-            if value is None:
-                # The controller did not return this register, so the formula
-                # has nothing to decide on. Creating the entity anyway leaves
-                # it permanently unavailable (#738).
-                return False
-            # An unparsable formula (None) does not decide; the others do.
-            if self._evaluate_formula(value, formula) is False:
-                return False
-        return True
+        """Can the entity exist on this heat pump? See `gating.entity_supported`."""
+        return gating.entity_supported(self, description)
 
     def gate_condition_fails(self, key: LP | LC, formula: str) -> bool:
-        """Does one `entity_active` condition read, and read False?
-
-        A register the controller did not return, or a formula that does not
-        parse, does not count: only a decided "no" is evidence.
-        """
-        value = self.get_value(key)
-        if value is None:
-            return False
-        return self._evaluate_formula(value, formula) is False
+        """Does one condition read, and read False? See `gating.gate_condition_fails`."""
+        return gating.gate_condition_fails(self, key, formula)
 
     def device_key_active(self, device_key: DeviceKey) -> bool:
         """Does this device exist? See `gating.device_key_active`."""

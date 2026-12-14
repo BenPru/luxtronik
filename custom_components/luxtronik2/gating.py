@@ -9,9 +9,12 @@ elsewhere calls.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+import operator
 from typing import TYPE_CHECKING, Any, Final
 
 from .const import (
+    LOGGER,
     LUX_PARAMETER_MK_SENSORS,
     MIXING_CIRCUIT_TYPE_PARAMETERS,
     DeviceKey,
@@ -20,9 +23,11 @@ from .const import (
     LuxParameter as LP,
 )
 from .devices import parent_of
+from .entity_groups import disabled_entity_groups
 
 if TYPE_CHECKING:
     from .coordinator import LuxtronikCoordinator
+    from .model import LuxtronikEntityDescription
 
 # Values a temperature register reports when nothing is wired to it. 0.0 is
 # the absent-hardware reading; 5.0 and 75.0 are the controller's placeholders,
@@ -30,6 +35,176 @@ if TYPE_CHECKING:
 # _detect_solar_present() keeps its own buffer pair (0.0 / 150.0): 150.0 is
 # buffer-specific and deliberately not in this set.
 LUX_TEMPERATURE_SENTINELS: Final[frozenset[float]] = frozenset({0.0, 5.0, 75.0})
+
+
+_FORMULA_OPERATORS: Final[dict[str, Callable[[Any, Any], bool]]] = {
+    ">": operator.gt,
+    ">=": operator.ge,
+    "<": operator.lt,
+    "<=": operator.le,
+    "==": operator.eq,
+    "!=": operator.ne,
+}
+
+
+def evaluate_formula(value: Any, formula: str) -> bool | None:
+    if formula.strip() == "exists":
+        # The controller returned the register, whatever it reads. Meant
+        # for a register below UPSTREAM_MAX_DEFINED_INDEX, where
+        # `key_exists` cannot tell a short block from a full one (#765).
+        # Inside `entity_active` a None value has already failed the
+        # gate, so this only has to pass everything else.
+        return value is not None
+    # Split off the operator only: a decoded name may hold spaces
+    # ("LW SEC 2", "LD7 (230 V)").
+    parts = formula.strip().split(maxsplit=1)
+    if len(parts) != 2:
+        LOGGER.warning("Invalid gate formula: %s", formula)
+        return None
+    op_str, threshold_str = parts
+    if op_str in ("in", "not_in"):
+        # `in a,b,c` - equal to any item, each compared exactly as `==`
+        # would, so a raw code and its decoded name can share one list.
+        # Items are separated by commas only. `not_in a,b,c` is the
+        # negation.
+        found = any(
+            evaluate_formula(value, f"== {item.strip()}")
+            for item in threshold_str.split(",")
+        )
+        return found if op_str == "in" else not found
+    op_func = _FORMULA_OPERATORS.get(op_str)
+    if op_func is None:
+        LOGGER.warning("Unsupported operator in gate formula: %s", formula)
+        return None
+    try:
+        threshold = float(threshold_str)
+        return op_func(float(value), threshold)
+    except (ValueError, TypeError):
+        pass
+    try:
+        if threshold_str.lower() == "true":
+            threshold = True
+        elif threshold_str.lower() == "false":
+            threshold = False
+        else:
+            raise ValueError
+        bool_value = value.lower() == "true" if isinstance(value, str) else bool(value)
+        return op_func(bool_value, threshold)
+    except Exception:
+        try:
+            threshold = str(threshold_str)
+            return op_func(str(value), threshold)
+        except Exception:
+            LOGGER.warning(
+                "Could not evaluate gate formula %s with value %s",
+                formula,
+                value,
+            )
+            return None
+
+
+def firmware_incompatible(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> bool:
+    """Check if the current firmware version is NOT compatible with the entity description."""
+
+    if (
+        description.firmware_series
+        and coordinator.firmware_series not in description.firmware_series
+    ):
+        return True
+
+    # Check minimum minor version if specified
+    if (
+        description.min_firmware_version_minor is not None
+        and coordinator.firmware_version_minor < description.min_firmware_version_minor
+    ):
+        return True
+
+    # Check maximum minor version if specified
+    return (
+        description.max_firmware_version_minor is not None
+        and coordinator.firmware_version_minor > description.max_firmware_version_minor
+    )
+
+
+def entity_active(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> bool:
+    """Does the entity exist at all?
+
+    Not while the user has its group switched off in the options dialog
+    (#880): that is part of "does it exist", never the enable flag, so
+    `text.py`'s per-poll sync and every platform setup skip the entity
+    without a check of their own. Otherwise `entity_supported` decides.
+    """
+    entry = coordinator.config_entry
+    if entry is not None and description.entity_group in disabled_entity_groups(
+        entry.options
+    ):
+        return False
+    return entity_supported(coordinator, description)
+
+
+def entity_supported(
+    coordinator: LuxtronikCoordinator, description: LuxtronikEntityDescription
+) -> bool:
+    """Can the entity exist on this heat pump?
+
+    Register-based gates are declared on the description through
+    `entity_active`, not special-cased here.
+    What remains here cannot be declared: firmware compatibility and the
+    device gates (solar's heuristic over several registers is the solar
+    device's gate).
+    """
+    if firmware_incompatible(coordinator, description):
+        return False
+    if not device_key_active(coordinator, description.device_key):
+        return False
+    if description.device_gate is not None and not device_key_active(
+        coordinator, description.device_gate
+    ):
+        return False
+    if not description.entity_active:
+        return True
+    # A derived entity has no register of its own (UNSET): its gate alone
+    # decides, and `required_registers` says what it reads.
+    if (
+        description.luxtronik_key != LP.UNSET
+        and coordinator.get_value(description.luxtronik_key) is None
+    ):
+        # The gate may say yes, but the controller never sent the
+        # entity's own register, so it would sit on unknown forever
+        # (#738). `key_exists` cannot stand in for this: its
+        # `_register_returned` only infers absence above
+        # UPSTREAM_MAX_DEFINED_INDEX (1125) - one corpus unit returns
+        # P1030 but ends its parameter block before 1120.
+        return False
+    for key, formula in description.entity_active:
+        value = coordinator.get_value(key)
+        if value is None:
+            # The controller did not return this register, so the formula
+            # has nothing to decide on. Creating the entity anyway leaves
+            # it permanently unavailable (#738).
+            return False
+        # An unparsable formula (None) does not decide; the others do.
+        if evaluate_formula(value, formula) is False:
+            return False
+    return True
+
+
+def gate_condition_fails(
+    coordinator: LuxtronikCoordinator, key: LP | LC, formula: str
+) -> bool:
+    """Does one `entity_active` condition read, and read False?
+
+    A register the controller did not return, or a formula that does not
+    parse, does not count: only a decided "no" is evidence.
+    """
+    value = coordinator.get_value(key)
+    if value is None:
+        return False
+    return evaluate_formula(value, formula) is False
 
 
 def device_key_active(coordinator: LuxtronikCoordinator, device_key: DeviceKey) -> bool:

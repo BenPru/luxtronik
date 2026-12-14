@@ -14,9 +14,9 @@ from unittest.mock import patch
 from luxtronik.parameters import Parameters
 from packaging.version import Version
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator
 import custom_components.luxtronik2 as luxtronik2
-from custom_components.luxtronik2 import lux_overrides
+from custom_components.luxtronik2 import gating, lux_overrides
 from custom_components.luxtronik2.binary_sensor_entities_predefined import (
     BINARY_SENSORS,
 )
@@ -301,15 +301,11 @@ class TestVisibilityGates:
         # Guard the guard: nothing gated means nothing was checked.
         assert gated
 
-        coord = object.__new__(LuxtronikCoordinator)
-        coord.config_entry = None  # set by DataUpdateCoordinator.__init__
-        coord.data = make_coordinator_data()
+        coord = make_coordinator()
         with (
             patch.object(LuxtronikCoordinator, "get_value", return_value="plus_minus"),
-            patch.object(
-                LuxtronikCoordinator, "_is_version_not_compatible", return_value=False
-            ),
-            patch.object(LuxtronikCoordinator, "device_key_active", return_value=True),
+            patch.object(gating, "firmware_incompatible", return_value=False),
+            patch.object(gating, "device_key_active", return_value=True),
         ):
             for descr in gated:
                 assert isinstance(coord.entity_active(descr), bool), descr.key

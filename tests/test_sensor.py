@@ -22,7 +22,7 @@ from luxtronik.calculations import Calculations
 import pytest
 
 from conftest import make_coordinator_data
-from custom_components.luxtronik2 import lux_overrides
+from custom_components.luxtronik2 import gating, lux_overrides
 from custom_components.luxtronik2.binary_sensor import LuxtronikBinarySensorEntity
 from custom_components.luxtronik2.const import (
     AIR_INVERTER_MODELS,
@@ -1668,7 +1668,7 @@ class TestDhwTargetControllerSensor:
     )
     def test_exists_only_from_minor_90_1(self, firmware, exists):
         coord = self._coord_on_firmware(firmware)
-        assert coord._is_version_not_compatible(self._description()) is not exists
+        assert gating.firmware_incompatible(coord, self._description()) is not exists
 
     def test_value_is_celsius_tenths(self):
         """55.0 C in the #850 reporter's dump."""
