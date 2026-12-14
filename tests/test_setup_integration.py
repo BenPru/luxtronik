@@ -321,6 +321,9 @@ async def test_setup_enables_a_sought_sensor_the_integration_had_disabled(
     await hass.async_block_till_done()
 
     assert ent_reg.async_get(by_integration.entity_id).disabled_by is None
+    # The cleanup runs before the platforms are forwarded, so the entity is
+    # added in this same setup rather than after HA's reload.
+    assert hass.states.get(by_integration.entity_id) is not None
     assert (
         ent_reg.async_get(by_user.entity_id).disabled_by
         is er.RegistryEntryDisabler.USER
