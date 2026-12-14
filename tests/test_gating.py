@@ -726,7 +726,7 @@ class TestEntityActive:
             if d.key == SensorKey.PUMP_PWM and gating.entity_active(coord, d)
         ]
         assert len(active) == 1
-        assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].entity_active) is air
+        assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].exists_when) is air
 
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(
@@ -752,7 +752,7 @@ class TestEntityActive:
         desc = LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LP.P0003_MODE_HEATING,
-            entity_active=((LP.P0003_MODE_HEATING, "== Off"),),
+            exists_when=((LP.P0003_MODE_HEATING, "== Off"),),
         )
         assert gating.entity_active(coord, desc) is True
 
@@ -767,7 +767,7 @@ class TestEntityActive:
         desc = LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LP.P0003_MODE_HEATING,
-            entity_active=((LP.P0003_MODE_HEATING, "== Off"),),
+            exists_when=((LP.P0003_MODE_HEATING, "== Off"),),
         )
         assert gating.entity_active(coord, desc) is False
 
@@ -812,7 +812,7 @@ class TestEntityActive:
         from datetime import UTC, datetime
 
         description = next(d for d in SENSORS if d.key == SensorKey.LAST_DEFROST)
-        assert description.entity_active
+        assert description.exists_when
 
         never = make_coordinator(parameters={"LAST_DEFROST_TIMESTAMP": None})
         assert gating.entity_active(never, description) is False
@@ -884,7 +884,7 @@ class TestEntityActive:
             key="test",
             luxtronik_key=LP.P1015_HEAT_AMOUNT_HEATING_2,
             device_key=DeviceKey.heating,
-            entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+            exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
         )
 
     def test_entity_active_reads_another_register(self):
@@ -935,7 +935,7 @@ class TestEntityActive:
         return LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LP.P1015_HEAT_AMOUNT_HEATING_2,
-            entity_active=(
+            exists_when=(
                 (LP.P1010_IS_TWIN, "!= 0"),
                 (LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),
             ),
@@ -972,7 +972,7 @@ class TestEntityActive:
         description = LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LP.P1015_HEAT_AMOUNT_HEATING_2,
-            entity_active=(
+            exists_when=(
                 (LP.P1010_IS_TWIN, "!= 0"),
                 (LP.P0033_ROOM_THERMOSTAT_TYPE, "bogus"),
             ),
@@ -1092,7 +1092,7 @@ class TestEntityActive:
         desc = LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LP.P0001_HEATING_TARGET_CORRECTION,
-            entity_active=((LP.P0001_HEATING_TARGET_CORRECTION, "== 0.0"),),
+            exists_when=((LP.P0001_HEATING_TARGET_CORRECTION, "== 0.0"),),
         )
         coord = make_coordinator(parameters={"ID_Einst_WK_akt": 0.0})
         assert gating.entity_active(coord, desc) is True
@@ -1102,7 +1102,7 @@ class TestEntityActive:
         desc = LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LP.P0001_HEATING_TARGET_CORRECTION,
-            entity_active=((LP.P0001_HEATING_TARGET_CORRECTION, "!= 0.0"),),
+            exists_when=((LP.P0001_HEATING_TARGET_CORRECTION, "!= 0.0"),),
         )
         coord = make_coordinator(parameters={"ID_Einst_WK_akt": 12.3})
         assert gating.entity_active(coord, desc) is True
@@ -1116,7 +1116,7 @@ class TestGateOnUnsetKey:
         coord = make_coordinator(parameters={"ID_Einst_isTwin": is_twin})
         descr = LuxtronikSensorDescription(
             key=SensorKey.STATUS,
-            entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+            exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
         )
         return gating.entity_supported(coord, descr)
 
@@ -1205,7 +1205,7 @@ class TestFormulaExists:
         desc = LuxtronikEntityDescription(
             key="test",
             luxtronik_key=LC.C0257_CURRENT_HEAT_OUTPUT,
-            entity_active=((LC.C0257_CURRENT_HEAT_OUTPUT, "exists"),),
+            exists_when=((LC.C0257_CURRENT_HEAT_OUTPUT, "exists"),),
         )
         return gating.entity_active(coord, desc)
 
@@ -1349,7 +1349,7 @@ class TestDeclaredActiveGates:
             (SensorKey.COOLING_TARGET_TEMPERATURE_MK2, LP.P0130_MIXING_CIRCUIT2_TYPE),
             (SensorKey.COOLING_TARGET_TEMPERATURE_MK3, LP.P0780_MIXING_CIRCUIT3_TYPE),
         ):
-            assert [c[0] for c in _number(key).entity_active] == [type_register], key
+            assert [c[0] for c in _number(key).exists_when] == [type_register], key
 
     # endregion Mixing-circuit cooling targets
     # region Mixing circuits - P0042 / P0130 / P0780, not V0007 / V0008 / V0211

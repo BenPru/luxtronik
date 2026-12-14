@@ -266,7 +266,7 @@ def _unconfigured_mixing_circuit(ctx: CleanupContext) -> Iterator[Removal]:
         for description in descriptions:
             gates = [
                 key
-                for key, formula in description.entity_active
+                for key, formula in description.exists_when
                 if key in MIXING_CIRCUIT_TYPE_PARAMETERS.values()
                 and formula in (MK_HEATING_TYPES, MK_CONFIGURED_TYPES)
             ]
@@ -285,7 +285,7 @@ def _unconfigured_mixing_circuit(ctx: CleanupContext) -> Iterator[Removal]:
 
 # Until 2026.11 the curves, mode selects and flow sensors of all three mixing
 # circuits were created on every heat pump, though MK2 heats on only 2 of the
-# 39 in the diagnostics corpus. Their `entity_active` gates on the circuit
+# 39 in the diagnostics corpus. Their `exists_when` gates on the circuit
 # type now stop creating them, but existing registry entries would linger as
 # "no longer provided" on the heating device. Permanent: a circuit whose type
 # the user changes loses its entities the same way.
@@ -335,7 +335,7 @@ def _unsupported_reason(
         return "this controller does not provide its register"
     if any(
         key == LC.C0078_MODEL_CODE and coordinator.gate_condition_fails(key, formula)
-        for key, formula in description.entity_active
+        for key, formula in description.exists_when
     ):
         return "this heat pump model does not support it"
     return None
@@ -491,7 +491,7 @@ def _newly_gated(ctx: CleanupContext) -> Iterator[Removal]:
     ):
         for description in descriptions:
             if description.key in _NEWLY_GATED_KEYS and _gate_says_no(
-                ctx, description.entity_active
+                ctx, description.exists_when
             ):
                 yield Removal(
                     platform,

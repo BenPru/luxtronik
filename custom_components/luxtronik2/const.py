@@ -367,7 +367,7 @@ class LuxMkTypes(Enum):
     heating_cooling = 4
 
 
-# `entity_active` formulas on a mixing circuit's type register (P0042 / P0130 /
+# `exists_when` formulas on a mixing circuit's type register (P0042 / P0130 /
 # P0780), which the installer sets. Codes and names side by side, so the gates
 # keep working if the register ever decodes to a LuxMkTypes name (#773).
 # A circuit that heats has a heating curve and a heating mode.
@@ -473,7 +473,7 @@ LUX_MODELS_ALPHA_INNOTEC = ["LP", "LWC", "LWP", "LWV", "MSW", "SWC", "SWP", "WZS
 LUX_MODELS_NOVELAN = ["BW", "LA", "LD", "LI", "SI", "ZLW"]
 LUX_MODELS_OTHER = ["CB", "CI", "CN", "CS"]
 # Air-source inverters by model code (C0078), each raw code next to its
-# decoded name, for an `entity_active` "in" gate. Items are separated by
+# decoded name, for an `exists_when` "in" gate. Items are separated by
 # commas only - names may hold spaces ("LW SEC 2"). Gates the rpm compressor
 # sensor (C0238 cannot tell them while idle - an LP8V drops it to 0, #881)
 # and the silent mode (#882). rpm is confirmed on the LD9V, LW SEC 2, LP8V,

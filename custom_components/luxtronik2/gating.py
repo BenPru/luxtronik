@@ -152,7 +152,7 @@ def entity_supported(
     """Can the entity exist on this heat pump?
 
     Register-based gates are declared on the description through
-    `entity_active`, not special-cased here.
+    `exists_when`, not special-cased here.
     What remains here cannot be declared: firmware compatibility and the
     device gates (solar's heuristic over several registers is the solar
     device's gate).
@@ -165,7 +165,7 @@ def entity_supported(
         coordinator, description.device_gate
     ):
         return False
-    if not description.entity_active:
+    if not description.exists_when:
         return True
     # A derived entity has no register of its own (UNSET): its gate alone
     # decides, and `required_registers` says what it reads.
@@ -180,7 +180,7 @@ def entity_supported(
         # UPSTREAM_MAX_DEFINED_INDEX (1125) - one corpus unit returns
         # P1030 but ends its parameter block before 1120.
         return False
-    for key, formula in description.entity_active:
+    for key, formula in description.exists_when:
         value = coordinator.get_value(key)
         if value is None:
             # The controller did not return this register, so the formula
@@ -196,7 +196,7 @@ def entity_supported(
 def gate_condition_fails(
     coordinator: LuxtronikCoordinator, key: LP | LC, formula: str
 ) -> bool:
-    """Does one `entity_active` condition read, and read False?
+    """Does one `exists_when` condition read, and read False?
 
     A register the controller did not return, or a formula that does not
     parse, does not count: only a decided "no" is evidence.

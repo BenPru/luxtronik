@@ -990,7 +990,7 @@ class TestLastDefrostSensor:
         assert description.device_class is SensorDeviceClass.TIMESTAMP
         assert description.state_class is None
         assert description.entity_category is None
-        assert description.entity_active == ((description.luxtronik_key, "!= 0"),)
+        assert description.exists_when == ((description.luxtronik_key, "!= 0"),)
 
     def test_state_is_the_aware_datetime_from_the_register(self):
         lux_overrides.update_Luxtronik_Parameters()
@@ -1207,7 +1207,7 @@ class TestEnergyInputScaling:
         """
         for key in (SensorKey.COOLING_HEAT_AMOUNT, SensorKey.COOLING_ENERGY_INPUT):
             description = next(d for d in SENSORS if d.key == key)
-            assert description.entity_active == ((description.luxtronik_key, "!= 0.0"),)
+            assert description.exists_when == ((description.luxtronik_key, "!= 0.0"),)
 
     def test_implied_cooling_power_is_physical(self):
         """1135's scale is measured against a controller display on one unit
@@ -1432,7 +1432,7 @@ class TestCompressor2HeatAmounts:
             SensorKey.HEAT_AMOUNT_COUNTER_COMPRESSOR_2,
         ):
             description = next(d for d in SENSORS if d.key == key)
-            assert description.entity_active == ((LP.P1010_IS_TWIN, "!= 0"),), key
+            assert description.exists_when == ((LP.P1010_IS_TWIN, "!= 0"),), key
 
     def test_twin_flag_decodes_from_the_wire(self):
         """The gate tests inject True/False; this pins that the raw 0/1 the
@@ -1459,7 +1459,7 @@ class TestCompressor2HeatAmounts:
         description = next(
             d for d in SENSORS if d.key == SensorKey.POOL_HEAT_AMOUNT_COMPRESSOR_2
         )
-        assert description.entity_active == ((description.luxtronik_key, "!= 0.0"),)
+        assert description.exists_when == ((description.luxtronik_key, "!= 0.0"),)
 
 
 class TestPumpPwmSensors:
@@ -1484,7 +1484,7 @@ class TestPumpPwmSensors:
             d
             for d in SENSORS
             if d.key == SensorKey.PUMP_PWM
-            and ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in d.entity_active) is air
+            and ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in d.exists_when) is air
         )
 
     def _value(self, raw, *, air, firmware_series):
@@ -1495,10 +1495,10 @@ class TestPumpPwmSensors:
         return entity._attr_native_value
 
     def test_pump_pwm_has_an_air_and_a_brine_description(self):
-        assert self._pump_pwm(air=True).entity_active == (
+        assert self._pump_pwm(air=True).exists_when == (
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         )
-        assert self._pump_pwm(air=False).entity_active == (
+        assert self._pump_pwm(air=False).exists_when == (
             (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
         )
 
@@ -1587,7 +1587,7 @@ class TestRoomThermostatTypeSensor:
         assert description.options == [e.name for e in LuxRoomThermostatType]
         # This entity exists to explain why the P0033-gated ones are
         # missing, so it must not share their gate.
-        assert description.entity_active == ()
+        assert description.exists_when == ()
 
     @pytest.mark.parametrize("thermostat_type", list(LuxRoomThermostatType))
     def test_reports_the_derived_type_name(self, thermostat_type):
@@ -1734,7 +1734,7 @@ class TestCompressorFrequency:
         sensor instead. Where the entity exists it is enabled."""
         description = _compressor_frequency_description()
         assert description.entity_registry_enabled_default is True
-        assert description.entity_active == (
+        assert description.exists_when == (
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
         )
@@ -1790,11 +1790,11 @@ class TestCompressorSpeed:
             assert description.entity_registry_enabled_default is True
             assert description.luxtronik_key == LC.C0231_PUMP_FREQUENCY
             assert description.native_unit_of_measurement == "rpm"
-        assert by_model.entity_active == (
+        assert by_model.exists_when == (
             (LC.C0078_MODEL_CODE, f"in {models}"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         )
-        assert fallback.entity_active == (
+        assert fallback.exists_when == (
             (LC.C0078_MODEL_CODE, f"not_in {models}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
@@ -1868,7 +1868,7 @@ class TestDefrostDemand:
         """The 3 h span is only known there: series-1 LWC/L2A idle at 2700."""
         description = _defrost_demand_description()
         assert description.firmware_series == (3,)
-        assert description.entity_active == (
+        assert description.exists_when == (
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
         )
 
@@ -1916,7 +1916,7 @@ class TestFanSpeed:
     def test_confirmed_models_are_enabled(self):
         """rpm confirmed on the display of an LP11V (taken for its LP*V
         siblings), an LW SEC 2 and an LW 8 (taken for its LW 12 sibling)."""
-        assert _fan_rpm(enabled=True).entity_active == (
+        assert _fan_rpm(enabled=True).exists_when == (
             (
                 LC.C0078_MODEL_CODE,
                 "in 81,82,85,87,88,89,90,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V",
@@ -1930,14 +1930,14 @@ class TestFanSpeed:
         listed, unlisted = _fan_rpm_descriptions(enabled=False)
         for description in (listed, unlisted):
             assert description.entity_registry_enabled_default is False
-        assert listed.entity_active == (
+        assert listed.exists_when == (
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
             (
                 LC.C0078_MODEL_CODE,
                 "not_in 81,82,85,87,88,89,90,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V,77,LD9V",
             ),
         )
-        assert unlisted.entity_active == (
+        assert unlisted.exists_when == (
             (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
@@ -1967,7 +1967,7 @@ class TestFanControlSignal:
         assert description.native_unit_of_measurement == "V"
         assert description.native_precision == 1
         assert description.entity_registry_enabled_default is False
-        assert description.entity_active == ((LC.C0078_MODEL_CODE, "in 77,LD9V"),)
+        assert description.exists_when == ((LC.C0078_MODEL_CODE, "in 77,LD9V"),)
 
 
 class TestRefrigerantCircuitSensors:

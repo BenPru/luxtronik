@@ -133,7 +133,7 @@ class TestScopDescriptions:
 
     def test_every_description_excludes_twin_units(self):
         for descr in SENSORS_SCOP:
-            assert (LP.P1010_IS_TWIN, "== 0") in descr.entity_active, descr.key
+            assert (LP.P1010_IS_TWIN, "== 0") in descr.exists_when, descr.key
 
     def test_devices_follow_the_circuit(self):
         device = {

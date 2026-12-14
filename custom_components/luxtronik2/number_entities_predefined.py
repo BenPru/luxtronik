@@ -73,7 +73,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         factor=0.01,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
-        entity_active=((LP.P0867_EFFICIENCY_PUMP_NOMINAL, "> 100"),),
+        exists_when=((LP.P0867_EFFICIENCY_PUMP_NOMINAL, "> 100"),),
     ),
     # Series 3 (<= 100) holds a percentage. Disabled by default: it sets the
     # pump flow, and on some units (an MSW4-16) the controller rewrites P867
@@ -88,7 +88,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
-        entity_active=((LP.P0867_EFFICIENCY_PUMP_NOMINAL, "<= 100"),),
+        exists_when=((LP.P0867_EFFICIENCY_PUMP_NOMINAL, "<= 100"),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.EFFICIENCY_PUMP_MINIMAL_VOLTAGE,
@@ -101,7 +101,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         factor=0.01,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
-        entity_active=((LP.P0868_EFFICIENCY_PUMP_MINIMAL, "> 100"),),
+        exists_when=((LP.P0868_EFFICIENCY_PUMP_MINIMAL, "> 100"),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.EFFICIENCY_PUMP_MINIMAL_PERCENTAGE,
@@ -113,7 +113,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
-        entity_active=((LP.P0868_EFFICIENCY_PUMP_MINIMAL, "<= 100"),),
+        exists_when=((LP.P0868_EFFICIENCY_PUMP_MINIMAL, "<= 100"),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE_MIN,
@@ -286,7 +286,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT1_PARALLEL_SHIFT_TEMPERATURE,
@@ -299,7 +299,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT1_NIGHT_TEMPERATURE,
@@ -312,7 +312,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT2_END_TEMPERATURE,
@@ -325,7 +325,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT2_PARALLEL_SHIFT_TEMPERATURE,
@@ -338,7 +338,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT2_NIGHT_TEMPERATURE,
@@ -351,7 +351,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT3_END_TEMPERATURE,
@@ -364,7 +364,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT3_PARALLEL_SHIFT_TEMPERATURE,
@@ -377,7 +377,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_CURVE_CIRCUIT3_NIGHT_TEMPERATURE,
@@ -390,7 +390,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_NIGHT_LOWERING_TO_TEMPERATURE,
@@ -431,7 +431,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
         luxtronik_key=LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
-        entity_active=((LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED, "exists"),),
+        exists_when=((LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED, "exists"),),
         device_key=DeviceKey.heating,
         native_unit_of_measurement=PERCENTAGE,
         native_min_value=0,
@@ -468,7 +468,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         # Only with a room thermostat fitted - see the room-thermostat sensors.
-        entity_active=((LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),),
+        exists_when=((LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.PUMP_VENT_TIMER_H,
@@ -487,7 +487,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     ),
     # Smart Grid setpoint offsets. Ranges and 0.5 K step come from the HMD2
     # manual (83055600 rev d, p.43); zero is deliberately outside them, since
-    # the controller's own smallest offset is 0.5 K. Their `entity_active`
+    # the controller's own smallest offset is 0.5 K. Their `exists_when`
     # gate drops these entirely while Smart Grid is off - they are not
     # reachable in the controller's menu then either. #765
     LuxtronikNumberDescription(
@@ -506,7 +506,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         # pumps in the corpus are. P1030 decodes to a mode name, and an
         # undocumented code passes through as an int, which counts as on -
         # the same answer smart_grid_enabled gives. #765
-        entity_active=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
+        exists_when=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_HEATING_INCREASE,
@@ -519,7 +519,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
+        exists_when=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
     ),
     # endregion Heating
     # region Domestic water
@@ -615,7 +615,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.DHW_MANUAL_FREQUENCY,
         luxtronik_key=LP.P1045_DHW_FREQUENCY_CONTROL,
-        entity_active=((LP.P1045_DHW_FREQUENCY_CONTROL, "exists"),),
+        exists_when=((LP.P1045_DHW_FREQUENCY_CONTROL, "exists"),),
         device_key=DeviceKey.domestic_water,
         device_class=NumberDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
@@ -637,7 +637,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=0.5,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
+        exists_when=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
     ),
     # region Solar
     LuxtronikNumberDescription(
@@ -706,7 +706,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=1,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
+        exists_when=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
     ),
     LuxtronikNumberDescription(
         key=SensorKey.CIRCULATION_OFF_TIME,
@@ -719,7 +719,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_step=1,
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
-        entity_active=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
+        exists_when=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
     ),
     # endregion Circulation pump
     # endregion Domestic water
@@ -789,7 +789,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         # heating_cooling). The names are listed too so the gate keeps
         # working if the type register ever gets a selection datatype;
         # a codes-only list would then fail silently (#773).
-        entity_active=(
+        exists_when=(
             (LP.P0042_MIXING_CIRCUIT1_TYPE, "in 3,4,cooling,heating_cooling"),
         ),
     ),
@@ -805,7 +805,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_max_value=30.0,
         native_step=0.5,
         mode=NumberMode.BOX,
-        entity_active=(
+        exists_when=(
             (LP.P0130_MIXING_CIRCUIT2_TYPE, "in 3,4,cooling,heating_cooling"),
         ),
     ),
@@ -821,7 +821,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_max_value=30.0,
         native_step=0.5,
         mode=NumberMode.BOX,
-        entity_active=(
+        exists_when=(
             (LP.P0780_MIXING_CIRCUIT3_TYPE, "in 3,4,cooling,heating_cooling"),
         ),
     ),

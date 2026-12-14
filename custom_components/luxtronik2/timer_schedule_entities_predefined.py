@@ -82,12 +82,12 @@ class _TimerCircuit:
     #: select entity and in no group.
     entity_group: EntityGroup
     #: A declarative existence gate for the whole circuit, see
-    #: `LuxtronikEntityDescription.entity_active`. A gated circuit also
+    #: `LuxtronikEntityDescription.exists_when`. A gated circuit also
     #: names its mode selector as `selector_key`: `entity_active` requires the
     #: entity's own register to be returned (#738), and a schedule block has
     #: no single register of its own.
     selector_key: LuxParameter = LuxParameter.UNSET
-    entity_active: tuple[EntityActiveCondition, ...] = ()
+    exists_when: tuple[EntityActiveCondition, ...] = ()
 
 
 def _row_names_row_slot(
@@ -220,7 +220,7 @@ _CIRCULATION_CIRCUIT = _TimerCircuit(
     device_key=DeviceKey.circulation_pump,
     entity_group=EntityGroup.SCHEDULES_CIRCULATION,
     selector_key=LuxParameter.P0506_TIMER_PROGRAM_CIRCULATION,
-    entity_active=((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),),
+    exists_when=((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),),
 )
 
 _CIRCULATION_WEEKDAYS = _per_day_keys("CIRCULATION")
@@ -262,7 +262,7 @@ def _silent_mode_schedule(
         mode_selector_name="ID_Einst_SuSilence",
         # The selector stands in as the entity's own register (#738).
         luxtronik_key=LuxParameter.P1092_TIMER_PROGRAM_SILENT_MODE,
-        entity_active=((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
         active_mode=active_mode,
         row_names=_silent_mode_day(days[0]),
         mirror_row_names=tuple(_silent_mode_day(day) for day in days[1:]),
@@ -301,7 +301,7 @@ def _build_circuit_entities(
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
-            entity_active=circuit.entity_active,
+            exists_when=circuit.exists_when,
             active_mode="week",
             row_names=circuit.name_builder(
                 circuit.same_schedule_prefix, circuit.rows, 0
@@ -314,7 +314,7 @@ def _build_circuit_entities(
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
-            entity_active=circuit.entity_active,
+            exists_when=circuit.exists_when,
             active_mode="5+2",
             row_names=circuit.name_builder(
                 circuit.weekday_weekend_prefix, circuit.rows, 0
@@ -327,7 +327,7 @@ def _build_circuit_entities(
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
-            entity_active=circuit.entity_active,
+            exists_when=circuit.exists_when,
             active_mode="5+2",
             row_names=circuit.name_builder(
                 circuit.weekday_weekend_prefix, circuit.rows, 1
@@ -342,7 +342,7 @@ def _build_circuit_entities(
             entity_category=EntityCategory.CONFIG,
             mode_selector_name=circuit.mode_selector_name,
             luxtronik_key=circuit.selector_key,
-            entity_active=circuit.entity_active,
+            exists_when=circuit.exists_when,
             active_mode="days",
             row_names=circuit.name_builder(
                 circuit.per_day_prefix, circuit.rows, day_index

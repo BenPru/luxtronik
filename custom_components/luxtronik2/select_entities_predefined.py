@@ -115,7 +115,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
         entity_category=EntityCategory.CONFIG,
         options=timer_program_options,
         raw_option_map=TIMER_PROGRAM_RAW_OPTIONS,
-        entity_active=((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),),
+        exists_when=((LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),),
     ),
     # Which shape the inverter silent-mode schedule follows (#882); gated on
     # the model like the silent-mode switch.
@@ -126,7 +126,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
         entity_category=EntityCategory.CONFIG,
         options=timer_program_options,
         raw_option_map=TIMER_PROGRAM_RAW_OPTIONS,
-        entity_active=((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     LuxtronikSelectEntityDescription(
         key=SK.HEATING_MODE_SELECTOR,
@@ -138,21 +138,21 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
         key=SK.HEATING_MODE_MK1,
         device_key=DeviceKey.mixing_circuit_1,
         luxtronik_key=LuxParameter.P0695_MODE_HZ_MK1,
-        entity_active=((LuxParameter.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LuxParameter.P0042_MIXING_CIRCUIT1_TYPE, MK_HEATING_TYPES),),
         options=mode_mk_options,
     ),
     LuxtronikSelectEntityDescription(
         key=SK.HEATING_MODE_MK2,
         device_key=DeviceKey.mixing_circuit_2,
         luxtronik_key=LuxParameter.P0696_MODE_HZ_MK2,
-        entity_active=((LuxParameter.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LuxParameter.P0130_MIXING_CIRCUIT2_TYPE, MK_HEATING_TYPES),),
         options=mode_mk_options,
     ),
     LuxtronikSelectEntityDescription(
         key=SK.HEATING_MODE_MK3,
         device_key=DeviceKey.mixing_circuit_3,
         luxtronik_key=LuxParameter.P0779_MODE_HZ_MK3,
-        entity_active=((LuxParameter.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
+        exists_when=((LuxParameter.P0780_MIXING_CIRCUIT3_TYPE, MK_HEATING_TYPES),),
         options=mode_mk_options,
     ),
     LuxtronikSelectEntityDescription(
@@ -180,7 +180,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
         luxtronik_key=LuxParameter.P1030_SMART_GRID_SWITCH,
         entity_category=EntityCategory.CONFIG,
         options=smart_grid_mode_options,
-        entity_active=((LuxParameter.P1030_SMART_GRID_SWITCH, "exists"),),
+        exists_when=((LuxParameter.P1030_SMART_GRID_SWITCH, "exists"),),
     ),
     LuxtronikSelectEntityDescription(
         key=SK.PV_MODE_SELECTOR,

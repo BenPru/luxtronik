@@ -46,7 +46,7 @@ from .const import (
 # endregion Imports
 
 type EntityActiveCondition = tuple[LuxParameter | LuxCalculation, str]
-"""One `entity_active` condition: a register and the formula it must meet."""
+"""One `exists_when` condition: a register and the formula it must meet."""
 
 
 class RegisterPresence(StrEnum):
@@ -155,7 +155,7 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # On the entity's own register the own-register check in
     # `coordinator.entity_supported` does that work, and `exists` is what
     # switches it on: a description without any gate skips that check.
-    entity_active: tuple[EntityActiveCondition, ...] = ()
+    exists_when: tuple[EntityActiveCondition, ...] = ()
     # Both are compared against a Version with `<` / `>`, so they must be
     # Version instances - a bare int or an Enum member raises TypeError at
     # entity setup, because Version.__lt__ returns NotImplemented and neither
@@ -283,7 +283,7 @@ class LuxtronikScopSensorDescription(  # type: ignore  # pyright: ignore[reportI
     The value is heat over electricity for `circuit` across the last
     `window_days`, computed by scop.ScopTracker from long-term statistics -
     not from the poll. luxtronik_key names the electricity counter the
-    ratio rests on, so a declared entity_active gate has its own register.
+    ratio rests on, so a declared exists_when gate has its own register.
     """
 
     circuit: ScopCircuit = ScopCircuit.total
@@ -452,7 +452,7 @@ class LuxtronikTimerScheduleTextDescription(
     Reads/writes multiple raw Luxtronik parameters (one row per window) as a
     delimited "start-end/start-end/..." string, so ``luxtronik_key`` is not
     read for state. It stays at its ``LuxParameter.UNSET`` default, except on
-    a circuit gated through ``entity_active``, which names its mode selector
+    a circuit gated through ``exists_when``, which names its mode selector
     there for `entity_active`'s own-register check (#738, #310).
 
     Each ``row_names`` entry is one window of the block, in one of two
