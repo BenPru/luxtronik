@@ -177,11 +177,8 @@ to manage, for no benefit.
 - *Call made in the design:* if no `object.__new__` build survives, the class-level defaults on
   `LuxtronikCoordinator` (`_readonly_issue_id`, `_readonly_issue_firmware`,
   `_invalid_firmware_logged`) go too. Their comment says they exist only for such builds.
-- The rename touches lines #939 also edits (`registry_cleanup._newly_gated` and its tests). Since
-  it is the last commit, a conflict there is resolved by redoing the same rename.
-- #939 is unmerged and edits `test_registry_cleanup.py` and `test_setup_integration.py`. Expect
-  to rebase onto `main` after it merges. It changes no entity set, so a corpus baseline taken
-  from `main` stays valid.
+- #939 merged on 2026-12-14 and this branch is rebased onto it, so the corpus baseline is
+  `main` at 2623823.
 
 ### Verification
 
