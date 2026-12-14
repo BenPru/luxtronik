@@ -63,8 +63,6 @@ class TestLuxtronikEntityDescription:
         assert desc.luxtronik_key == LuxParameter.UNSET
         assert desc.icon_by_state is None
         assert desc.extra_attributes == ()
-        assert desc.min_firmware_version is None
-        assert desc.max_firmware_version is None
 
     def test_custom_values(self):
         desc = LuxtronikEntityDescription(

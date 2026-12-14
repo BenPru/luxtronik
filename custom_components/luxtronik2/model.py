@@ -156,7 +156,7 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # `coordinator.entity_supported` does that work, and `exists` is what
     # switches it on: a description without any gate skips that check.
     entity_active: tuple[EntityActiveCondition, ...] = ()
-    # All four are compared against a Version with `<` / `>`, so they must be
+    # Both are compared against a Version with `<` / `>`, so they must be
     # Version instances - a bare int or an Enum member raises TypeError at
     # entity setup, because Version.__lt__ returns NotImplemented and neither
     # int nor Enum defines the reflected operator against it.
@@ -167,17 +167,11 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # parameter pair. Prefer testing whether the register is present at all
     # (`.value is None`) over any version gate; reserve these for registers
     # present on both sides of a change whose *meaning* moves.
+    # There is no whole-version bound: the major digit is the controller
+    # series, not a threshold, so it would read every V1.x and V2.x unit as
+    # older than any "3.x" value. Per-generation code reads `firmware_series`.
     min_firmware_version_minor: Version | None = None
     max_firmware_version_minor: Version | None = None
-    # Deprecated for descriptions: these compare the WHOLE version, whose
-    # major digit is the controller series rather than a threshold, so a
-    # V1.x or V2.x unit reads as older than any "3.x" bound no matter how
-    # current its firmware is. No predefined description may set them - see
-    # tests/test_predefined_entities.py. Kept because the coordinator still
-    # implements them; a genuinely per-generation difference belongs in code
-    # against `LuxtronikCoordinator.firmware_series`.
-    min_firmware_version: Version | None = None
-    max_firmware_version: Version | None = None
     # Controller series (firmware major) the entity exists on; empty = all.
     # A hardware fact, not a version threshold - for a register whose meaning
     # is only known on some generations. An unparsable firmware is series 0.

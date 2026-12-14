@@ -784,20 +784,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         ):
             return True
 
-        # Check minimum version if specified
-        if (
-            description.min_firmware_version is not None
-            and self.firmware_package_version < description.min_firmware_version
-        ):
-            return True
-
-        # Check maximum version if specified
-        if (
-            description.max_firmware_version is not None
-            and self.firmware_package_version > description.max_firmware_version
-        ):
-            return True
-
         # Check minimum minor version if specified
         if (
             description.min_firmware_version_minor is not None

@@ -807,35 +807,6 @@ class TestEntityActive:
         assert len(active) == 1
         assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].entity_active) is air
 
-    def test_version_incompatible(self):
-        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
-        desc = LuxtronikEntityDescription(
-            key="test",
-            min_firmware_version=Version("4.0.0"),
-        )
-        assert coord.entity_active(desc) is False
-
-    def test_version_compatible(self):
-        coord = make_coordinator(
-            calculations={
-                "ID_WEB_SoftStand": "V3.90.1",
-                "ID_WEB_Zaehler_BetrZeitHz": 100,
-            },
-        )
-        desc = LuxtronikEntityDescription(
-            key="test",
-            min_firmware_version=Version("3.0.0"),
-        )
-        assert coord.entity_active(desc) is True
-
-    def test_max_version_exceeded(self):
-        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
-        desc = LuxtronikEntityDescription(
-            key="test",
-            max_firmware_version=Version("3.0.0"),
-        )
-        assert coord.entity_active(desc) is False
-
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(
             calculations={
@@ -2489,34 +2460,6 @@ class TestIsVersionNotCompatible:
         coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(key="test")
         assert coord._is_version_not_compatible(desc) is False
-
-    def test_min_version_met(self):
-        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
-        desc = LuxtronikEntityDescription(
-            key="test", min_firmware_version=Version("3.0.0")
-        )
-        assert coord._is_version_not_compatible(desc) is False
-
-    def test_min_version_not_met(self):
-        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
-        desc = LuxtronikEntityDescription(
-            key="test", min_firmware_version=Version("4.0.0")
-        )
-        assert coord._is_version_not_compatible(desc) is True
-
-    def test_max_version_met(self):
-        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
-        desc = LuxtronikEntityDescription(
-            key="test", max_firmware_version=Version("4.0.0")
-        )
-        assert coord._is_version_not_compatible(desc) is False
-
-    def test_max_version_exceeded(self):
-        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
-        desc = LuxtronikEntityDescription(
-            key="test", max_firmware_version=Version("3.0.0")
-        )
-        assert coord._is_version_not_compatible(desc) is True
 
     def test_min_minor_version_met(self):
         coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
