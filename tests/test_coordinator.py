@@ -58,34 +58,10 @@ from custom_components.luxtronik2.model import (
 # ===========================================================================
 
 
-def _make_coordinator_direct(data=None):
-    """Create a coordinator via object.__new__ with mocked internals."""
-    coord = object.__new__(LuxtronikCoordinator)
-    coord._lock = asyncio.Lock()
-    coord.hass = MagicMock()
-    coord.client = MagicMock()
-    coord._config = {"host": "1.2.3.4", "port": 8889}
-    coord.device_infos = {}
-    coord._dhw_hold_until = None
-    coord._cooling_counter = None
-    coord._cooling_counter_read_at = None
-    coord._cooling_counter_running = False
-    coord._evu2_manual = False
-    coord._write_followup_unsub = None
-    # Real coordinators always have one; `object.__new__` skips the base
-    # class __init__ that would set it.
-    coord.config_entry = None
-    coord.async_request_refresh = AsyncMock()
+def _stub_refresh(coord: LuxtronikCoordinator) -> LuxtronikCoordinator:
+    """Replace the refresh calls a write or update test awaits."""
     coord.async_refresh = AsyncMock()
-    coord.update_interval = DEFAULT_UPDATE_INTERVAL
-    coord.last_update_success = True
-    if data is None:
-        data = LuxtronikCoordinatorData(
-            parameters={"ID_WEB_WP_BZ_akt": (0, 0)},
-            calculations={"ID_WEB_WP_BZ_akt": (0, 0)},
-            visibilities={"ID_WEB_Sichtbar_Solar": (0, 1)},
-        )
-    coord.data = data
+    coord.async_request_refresh = AsyncMock()
     return coord
 
 
@@ -373,7 +349,7 @@ class TestCoordinatorAsync:
 class TestAsyncUpdateDataDirect:
     @pytest.mark.asyncio
     async def test_successful_update(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.client.parameters = {"p1": 1}
         coord.client.calculations = {"c1": 2}
         coord.client.visibilities = {"v1": 3}
@@ -383,7 +359,7 @@ class TestAsyncUpdateDataDirect:
 
     @pytest.mark.asyncio
     async def test_update_raises_update_failed(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock(
             side_effect=Exception("read fail")
         )
@@ -394,7 +370,7 @@ class TestAsyncUpdateDataDirect:
     async def test_unreachable_controller_raises_update_failed_unreachable(self):
         # A network failure is the controller being unreachable: HA 2026.12
         # logs UpdateFailedUnreachable at info level instead of error.
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock(
             side_effect=ConnectionRefusedError("refused")
         )
@@ -408,7 +384,7 @@ class TestAsyncUpdateDataDirect:
     async def test_other_read_error_stays_update_failed(self):
         # Anything that is not a network failure (a malformed reply, a bug)
         # keeps the error-level UpdateFailed.
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock(side_effect=ValueError("bad"))
         with (
             patch.object(coord_mod, "UpdateFailedUnreachable", _Unreachable),
@@ -435,7 +411,7 @@ class _Unreachable(UpdateFailed):
 class TestAsyncWrite:
     @pytest.mark.asyncio
     async def test_successful_write(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         # Make async_refresh update data
@@ -452,7 +428,7 @@ class TestAsyncWrite:
 
     @pytest.mark.asyncio
     async def test_write_error(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock(
             side_effect=Exception("write fail")
         )
@@ -465,7 +441,7 @@ class TestAsyncWrite:
         will differ from what was written - this must surface as an error,
         not just a debug log, so the UI re-syncs instead of showing a stale
         optimistic value."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -487,7 +463,7 @@ class TestAsyncWrite:
     async def test_write_match_with_float_rounding_does_not_raise(self):
         """Confirmation must tolerate float noise from 0.1-step datatypes
         (e.g. Celsius: raw/10) instead of raising on a spurious mismatch."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -514,7 +490,9 @@ class TestAsyncWriteMany:
         before `_write` is ever entered, so the previous batch's entries are
         still queued when this one starts.
         """
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
+        # A plain mock client: the fake sensor group ignores a set queue.
+        coord.client = MagicMock()
 
         queue: dict[Any, Any] = {"stale_param": 500}
         coord.client.parameters.queue = queue
@@ -549,7 +527,9 @@ class TestAsyncWriteMany:
         a *different* batch's pending parameters - the clear, the queueing and
         the flush are one critical section under `self._lock`.
         """
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
+        # A plain mock client: the fake sensor group ignores a set queue.
+        coord.client = MagicMock()
 
         queue: dict[Any, Any] = {}
         coord.client.parameters.queue = queue
@@ -589,7 +569,7 @@ class TestAsyncWriteMany:
 
     @pytest.mark.asyncio
     async def test_queues_all_pairs_before_single_write_call(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -614,7 +594,7 @@ class TestAsyncWriteMany:
 
     @pytest.mark.asyncio
     async def test_issues_single_refresh(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
         coord.async_refresh = AsyncMock(
             side_effect=lambda: setattr(
@@ -634,7 +614,7 @@ class TestAsyncWriteMany:
 
     @pytest.mark.asyncio
     async def test_single_pair_matches_async_write_behavior(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -650,7 +630,7 @@ class TestAsyncWriteMany:
 
     @pytest.mark.asyncio
     async def test_mismatch_reports_offending_parameter(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -679,7 +659,7 @@ class TestAsyncWriteMany:
         rejected the write when only the confirming read failed. This must
         surface as a distinct error, not write_confirmation_mismatch, and the
         mismatch comparison must not run against stale data at all."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -701,7 +681,7 @@ class TestAsyncWriteMany:
         """Sanity check: when last_update_success is True (the normal case)
         and the written value matches, async_write_many must still return
         normally - no regression from the new check."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -729,7 +709,7 @@ class TestWriteConfirmRetry:
     async def test_stale_first_readback_confirms_on_retry(self):
         """A controller that needs a moment to apply the write must not be
         reported as having rejected it."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
         refreshes = 0
 
@@ -758,7 +738,7 @@ class TestWriteConfirmRetry:
     async def test_retry_delay_is_awaited_not_blocking(self):
         """The retry wait must yield to the event loop (await asyncio.sleep),
         never block it - this runs inside Home Assistant's loop."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
         refreshes = 0
 
@@ -785,7 +765,7 @@ class TestWriteConfirmRetry:
     async def test_immediate_confirmation_never_sleeps(self):
         """Controllers that apply the write instantly (~3ms measured) must pay
         no delay penalty: exactly one refresh, no wait."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
         refreshes = 0
 
@@ -815,7 +795,7 @@ class TestWriteConfirmRetry:
         expensive: the delay doubles to stop hammering a value that is not
         converging, but stays capped so the final wait cannot overshoot the
         retry budget."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -847,7 +827,7 @@ class TestWriteConfirmRetry:
     async def test_genuinely_rejected_write_still_raises_after_retries(self):
         """A clamped/rejected write never converges, so it must still surface
         as write_confirmation_mismatch once the retry budget is spent."""
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
         refreshes = 0
 
@@ -887,7 +867,7 @@ class TestWriteFollowUpRefresh:
 
     @staticmethod
     def _confirming_coordinator(parameter: str, value: Any):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock()
 
         async def fake_refresh():
@@ -934,7 +914,7 @@ class TestWriteFollowUpRefresh:
 
     @pytest.mark.asyncio
     async def test_failed_write_schedules_no_follow_up(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock(
             side_effect=Exception("write fail")
         )
@@ -1040,7 +1020,7 @@ class TestWriteConfirmed:
 class TestAsyncShutdownDirect:
     @pytest.mark.asyncio
     async def test_shutdown_with_client(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         coord.hass.async_add_executor_job = AsyncMock(
             side_effect=lambda fn, *a, **kw: fn(*a, **kw)
         )
@@ -1055,7 +1035,7 @@ class TestAsyncShutdownDirect:
 
     @pytest.mark.asyncio
     async def test_shutdown_without_client(self):
-        coord = _make_coordinator_direct()
+        coord = _stub_refresh(make_coordinator())
         del coord.client
         with patch(
             "homeassistant.helpers.update_coordinator.DataUpdateCoordinator.async_shutdown",

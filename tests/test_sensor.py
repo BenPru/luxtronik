@@ -21,7 +21,7 @@ from homeassistant.helpers.entity import EntityCategory
 from luxtronik.calculations import Calculations
 import pytest
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator, make_coordinator_data
 from custom_components.luxtronik2 import gating, lux_overrides
 from custom_components.luxtronik2.binary_sensor import LuxtronikBinarySensorEntity
 from custom_components.luxtronik2.const import (
@@ -1637,9 +1637,7 @@ class TestDhwTargetControllerSensor:
 
     @staticmethod
     def _coord_on_firmware(version: str) -> LuxtronikCoordinator:
-        coord = object.__new__(LuxtronikCoordinator)
-        coord.data = make_coordinator_data(calculations={"ID_WEB_SoftStand": version})
-        return coord
+        return make_coordinator(calculations={"ID_WEB_SoftStand": version})
 
     def test_reads_calculation_18_on_the_dhw_device(self):
         description = self._description()

@@ -16,7 +16,7 @@ from homeassistant.const import (
 )
 import pytest
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator, make_coordinator_data
 from custom_components.luxtronik2 import gating
 from custom_components.luxtronik2.const import (
     CONF_HA_SENSOR_PREFIX,
@@ -24,7 +24,6 @@ from custom_components.luxtronik2.const import (
     DEFAULT_MAX_DATA_LENGTH,
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
-    DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
     DeviceKey,
     LuxParameter as LP,
@@ -34,7 +33,6 @@ from custom_components.luxtronik2.const import (
 )
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.model import (
-    LuxtronikCoordinatorData,
     LuxtronikEntityAttributeDescription,
     LuxtronikNumberDescription,
 )
@@ -88,27 +86,6 @@ def _make_number_entity(data=None, description=None):
     entity = LuxtronikNumberEntity(hass, entry, coord, description, DeviceKey.heating)
     _patch_entity(entity)
     return entity
-
-
-def _make_coordinator_direct(data=None):
-    """Create a real coordinator with data."""
-    coord = object.__new__(LuxtronikCoordinator)
-    coord._lock = MagicMock()
-    coord.hass = MagicMock()
-    coord.client = MagicMock()
-    coord._config = {"host": "1.2.3.4", "port": 8889}
-    coord.device_infos = {}
-    coord.async_request_refresh = MagicMock()
-    coord.async_refresh = MagicMock()
-    coord.update_interval = DEFAULT_UPDATE_INTERVAL
-    if data is None:
-        data = LuxtronikCoordinatorData(
-            parameters={"ID_WEB_WP_BZ_akt": (0, 0)},
-            calculations={"ID_WEB_WP_BZ_akt": (0, 0)},
-            visibilities={"ID_WEB_Sichtbar_Solar": (0, 1)},
-        )
-    coord.data = data
-    return coord
 
 
 # ===========================================================================
@@ -627,9 +604,7 @@ class TestEfficiencyPump:
 
 def _coord_on_firmware(version: str) -> LuxtronikCoordinator:
     """Build a real coordinator reporting `version` as its firmware."""
-    return _make_coordinator_direct(
-        make_coordinator_data(calculations={"ID_WEB_SoftStand": version})
-    )
+    return make_coordinator(calculations={"ID_WEB_SoftStand": version})
 
 
 @pytest.mark.parametrize(

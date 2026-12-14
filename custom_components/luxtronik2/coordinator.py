@@ -150,12 +150,6 @@ def _write_confirmed(written: Any, confirmed: Any) -> bool:
 class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
     """Representation of a Luxtronik Coordinator."""
 
-    # Class-level defaults, read by async_shutdown and firmware_package_version
-    # on coordinators that tests build with object.__new__ (skipping __init__).
-    _readonly_issue_id: str | None = None
-    _readonly_issue_firmware: str | None = None
-    _invalid_firmware_logged: str | None = None
-
     def __init__(
         self,
         hass: HomeAssistant,
@@ -178,11 +172,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         # Latch for the ventilation module; see gating.has_ventilation.
         self.ventilation_detected = False
         # The raised read-only repair issue, if any; see _update_readonly_issue.
-        self._readonly_issue_id = None
-        self._readonly_issue_firmware = None
+        self._readonly_issue_id: str | None = None
+        self._readonly_issue_firmware: str | None = None
         # Last unparsable firmware string warned about; see
         # firmware_package_version.
-        self._invalid_firmware_logged = None
+        self._invalid_firmware_logged: str | None = None
         # User-supplied SG2 state; see _apply_evu2_manual.
         self._evu2_manual = False
         # Cancels the pending follow-up read; see _schedule_write_followup().
