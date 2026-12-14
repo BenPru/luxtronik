@@ -644,6 +644,22 @@ class TestNewlyGatedEntities:
         )
         assert _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == set()
 
+    @pytest.mark.parametrize(
+        "low_pressure",
+        [
+            pytest.param({"ID_WEB_LIN_ND": 2.1}, id="low_pressure_reads"),
+            pytest.param({}, id="low_pressure_missing"),
+        ],
+    )
+    def test_keeps_the_lin_group_on_high_pressure_alone(self, low_pressure):
+        """High pressure is a live reading: a sensor fault can make it 0.0.
+        Only the series 1 signature, low pressure at 0.0 too, removes."""
+        calculations = {
+            k: v for k, v in _LIN_CALCULATIONS.items() if k != "ID_WEB_LIN_ND"
+        }
+        coord = _rule_coordinator(calculations={**calculations, **low_pressure})
+        assert _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == set()
+
     def test_removes_heat_source_input_without_a_sensor(self):
         coord = _rule_coordinator(calculations={"ID_WEB_Temperatur_TWE": -50.0})
         assert _removed_by(

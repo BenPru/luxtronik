@@ -44,7 +44,7 @@ from .const import (
     SensorKey as SK,
 )
 from .entity_groups import GROUPED_ENTITIES, disabled_entity_groups
-from .model import LuxtronikEntityDescription
+from .model import EntityActiveCondition, LuxtronikEntityDescription
 from .number_entities_predefined import NUMBER_SENSORS
 from .select_entities_predefined import SELECT_ENTITIES
 from .sensor_entities_predefined import SENSORS
@@ -463,6 +463,25 @@ _NEWLY_GATED_KEYS: Final = (
     SK.HEAT_SOURCE_INPUT_TEMPERATURE,
 )
 
+# The LIN gate reads a live pressure, which a sensor fault can drop to 0.0.
+# Removing wants the series 1 signature, low pressure at 0.0 as well; the
+# existence gate itself stays on high pressure alone.
+_REMOVAL_ALSO_NEEDS: Final[dict[LP | LC, tuple[EntityActiveCondition, ...]]] = {
+    LC.C0180_HIGH_PRESSURE: ((LC.C0181_LOW_PRESSURE, "!= 0.0"),),
+}
+
+
+def _gate_says_no(ctx: CleanupContext, gate: Iterable[EntityActiveCondition]) -> bool:
+    """Does a returned register fail the gate, confirmed where that is asked?"""
+    return any(
+        ctx.coordinator.gate_condition_fails(key, formula)
+        and all(
+            ctx.coordinator.gate_condition_fails(*confirmation)
+            for confirmation in _REMOVAL_ALSO_NEEDS.get(key, ())
+        )
+        for key, formula in gate
+    )
+
 
 def _newly_gated(ctx: CleanupContext) -> Iterator[Removal]:
     for platform, descriptions in (
@@ -470,9 +489,8 @@ def _newly_gated(ctx: CleanupContext) -> Iterator[Removal]:
         (Platform.BINARY_SENSOR, BINARY_SENSORS),
     ):
         for description in descriptions:
-            if description.key in _NEWLY_GATED_KEYS and any(
-                ctx.coordinator.gate_condition_fails(key, formula)
-                for key, formula in description.entity_active
+            if description.key in _NEWLY_GATED_KEYS and _gate_says_no(
+                ctx, description.entity_active
             ):
                 yield Removal(
                     platform,
@@ -497,7 +515,9 @@ def _sought_entities(_ctx: CleanupContext) -> Iterator[Enable]:
         SK.CURRENT_POWER_CONSUMPTION,
         SK.CURRENT_HEAT_OUTPUT,
     ):
-        yield Enable(Platform.SENSOR, key, "Enabled %s - it now starts enabled")
+        yield Enable(
+            Platform.SENSOR, key, "Enabled %s - it now starts enabled, see #895"
+        )
 
 
 # Users went looking for these and found them disabled (#76, #504, #528,
