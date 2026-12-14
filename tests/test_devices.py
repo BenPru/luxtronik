@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import MagicMock, PropertyMock, call, patch
+from unittest.mock import MagicMock, call, patch
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -16,6 +16,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from conftest import make_coordinator
+from custom_components.luxtronik2 import gating
 from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DOMAIN,
@@ -530,12 +531,7 @@ class TestMixingCircuitDevices:
         self, hass: HomeAssistant
     ) -> None:
         """Ruling: a circuit is only active while its parent device is."""
-        with patch.object(
-            LuxtronikCoordinator,
-            "has_cooling",
-            new_callable=PropertyMock,
-            return_value=False,
-        ):
+        with patch.object(gating, "has_cooling", return_value=False):
             coord, entry = self._coordinator(hass, mk1=3)
             assert coord.device_key_active(DeviceKey.mixing_circuit_1) is False
 

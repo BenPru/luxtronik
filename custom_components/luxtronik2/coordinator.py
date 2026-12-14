@@ -35,6 +35,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 from packaging.version import InvalidVersion, Version
 
+from . import gating
 from .common import (
     entity_unique_id,
     evu2_manual_input_required,
@@ -57,7 +58,6 @@ from .const import (
     DHW_TRANSITION_HOLD,
     DOMAIN,
     LOGGER,
-    LUX_PARAMETER_MK_SENSORS,
     LUX_SCHEDULE_TIME_24_00,
     MIXING_CIRCUIT_TYPE_PARAMETERS,
     UPDATE_INTERVAL_OPTIONS,
@@ -69,7 +69,7 @@ from .const import (
     LuxRoomThermostatType,
     SensorKey,
 )
-from .devices import create_device_infos, parent_of
+from .devices import create_device_infos
 from .entity_groups import disabled_entity_groups
 from .lux_helper import Luxtronik, get_manufacturer_by_model, is_buderus_firmware
 from .lux_overrides import (
@@ -131,13 +131,6 @@ READONLY_FIRMWARE_LEARN_MORE_URL: Final = (
 )
 READONLY_FIRMWARE_FORUM_URL: Final = "https://forum.iobroker.net/post/1357814"
 
-# Values a temperature register reports when nothing is wired to it. 0.0 is
-# the absent-hardware reading; 5.0 and 75.0 are the controller's placeholders,
-# observed on unconnected TRL_ext / TEE / TFB1-3 channels (issue #729).
-# _detect_solar_present() keeps its own buffer pair (0.0 / 150.0): 150.0 is
-# buffer-specific and deliberately not in this set.
-LUX_TEMPERATURE_SENTINELS: Final[frozenset[float]] = frozenset({0.0, 5.0, 75.0})
-
 
 def _write_confirmed(written: Any, confirmed: Any) -> bool:
     """Return True if a write's post-refresh read-back matches what was written.
@@ -184,8 +177,8 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         self._cooling_counter: int | None = None
         self._cooling_counter_read_at: datetime | None = None
         self._cooling_counter_running = False
-        # Latch for the ventilation module; see has_ventilation.
-        self._ventilation_detected = False
+        # Latch for the ventilation module; see gating.has_ventilation.
+        self.ventilation_detected = False
         # The raised read-only repair issue, if any; see _update_readonly_issue.
         self._readonly_issue_id = None
         self._readonly_issue_firmware = None
@@ -1004,25 +997,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 return mk_type
         return None
 
-    @staticmethod
-    def _mk_type_can_cool(value: Any) -> bool:
-        """Does a mixing-circuit type register say the circuit can cool?
-
-        It reads a raw code today, but `lux_overrides` gives parameters
-        selection datatypes as their codes become known, and the register
-        would then read "cooling" rather than 3. Unlike the gate that raised
-        in #773, this comparison fails silently: it evaluates
-        False and, through `_detect_cooling_mk`, takes the whole cooling
-        device away from every affected user, with nothing in the log to
-        say so. Accepting both spellings of the same answer costs a tuple.
-        The cooling-target entities gate on the same two answers through
-        their declared `in` formula.
-        """
-        return any(
-            value == mk_type.value or value == mk_type.name
-            for mk_type in (LuxMkTypes.cooling, LuxMkTypes.heating_cooling)
-        )
-
     def entity_active(self, description: LuxtronikEntityDescription) -> bool:
         """Does the entity exist at all?
 
@@ -1094,143 +1068,18 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         return self._evaluate_formula(value, formula) is False
 
     def device_key_active(self, device_key: DeviceKey) -> bool:
-        """Is device key activated."""
-        if device_key in (DeviceKey.heatpump, DeviceKey.heating):
-            return True
-        if device_key == DeviceKey.domestic_water:
-            return self.has_domestic_water
-        if device_key == DeviceKey.cooling:
-            return self.has_cooling
-        if device_key == DeviceKey.ventilation:
-            return self.has_ventilation
-        if device_key == DeviceKey.energy_management:
-            # Every entity on it keeps its own gate.
-            return True
-        if device_key in MIXING_CIRCUIT_TYPE_PARAMETERS:
-            # Configured, and the device it hangs under is there too.
-            parent_key = parent_of(self, device_key)
-            return parent_key is not None and self.device_key_active(parent_key)
-        if device_key == DeviceKey.circulation_pump:
-            # P0085 only tells ZIP from BLP; whether a pump is fitted cannot
-            # be read, so a user without one disables the device.
-            return (
-                self.has_domestic_water and self._detect_dhw_circulation_pump_present()
-            )
-        if device_key == DeviceKey.solar:
-            return self.has_solar
-        raise NotImplementedError
+        """Does this device exist? See `gating.device_key_active`."""
+        return gating.device_key_active(self, device_key)
 
     @property
     def has_domestic_water(self) -> bool:
-        """Is domestic water activated.
-
-        DHW operating hours prove it, but a freshly commissioned pump has
-        none until its first DHW run (#820), so a wired DHW sensor counts
-        too. The three heating-only units in the diagnostics corpus read
-        75.0 on it; 0.0 and 5.0, the other unwired placeholders, are treated
-        the same since no unit with hot water reads them. A wired sensor does
-        not prove DHW is configured, but the corpus holds no counterexample.
-        """
-        val = self.get_value(LC.C0065_OPERATION_HOURS_DHW)
-        if val is not None and val > 0:
-            return True
-        dhw_temp = self.get_value(LC.C0017_DHW_TEMPERATURE)
-        return dhw_temp is not None and float(dhw_temp) not in LUX_TEMPERATURE_SENTINELS
-
-    @property
-    def has_solar(self) -> bool:
-        """Is solar present - see _detect_solar_present."""
-        return self._detect_solar_present()
+        """Is hot water present? See `gating.has_domestic_water`."""
+        return gating.has_domestic_water(self)
 
     @property
     def solar_ruled_out(self) -> bool:
-        """Is it established that this heat pump has no solar?
-
-        Not when the controller did not return the solar operating hours
-        (P0882), the detection's main evidence: then "no solar" rests on
-        nothing, and a false negative would strip a real solar install.
-        """
-        return (
-            self.get_value(LP.P0882_SOLAR_OPERATION_HOURS) is not None
-            and not self.has_solar
-        )
-
-    @property
-    def has_cooling(self) -> bool:
-        """Is cooling activated."""
-        val = self.get_value(LC.C0066_OPERATION_HOURS_COOLING)
-        if val is not None and val > 0:
-            return True
-        return self.detect_cooling_present()
-
-    @property
-    def has_ventilation(self) -> bool:
-        """Is an integrated ventilation module present.
-
-        Detected from the air temperatures, not from the ventilation
-        visibility flags, which are unreliable: issue #729's reporter runs a
-        working ventilation module while ID_Visi_Lueftung reads 0, so those
-        flags cannot be trusted in either direction and are deliberately not
-        consulted anywhere for ventilation.
-
-        Only one channel has to read plausibly. Requiring both was wrong:
-        #729's reporter has a module with no exhaust sensor, whose channel
-        sits on the controller's unwired-sensor sentinel (5.0, unchanged
-        across 18 h of recorder history while supply drifted realistically
-        through 229 states). A unit without a module reports a flat 0.0 on
-        both channels (measured on an Alpha Innotec MSW4-16), so demanding
-        two live channels would hide the device from exactly the
-        installations that asked for it.
-
-        Sentinels are therefore treated as absent readings rather than as
-        values, the same shape as _detect_solar_present()'s 0.0 / 150.0
-        buffer check.
-
-        Latched on: once a plausible reading has been seen, this stays True
-        for the lifetime of the config entry. The evidence is a live
-        temperature, so it can legitimately land on a sentinel later -- a
-        supply-air channel genuinely passing through 0.0 or 5.0 C while the
-        exhaust channel is an unwired 5.0 makes both look absent for that
-        poll. Without the latch the device would come and go across polls,
-        and `text.py` (the only per-poll caller of `entity_active`) would
-        tear its schedule entities down and rebuild them each time. The
-        other capability gates do not need this. `has_cooling` reads a
-        cumulative operating-hour counter, which cannot decrease.
-        `has_domestic_water` falls back to the live DHW temperature only
-        until the first DHW run, and a tank reading exactly a sentinel in
-        that window is too unlikely to be worth a latch.
-
-        Not persisted, so a restart re-detects from scratch. That also
-        clears the latch if the module is genuinely removed.
-        """
-        if self._ventilation_detected:
-            return True
-        self._ventilation_detected = any(
-            self._is_plausible_reading(self.get_value(key))
-            for key in (
-                LC.C0159_VENTILATION_SUPPLY_AIR_TEMPERATURE,
-                LC.C0160_VENTILATION_EXHAUST_AIR_TEMPERATURE,
-            )
-        )
-        return self._ventilation_detected
-
-    @staticmethod
-    def _is_plausible_reading(value: Any) -> bool:
-        """Is this air temperature a measurement rather than a sentinel.
-
-        0.0 is the missing-module reading, 5.0 and 75.0 are the controller's
-        unwired-sensor placeholders - the same values unconnected TRL_ext,
-        TEE and TFB1-3 channels report on the #729 reporter's LWC407.
-        Whether 5.0 / 75.0 hold across controller generations is unverified,
-        but treating them as readings is the worse failure: it fabricates a
-        room temperature that never moves.
-        """
-        if value is None:
-            return False
-        try:
-            return float(value) not in LUX_TEMPERATURE_SENTINELS
-        except (TypeError, ValueError):
-            return False
+        """Is it established there is no solar? See `gating.solar_ruled_out`."""
+        return gating.solar_ruled_out(self)
 
     def get_value(self, group_sensor_id: str | LP | LC):
         """Get a sensor value from Luxtronik."""
@@ -1260,53 +1109,6 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         if group == CONF_CALCULATIONS:
             return self.data.calculations.get(sensor_id)
         return None
-
-    def _detect_cooling_mk(self):
-        """We iterate over the mk sensors, detect cooling and return a list of parameters that are may show cooling is enabled."""
-        cooling_mk = []
-        for mk_sensor in LUX_PARAMETER_MK_SENSORS:
-            if self._mk_type_can_cool(self.get_value(mk_sensor)):
-                cooling_mk = cooling_mk + [mk_sensor]
-
-        return cooling_mk
-
-    def _detect_solar_present(self) -> bool:
-        """Detect and returns True if solar is present.
-
-        A solar run decides first. Of the temperatures only the buffer
-        reading is consulted, and only as a fallback for a fresh install that
-        has not run yet. The visibility flags are no evidence: V0038/V0039 read
-        1 on units without solar, and V0250 only ever matched the solar hours
-        (43 of 43 corpus units). The collector reading is no evidence
-        either way: the one unit in the diagnostics corpus with solar reads
-        5.0 on its collector and 150.0 on its buffer. An unwired buffer sensor
-        reads 150.0 on some units and 0.0 on others - the 0.0 ones all
-        detected phantom solar (#820).
-
-        Known false positive: a unit that copies its DHW sensor into the
-        buffer register (an LWC407 on V1.90.0 does). Treating that mirror as
-        "no solar" would also hide a real buffer sensor in the DHW tank that
-        happens to read the same, so it is accepted.
-        """
-        if (self.get_value(LP.P0882_SOLAR_OPERATION_HOURS) or 0) > 0.01:
-            return True
-        buffer_temp = self.get_value(LC.C0027_SOLAR_BUFFER_TEMPERATURE)
-        return buffer_temp is not None and float(buffer_temp) not in (0.0, 150.0)
-
-    def _detect_dhw_circulation_pump_present(self) -> bool:
-        """Detect and returns True if DHW circulation pump is present."""
-        try:
-            value = self.get_value(LP.P0085_DHW_CHARGING_PUMP)
-            if value is None:
-                return False
-            return int(value) != 1
-        except Exception:  # pylint: disable=broad-except
-            return False
-
-    def detect_cooling_present(self) -> bool:
-        """Detect and returns True if Cooling is present."""
-        cooling_present = len(self._detect_cooling_mk()) > 0
-        return cooling_present
 
     async def async_shutdown(self) -> None:
         """Make sure a coordinator is shut down as well as its connection."""

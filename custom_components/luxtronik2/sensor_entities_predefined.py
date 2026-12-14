@@ -567,7 +567,7 @@ SENSORS: list[descr] = [
     #
     # Gated on the ventilation device rather than the ID_Visi_Einst_Luf_*
     # flags: those are the same flag family that reads 0 on a working module,
-    # which is why has_ventilation ignores them (see coordinator).
+    # which is why gating.has_ventilation ignores them.
     descr(
         key=SensorKey.VENTILATION_STAGE_HUMIDITY_PROTECTION,
         device_key=DeviceKey.ventilation,
