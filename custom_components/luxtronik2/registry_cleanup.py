@@ -465,8 +465,9 @@ _NEWLY_GATED_KEYS: Final = (
 
 # The LIN gate reads a live pressure, which a sensor fault can drop to 0.0.
 # Removing wants the series 1 signature, low pressure at 0.0 as well; the
-# existence gate itself stays on high pressure alone.
-_REMOVAL_ALSO_NEEDS: Final[dict[LP | LC, tuple[EntityActiveCondition, ...]]] = {
+# existence gate itself stays on high pressure alone. Conditions are written
+# the way a gate is, and each must also fail (a returned "no") to remove.
+_REMOVAL_CONFIRMED_BY: Final[dict[LP | LC, tuple[EntityActiveCondition, ...]]] = {
     LC.C0180_HIGH_PRESSURE: ((LC.C0181_LOW_PRESSURE, "!= 0.0"),),
 }
 
@@ -477,7 +478,7 @@ def _gate_says_no(ctx: CleanupContext, gate: Iterable[EntityActiveCondition]) ->
         ctx.coordinator.gate_condition_fails(key, formula)
         and all(
             ctx.coordinator.gate_condition_fails(*confirmation)
-            for confirmation in _REMOVAL_ALSO_NEEDS.get(key, ())
+            for confirmation in _REMOVAL_CONFIRMED_BY.get(key, ())
         )
         for key, formula in gate
     )
