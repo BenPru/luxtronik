@@ -849,9 +849,9 @@ def _exists_coordinator(
     parameters=None, calculations=None, calculations_parsed_count=None
 ):
     """A real coordinator, so `entity_active` and `get_value` run for real."""
-    from test_coordinator import _make_coordinator
+    from conftest import make_coordinator
 
-    coord = _make_coordinator(parameters=parameters, calculations=calculations)
+    coord = make_coordinator(parameters=parameters, calculations=calculations)
     if calculations_parsed_count is not None:
         setattr(coord.data.calculations, PARSED_COUNT_ATTR, calculations_parsed_count)
     return coord

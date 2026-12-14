@@ -968,9 +968,9 @@ class TestRemoveReplacedCompressorFrequency:
     async def test_removes_only_where_the_rpm_sensor_replaces_it(
         self, model, max_frequency, medium, removed
     ):
-        from tests.test_coordinator import _make_coordinator
+        from conftest import make_coordinator
 
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Freq_VD": 0,
                 "ID_WEB_Code_WP_akt": model,
@@ -1000,9 +1000,9 @@ class TestRemoveReplacedCompressorFrequency:
 
     @pytest.mark.asyncio
     async def test_nothing_to_remove_when_never_registered(self):
-        from tests.test_coordinator import _make_coordinator
+        from conftest import make_coordinator
 
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Freq_VD": 0, "ID_WEB_Freq_VD_Max": 105},
             parameters={"ID_Einst_Medium_Waermequelle": 2},
         )
@@ -1102,9 +1102,9 @@ class TestRemoveUnsupportedFanSpeed:
     async def test_removes_only_where_no_fan_speed_description_applies(
         self, model, removed
     ):
-        from tests.test_coordinator import _make_coordinator
+        from conftest import make_coordinator
 
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_HZIO_VEN": 59,
                 "ID_WEB_Code_WP_akt": model,

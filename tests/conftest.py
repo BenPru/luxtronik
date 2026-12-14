@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TIMEOUT
 import pytest
 
@@ -16,6 +18,7 @@ from custom_components.luxtronik2.const import (
     DOMAIN,
     PARSED_COUNT_ATTR,
 )
+from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.model import LuxtronikCoordinatorData
 
 # ---------------------------------------------------------------------------
@@ -91,6 +94,43 @@ def make_coordinator_data(
         calculations=FakeSensorGroup(calculations or {}, calculations_parsed_count),
         visibilities=FakeSensorGroup(visibilities or {}, visibilities_parsed_count),
     )
+
+
+def make_coordinator(
+    hass: Any = None,
+    parameters: dict[str, Any] | None = None,
+    calculations: dict[str, Any] | None = None,
+    visibilities: dict[str, Any] | None = None,
+    config_entry: ConfigEntry | None = None,
+) -> LuxtronikCoordinator:
+    """Build a coordinator through its constructor, holding fake data."""
+    if hass is None:
+        hass = MagicMock()
+        hass.async_add_executor_job = AsyncMock(
+            side_effect=lambda fn, *a, **kw: fn(*a, **kw)
+        )
+
+    client = MagicMock()
+    data = make_coordinator_data(
+        parameters=parameters or {},
+        calculations=calculations or {},
+        visibilities=visibilities or {},
+    )
+    client.parameters = data.parameters
+    client.calculations = data.calculations
+    client.visibilities = data.visibilities
+
+    config = {
+        CONF_HOST: "192.168.1.100",
+        CONF_PORT: DEFAULT_PORT,
+    }
+
+    with patch("homeassistant.helpers.frame.report_usage"):
+        coordinator = LuxtronikCoordinator(
+            hass=hass, client=client, config=config, config_entry=config_entry
+        )
+    coordinator.data = data
+    return coordinator
 
 
 # ---------------------------------------------------------------------------

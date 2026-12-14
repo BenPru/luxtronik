@@ -14,8 +14,8 @@ from homeassistant.helpers import (
 )
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from test_coordinator import _make_coordinator
 
+from conftest import make_coordinator
 from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DOMAIN,
@@ -88,7 +88,7 @@ class TestTopologyTable:
     def test_parent_of(
         self, key: DeviceKey, mk1: Any, expected: DeviceKey | None
     ) -> None:
-        coord = _make_coordinator(parameters={_MK1: mk1})
+        coord = make_coordinator(parameters={_MK1: mk1})
         assert parent_of(coord, key) == expected
 
 
@@ -105,7 +105,7 @@ class TestCoordinatorGetDeviceFallback:
         assert "identifiers" in result
 
     def test_build_device_info_sets_translation_key(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Code_WP_akt": "LWP 10",
@@ -125,7 +125,7 @@ class TestDeviceInfoSerialNumber:
 
     @staticmethod
     def _coordinator():
-        return _make_coordinator(
+        return make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Code_WP_akt": "LWP 10",
@@ -271,7 +271,7 @@ class TestEnergyManagementChildDevice:
         self, hass: HomeAssistant
     ) -> None:
         """The config-flow probe has no parent id, so no child info is built."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
@@ -553,7 +553,7 @@ class TestMixingCircuitDevices:
         self, hass: HomeAssistant
     ) -> None:
         """The config-flow probe has no parent ids, so no circuit info is built."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
@@ -585,7 +585,7 @@ class TestCirculationAndSolarDevices:
             data={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
         )
         entry.add_to_hass(hass)
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
@@ -708,7 +708,7 @@ class TestCoordinatorSubDeviceParenting:
             data={CONF_HOST: "192.168.1.100", CONF_PORT: DEFAULT_PORT},
         )
         entry.add_to_hass(hass)
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
@@ -824,7 +824,7 @@ class TestCoordinatorSubDeviceParenting:
         self, hass: HomeAssistant
     ) -> None:
         """`config_flow` builds entry-less coordinators; that must not raise."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
@@ -846,7 +846,7 @@ class TestCoordinatorSubDeviceParenting:
         self, hass: HomeAssistant
     ) -> None:
         """Without a config entry nothing is registered and no child is built."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             parameters={
                 "ID_WP_SerienNummer_DATUM": 20230101,

@@ -19,7 +19,7 @@ from packaging.version import Version
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator, make_coordinator_data
 from custom_components.luxtronik2.const import (
     CONF_DISABLED_ENTITY_GROUPS,
     CONF_SUPPORTS_TIME_24_00,
@@ -66,40 +66,6 @@ from custom_components.luxtronik2.sensor_entities_predefined import SENSORS
 # ===========================================================================
 
 
-def _make_coordinator(
-    hass=None,
-    parameters: dict[str, Any] | None = None,
-    calculations: dict[str, Any] | None = None,
-    visibilities: dict[str, Any] | None = None,
-) -> LuxtronikCoordinator:
-    """Build a coordinator with fake data for unit tests."""
-    if hass is None:
-        hass = MagicMock()
-        hass.async_add_executor_job = AsyncMock(
-            side_effect=lambda fn, *a, **kw: fn(*a, **kw)
-        )
-
-    client = MagicMock()
-    data = make_coordinator_data(
-        parameters=parameters or {},
-        calculations=calculations or {},
-        visibilities=visibilities or {},
-    )
-    client.parameters = data.parameters
-    client.calculations = data.calculations
-    client.visibilities = data.visibilities
-
-    config = {
-        CONF_HOST: "192.168.1.100",
-        CONF_PORT: DEFAULT_PORT,
-    }
-
-    with patch("homeassistant.helpers.frame.report_usage"):
-        coordinator = LuxtronikCoordinator(hass=hass, client=client, config=config)
-    coordinator.data = data
-    return coordinator
-
-
 def _make_coordinator_direct(data=None):
     """Create a coordinator via object.__new__ with mocked internals."""
     coord = object.__new__(LuxtronikCoordinator)
@@ -133,7 +99,7 @@ def _make_coordinator_direct(data=None):
 
 class TestUpdateIntervalConfig:
     def test_default_update_interval_when_missing(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         with patch.object(coord, "_async_update_data", new_callable=AsyncMock):
             pass
         assert coord.update_interval is not None
@@ -193,7 +159,7 @@ class TestUpdateIntervalConfig:
 
 class TestCoordinatorProperties:
     def test_unique_id(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={
                 "ID_WP_SerienNummer_DATUM": 20230101,
                 "ID_WP_SerienNummer_HEX": 255,
@@ -204,72 +170,72 @@ class TestCoordinatorProperties:
         assert "_" in uid  # serial_number_date-serial_number_hex
 
     def test_model(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Code_WP_akt": 27})
+        coord = make_coordinator(calculations={"ID_WEB_Code_WP_akt": 27})
         assert coord.model == "27"
 
     def test_model_none(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         # No model data → empty string
         assert coord.model == ""
 
     def test_manufacturer_novelan(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Code_WP_akt": "BW something"})
+        coord = make_coordinator(calculations={"ID_WEB_Code_WP_akt": "BW something"})
         assert coord.manufacturer == "Novelan"
 
     def test_manufacturer_alpha_innotec(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Code_WP_akt": "LWP 10"})
+        coord = make_coordinator(calculations={"ID_WEB_Code_WP_akt": "LWP 10"})
         assert coord.manufacturer == "Alpha Innotec"
 
     def test_manufacturer_buderus_from_firmware(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Code_WP_akt": "LWC407", "ID_WEB_SoftStand": "B1.52"}
         )
         assert coord.manufacturer == "Buderus"
 
     def test_manufacturer_unknown(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Code_WP_akt": "UNKNOWN"})
+        coord = make_coordinator(calculations={"ID_WEB_Code_WP_akt": "UNKNOWN"})
         assert coord.manufacturer is None
 
     def test_firmware_version(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         assert coord.firmware_version == "V3.90.1"
 
     def test_firmware_package_version(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         ver = coord.firmware_package_version
         assert isinstance(ver, Version)
         assert ver == Version("3.90.1")
 
     def test_firmware_package_version_invalid(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "invalid_firmware"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "invalid_firmware"})
         ver = coord.firmware_package_version
         assert ver == Version("0")
 
     def test_firmware_version_minor(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         minor = coord.firmware_version_minor
         assert minor == Version("90.1")
 
     def test_firmware_version_minor_short(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90"})
         minor = coord.firmware_version_minor
         assert minor == Version("90.0")
 
     def test_firmware_series(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         assert coord.firmware_series == 3
 
     def test_firmware_series_of_a_luxtronik_2_0(self):
         """The generation that counts aux heater energy in 0.01 kWh (#752)."""
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V2.88.3"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V2.88.3"})
         assert coord.firmware_series == 2
 
     def test_firmware_series_unparseable(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "invalid"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "invalid"})
         assert coord.firmware_series == 0
 
     def test_serial_number(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={
                 "ID_WP_SerienNummer_DATUM": 20230101,
                 "ID_WP_SerienNummer_HEX": 255,
@@ -280,39 +246,39 @@ class TestCoordinatorProperties:
         assert "ff" in sn.lower()  # hex(255) = 0xff
 
     def test_serial_number_missing_date_raises(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         with pytest.raises(LuxtronikSerialNumberError):
             _ = coord.serial_number
 
     def test_room_thermostat_type(self):
-        coord = _make_coordinator(parameters={"ID_Einst_RFVEinb_akt": 4})
+        coord = make_coordinator(parameters={"ID_Einst_RFVEinb_akt": 4})
         thermostat_type = coord.room_thermostat_type
         assert thermostat_type == LuxRoomThermostatType.rbe
 
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={"ID_Einst_RFVEinb_akt": 4}, calculations={"RBE_Version": "4.03"}
         )
         thermostat_type = coord.room_thermostat_type
         assert thermostat_type == LuxRoomThermostatType.rbe_plus
 
-        coord = _make_coordinator(parameters={"ID_Einst_RFVEinb_akt": 5})
+        coord = make_coordinator(parameters={"ID_Einst_RFVEinb_akt": 5})
         thermostat_type = coord.room_thermostat_type
         assert thermostat_type == LuxRoomThermostatType.smart
 
-        coord = _make_coordinator(parameters={"ID_Einst_RFVEinb_akt": 99})
+        coord = make_coordinator(parameters={"ID_Einst_RFVEinb_akt": 99})
         thermostat_type = coord.room_thermostat_type
         assert thermostat_type == 99  # Unknown but returned as int
 
-        coord = _make_coordinator(parameters={"ID_Einst_RFVEinb_akt": "unknown"})
+        coord = make_coordinator(parameters={"ID_Einst_RFVEinb_akt": "unknown"})
         thermostat_type = coord.room_thermostat_type
         assert thermostat_type is None
 
     def test_room_thermostat_type_missing_param(self):
-        coord = _make_coordinator()  # No P0033 parameter
+        coord = make_coordinator()  # No P0033 parameter
         assert coord.room_thermostat_type is None
 
     def test_room_thermostat_type_get_value_raises(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         with patch.object(coord, "get_value", side_effect=Exception("boom")):
             assert coord.room_thermostat_type is None
 
@@ -324,29 +290,29 @@ class TestCoordinatorProperties:
 
 class TestDeviceKeyActive:
     def test_heatpump_always_active(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord.device_key_active(DeviceKey.heatpump) is True
 
     def test_energy_management_always_active(self):
         """Each entity on it keeps its own gate; the device adds none."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord.device_key_active(DeviceKey.energy_management) is True
 
     def test_heating_active(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitHz": 100})
+        coord = make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitHz": 100})
         assert coord.device_key_active(DeviceKey.heating) is True
 
     def test_heating_always_active_without_usage_hours(self):
         """Heating device should show up even if heating has never run yet (#655)."""
-        coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitHz": 0})
+        coord = make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitHz": 0})
         assert coord.device_key_active(DeviceKey.heating) is True
 
     def test_domestic_water_active(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitBW": 100})
+        coord = make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitBW": 100})
         assert coord.device_key_active(DeviceKey.domestic_water) is True
 
     def test_domestic_water_inactive(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitBW": 0})
+        coord = make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitBW": 0})
         assert coord.device_key_active(DeviceKey.domestic_water) is False
 
     def test_domestic_water_active_on_a_fresh_install(self):
@@ -355,7 +321,7 @@ class TestDeviceKeyActive:
         #820's reporter saw no hot water entities until the first DHW run;
         9ZW215 in the diagnostics corpus reads 17.7 C with 23 s of DHW hours.
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Zaehler_BetrZeitBW": 0,
                 "ID_WEB_Temperatur_TBW": 17.7,
@@ -364,7 +330,7 @@ class TestDeviceKeyActive:
         assert coord.device_key_active(DeviceKey.domestic_water) is True
 
     def test_domestic_water_hours_win_over_an_unwired_reading(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Zaehler_BetrZeitBW": 100,
                 "ID_WEB_Temperatur_TBW": 75.0,
@@ -385,7 +351,7 @@ class TestDeviceKeyActive:
         ],
     )
     def test_domestic_water_inactive_with_an_unwired_dhw_sensor(self, dhw_temp):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Zaehler_BetrZeitBW": 0,
                 "ID_WEB_Temperatur_TBW": dhw_temp,
@@ -394,16 +360,16 @@ class TestDeviceKeyActive:
         assert coord.device_key_active(DeviceKey.domestic_water) is False
 
     def test_cooling_active(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitKue": 100})
+        coord = make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitKue": 100})
         assert coord.device_key_active(DeviceKey.cooling) is True
 
     def test_cooling_inactive(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitKue": 0})
+        coord = make_coordinator(calculations={"ID_WEB_Zaehler_BetrZeitKue": 0})
         assert coord.device_key_active(DeviceKey.cooling) is False
 
     def test_cooling_active_without_usage_hours_when_configured(self):
         """Cooling device should show up even if cooling has never run yet (#655)."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitKue": 0},
             parameters={"ID_Einst_MK1Typ_akt": 3},  # LuxMkTypes.cooling.value
         )
@@ -412,7 +378,7 @@ class TestDeviceKeyActive:
     def test_ventilation_active_when_both_air_temperatures_report(self):
         """A ventilation module reports real supply and exhaust air
         temperatures; units without one report 0.0 for both (issue #729)."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 17.4,
                 "ID_WEB_Temp_Lueftung_Abluft": 21.2,
@@ -423,7 +389,7 @@ class TestDeviceKeyActive:
     def test_ventilation_inactive_when_both_air_temperatures_are_zero(self):
         """The no-module signal: both channels flat at 0.0 (measured on an
         Alpha Innotec MSW4-16, which has no ventilation module)."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 0.0,
                 "ID_WEB_Temp_Lueftung_Abluft": 0.0,
@@ -435,7 +401,7 @@ class TestDeviceKeyActive:
         """One live channel is enough. #729's reporter runs a working module
         whose exhaust channel has no sensor, so requiring both would hide the
         device from the installation that asked for it."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 0.0,
                 "ID_WEB_Temp_Lueftung_Abluft": 21.2,
@@ -447,7 +413,7 @@ class TestDeviceKeyActive:
         """5.0 is the unwired-sensor placeholder, not a reading: #729's
         exhaust channel held it for 18 h without a single state change while
         supply drifted through 229. The live supply channel decides."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 24.1,
                 "ID_WEB_Temp_Lueftung_Abluft": 5.0,
@@ -458,7 +424,7 @@ class TestDeviceKeyActive:
     def test_ventilation_inactive_when_both_channels_are_sentinels(self):
         """5.0 / 75.0 are the same placeholders unconnected TRL_ext, TEE and
         TFB1-3 channels report, so two of them are no evidence of a module."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 75.0,
                 "ID_WEB_Temp_Lueftung_Abluft": 5.0,
@@ -469,7 +435,7 @@ class TestDeviceKeyActive:
     def test_ventilation_inactive_when_air_temperatures_are_not_numeric(self):
         """A non-numeric reading is not evidence of a ventilation module, and
         must not raise out of a device-gating check either."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": "n/a",
                 "ID_WEB_Temp_Lueftung_Abluft": "n/a",
@@ -480,7 +446,7 @@ class TestDeviceKeyActive:
     def test_ventilation_inactive_when_air_temperatures_missing(self):
         """Firmware that does not expose these calculations at all must not
         produce a ventilation device."""
-        coord = _make_coordinator(calculations={})
+        coord = make_coordinator(calculations={})
         assert coord.device_key_active(DeviceKey.ventilation) is False
 
     def test_ventilation_stays_active_once_detected(self):
@@ -493,7 +459,7 @@ class TestDeviceKeyActive:
         caller of `entity_active`) would tear its schedule entities down and
         rebuild them each time.
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 17.4,
                 "ID_WEB_Temp_Lueftung_Abluft": 5.0,
@@ -518,7 +484,7 @@ class TestDeviceKeyActive:
         setup: a restart during a cold spell would otherwise hide the module
         for the whole session.
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 0.0,
                 "ID_WEB_Temp_Lueftung_Abluft": 0.0,
@@ -536,7 +502,7 @@ class TestDeviceKeyActive:
 
     def test_ventilation_latch_is_per_coordinator(self):
         """The latch lives in memory, so a fresh entry re-detects."""
-        detected = _make_coordinator(
+        detected = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 17.4,
                 "ID_WEB_Temp_Lueftung_Abluft": 21.2,
@@ -544,7 +510,7 @@ class TestDeviceKeyActive:
         )
         assert detected.device_key_active(DeviceKey.ventilation) is True
 
-        fresh = _make_coordinator(
+        fresh = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 0.0,
                 "ID_WEB_Temp_Lueftung_Abluft": 0.0,
@@ -553,7 +519,7 @@ class TestDeviceKeyActive:
         assert fresh.device_key_active(DeviceKey.ventilation) is False
 
     def test_unknown_device_key_raises(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         with pytest.raises(NotImplementedError):
             coord.device_key_active("unknown_key")
 
@@ -669,7 +635,7 @@ class TestEntityActive:
         sensor in its controller's own unit (#863). Known air inverter models
         get the rpm sensor whatever C0238 reads, which drops to 0 while an
         LP8V is idle (#881); other models need C0238 > 0."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={**calculations, "ID_WEB_Code_WP_akt": model},
             parameters={"ID_Einst_Medium_Waermequelle": medium},
         )
@@ -691,7 +657,7 @@ class TestEntityActive:
         assert len(speed_descriptions) == 2
         for model in models:
             for max_frequency in (0, 105):
-                coord = _make_coordinator(
+                coord = make_coordinator(
                     calculations={
                         "ID_WEB_Freq_VD": 0,
                         "ID_WEB_Code_WP_akt": model,
@@ -736,7 +702,7 @@ class TestEntityActive:
     def test_fan_sensors_split_by_model(self, model, max_frequency, medium, expected):
         """C0184 holds rpm or the fan's control voltage depending on the fan,
         so the model (C0078) decides which sensor a unit gets (#874)."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_HZIO_VEN": 59,
                 "ID_WEB_Code_WP_akt": model,
@@ -762,7 +728,7 @@ class TestEntityActive:
         for model in models:
             for medium in (0, 1, 2):
                 for max_frequency in (0, 105):
-                    coord = _make_coordinator(
+                    coord = make_coordinator(
                         calculations={
                             "ID_WEB_HZIO_VEN": 59,
                             "ID_WEB_Code_WP_akt": model,
@@ -792,7 +758,7 @@ class TestEntityActive:
     def test_refrigerant_circuit_sensors_split_by_model(self, model, medium, expected):
         """The #910 sensors exist on known air inverters, and the liquid-line
         ones only where the model has that sensor fitted."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_Code_WP_akt": model,
                 "ID_WEB_Freq_VD_Soll": 1380,
@@ -831,7 +797,7 @@ class TestEntityActive:
     def test_pump_pwm_splits_by_heat_source(self, medium, air):
         """Calc 183 is HZIO tenths on air units and MAX-IO percent on brine
         ones (#910): exactly one of the two `pump_pwm` descriptions holds."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_HZIO_PWM": 309},
             parameters={"ID_Einst_Medium_Waermequelle": medium},
         )
@@ -842,7 +808,7 @@ class TestEntityActive:
         assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].entity_active) is air
 
     def test_version_incompatible(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test",
             min_firmware_version=Version("4.0.0"),
@@ -850,7 +816,7 @@ class TestEntityActive:
         assert coord.entity_active(desc) is False
 
     def test_version_compatible(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Zaehler_BetrZeitHz": 100,
@@ -863,7 +829,7 @@ class TestEntityActive:
         assert coord.entity_active(desc) is True
 
     def test_max_version_exceeded(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test",
             max_firmware_version=Version("3.0.0"),
@@ -871,7 +837,7 @@ class TestEntityActive:
         assert coord.entity_active(desc) is False
 
     def test_device_key_inactive_disables_entity(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Zaehler_BetrZeitKue": 0,
@@ -884,7 +850,7 @@ class TestEntityActive:
         assert coord.entity_active(desc) is False
 
     def test_entity_active_condition_match(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Zaehler_BetrZeitHz": 100,
@@ -899,7 +865,7 @@ class TestEntityActive:
         assert coord.entity_active(desc) is True
 
     def test_entity_active_condition_no_match(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Zaehler_BetrZeitHz": 100,
@@ -916,7 +882,7 @@ class TestEntityActive:
     def test_entity_active_false_for_disabled_group(self):
         """A group switched off in the options dialog (#880) does not exist,
         while the unit still supports it."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         coord.config_entry = MagicMock(
             options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
         )
@@ -927,7 +893,7 @@ class TestEntityActive:
         assert coord.entity_supported(desc) is True
 
     def test_entity_active_ignores_other_groups(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         coord.config_entry = MagicMock(
             options={CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
         )
@@ -938,7 +904,7 @@ class TestEntityActive:
 
     def test_entity_active_without_config_entry(self):
         """No config entry (direct construction) means nothing is switched off."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord.config_entry is None
         desc = LuxtronikEntityDescription(
             key="test", entity_group=EntityGroup.SCHEDULES_DHW
@@ -956,11 +922,11 @@ class TestEntityActive:
         description = next(d for d in SENSORS if d.key == SensorKey.LAST_DEFROST)
         assert description.entity_active
 
-        never = _make_coordinator(parameters={"LAST_DEFROST_TIMESTAMP": None})
+        never = make_coordinator(parameters={"LAST_DEFROST_TIMESTAMP": None})
         assert never.entity_active(description) is False
-        absent = _make_coordinator(parameters={})
+        absent = make_coordinator(parameters={})
         assert absent.entity_active(description) is False
-        defrosted = _make_coordinator(
+        defrosted = make_coordinator(
             parameters={
                 "LAST_DEFROST_TIMESTAMP": datetime(2025, 7, 22, 13, 29, tzinfo=UTC)
             }
@@ -980,7 +946,7 @@ class TestEntityActive:
         datatype = Parameters.parameters[1119]
         description = next(d for d in SENSORS if d.key == SensorKey.LAST_DEFROST)
         for raw, expected in ((0, False), (1753190960, True)):
-            coord = _make_coordinator(
+            coord = make_coordinator(
                 parameters={"LAST_DEFROST_TIMESTAMP": datatype.from_heatpump(raw)}
             )
             assert coord.entity_active(description) is expected, raw
@@ -1001,7 +967,7 @@ class TestEntityActive:
         supply = next(
             d for d in SENSORS if d.key == SensorKey.VENTILATION_SUPPLY_AIR_TEMPERATURE
         )
-        unwired = _make_coordinator(
+        unwired = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 22.4,
                 "ID_WEB_Temp_Lueftung_Abluft": 5.0,
@@ -1011,7 +977,7 @@ class TestEntityActive:
         assert unwired.entity_active(exhaust) is False
         assert unwired.entity_active(supply) is True
 
-        wired = _make_coordinator(
+        wired = make_coordinator(
             calculations={
                 "ID_WEB_Temp_Lueftung_Zuluft": 5.0,
                 "ID_WEB_Temp_Lueftung_Abluft": 21.2,
@@ -1042,7 +1008,7 @@ class TestEntityActive:
         own register counts, but P1010 says single unit - the entity must not
         exist (#815).
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={"ID_Einst_isTwin": False, "ID_Waermemenge_Hz_2": 5.0},
         )
@@ -1053,7 +1019,7 @@ class TestEntityActive:
         compressor-2 block, reading 0, so presence alone would give each of
         them four dead energy sensors. P1010 decides instead (#815).
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={"ID_Einst_isTwin": False, "ID_Waermemenge_Hz_2": 0.0},
         )
@@ -1061,7 +1027,7 @@ class TestEntityActive:
 
     def test_compressor_2_counters_active_on_twin_unit(self):
         """The #782 LD7 reads isTwin = 1 and counts on 1015-1018."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={"ID_Einst_isTwin": True, "ID_Waermemenge_Hz_2": 108029.76},
         )
@@ -1072,7 +1038,7 @@ class TestEntityActive:
         DHW cycle yet) must still get the entity: the gate is P1010, not the
         counter moving.
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={"ID_Einst_isTwin": True, "ID_Waermemenge_Hz_2": 0.0},
         )
@@ -1094,7 +1060,7 @@ class TestEntityActive:
         [(True, 4, True), (True, 0, False), (False, 4, False), (False, 0, False)],
     )
     def test_entity_active_conditions_must_all_hold(self, twin, thermostat, active):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={
                 "ID_Einst_isTwin": twin,
@@ -1109,7 +1075,7 @@ class TestEntityActive:
         """An unparsable formula only logs a warning, as with a single
         condition: the others still decide. The guard tests keep such a
         formula out of the predefined descriptions."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={
                 "ID_Einst_isTwin": twin,
@@ -1130,7 +1096,7 @@ class TestEntityActive:
     def test_entity_active_condition_on_absent_register_fails(self):
         """Any register a gate names that the controller did not return fails
         the gate, not only the first one (#738)."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={"ID_Einst_isTwin": True, "ID_Waermemenge_Hz_2": 5.0},
         )
@@ -1145,7 +1111,7 @@ class TestEntityActive:
         entities. This is the only test that tells this rule apart from the
         gate-register one, so it is not a duplicate.
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitHz": 100},
             parameters={"ID_Einst_isTwin": True},
         )
@@ -1177,7 +1143,7 @@ class TestEntityActive:
 
     @staticmethod
     def _circulation_coordinator(p0085: int) -> LuxtronikCoordinator:
-        return _make_coordinator(
+        return make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitBW": 100},
             parameters={
                 "ID_Einst_BWZIP_akt": p0085,
@@ -1212,7 +1178,7 @@ class TestEntityActive:
         """
         from custom_components.luxtronik2.text import _active_schedule_descriptions
 
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={"ID_WEB_Zaehler_BetrZeitBW": 100},
             parameters={
                 "ID_Einst_BWZIP_akt": 0,
@@ -1312,7 +1278,7 @@ class TestGateOnUnsetKey:
 
     @staticmethod
     def _supported(is_twin: int) -> bool:
-        coord = _make_coordinator(parameters={"ID_Einst_isTwin": is_twin})
+        coord = make_coordinator(parameters={"ID_Einst_isTwin": is_twin})
         descr = LuxtronikSensorDescription(
             key=SensorKey.STATUS,
             entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
@@ -1452,7 +1418,7 @@ class TestDeviceGate:
     @staticmethod
     def _coordinator(*, dhw: bool) -> LuxtronikCoordinator:
         # 75.0 is the unwired-DHW-sensor reading of a heating-only unit.
-        return _make_coordinator(
+        return make_coordinator(
             calculations={
                 "ID_WEB_Zaehler_BetrZeitBW": 100 if dhw else 0,
                 "ID_WEB_Temperatur_TBW": 48.0 if dhw else 75.0,
@@ -1489,7 +1455,7 @@ class TestDeclaredActiveGates:
 
     @staticmethod
     def _room_thermostat_coord(p0033: Any) -> LuxtronikCoordinator:
-        return _make_coordinator(
+        return make_coordinator(
             visibilities={"ID_Visi_SysEin_Raumstation": 1},
             parameters={
                 "ID_RBE_Einflussfaktor_RT_akt": 100,
@@ -1520,7 +1486,7 @@ class TestDeclaredActiveGates:
 
     @staticmethod
     def _mk1_cooling_active(mk1_type: Any) -> bool:
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={
                 "ID_Einst_MK1Typ_akt": mk1_type,
                 "ID_Sollwert_KuCft1_akt": 20.0,
@@ -1610,7 +1576,7 @@ class TestDeclaredActiveGates:
 
     @classmethod
     def _mk_coord(cls, types: tuple[Any, Any, Any]) -> LuxtronikCoordinator:
-        return _make_coordinator(
+        return make_coordinator(
             visibilities={"ID_Visi_MK1": 0, "ID_Visi_MK2": 0, "ID_Visi_MK3": 0},
             parameters={
                 **dict(zip(cls.MK_TYPES, types, strict=True)),
@@ -1679,7 +1645,7 @@ class TestDeclaredActiveGates:
 
     @staticmethod
     def _smart_grid_coord(smart_grid: Any, *, dhw: bool = True) -> LuxtronikCoordinator:
-        return _make_coordinator(
+        return make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Zaehler_BetrZeitHz": 100,
@@ -1726,30 +1692,30 @@ class TestDeclaredActiveGates:
 
 class TestCoordinatorGetValue:
     def test_get_value_existing(self):
-        coord = _make_coordinator(calculations={"ID_WEB_Temperatur_TVL": 30.0})
+        coord = make_coordinator(calculations={"ID_WEB_Temperatur_TVL": 30.0})
         assert coord.get_value(LC.C0010_FLOW_IN_TEMPERATURE) == 30.0
 
     def test_get_value_missing(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord.get_value("parameters.nonexistent") is None
 
     def test_get_sensor_by_id_invalid_format(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord.get_sensor_by_id("no_dot_here") is None
 
     def test_get_sensor_existing(self):
-        coord = _make_coordinator(parameters={"ID_Ba_Hz_akt": "Automatic"})
+        coord = make_coordinator(parameters={"ID_Ba_Hz_akt": "Automatic"})
         sensor = coord.get_sensor("parameters", "ID_Ba_Hz_akt")
         assert sensor is not None
         value = sensor[1] if isinstance(sensor, tuple) else sensor.value
         assert value == "Automatic"
 
     def test_get_sensor_unknown_group(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord.get_sensor("unknown_group", "some_key") is None
 
     def test_get_sensor_no_data_yet(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         coord.data = None
         assert coord.get_sensor("parameters", "some_key") is None
 
@@ -1803,7 +1769,7 @@ class TestCoordinatorAsync:
 
     @pytest.mark.asyncio
     async def test_async_shutdown(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         coord.client = MagicMock()
         # Patch parent shutdown
         with patch.object(
@@ -2520,54 +2486,54 @@ class TestAsyncShutdownDirect:
 
 class TestIsVersionNotCompatible:
     def test_no_constraints(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(key="test")
         assert coord._is_version_not_compatible(desc) is False
 
     def test_min_version_met(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", min_firmware_version=Version("3.0.0")
         )
         assert coord._is_version_not_compatible(desc) is False
 
     def test_min_version_not_met(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", min_firmware_version=Version("4.0.0")
         )
         assert coord._is_version_not_compatible(desc) is True
 
     def test_max_version_met(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", max_firmware_version=Version("4.0.0")
         )
         assert coord._is_version_not_compatible(desc) is False
 
     def test_max_version_exceeded(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", max_firmware_version=Version("3.0.0")
         )
         assert coord._is_version_not_compatible(desc) is True
 
     def test_min_minor_version_met(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", min_firmware_version_minor=Version("80.0")
         )
         assert coord._is_version_not_compatible(desc) is False
 
     def test_min_minor_version_not_met(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", min_firmware_version_minor=Version("91.0")
         )
         assert coord._is_version_not_compatible(desc) is True
 
     def test_max_minor_version_exceeded(self):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
         desc = LuxtronikEntityDescription(
             key="test", max_firmware_version_minor=Version("89.0")
         )
@@ -2586,7 +2552,7 @@ class TestIsVersionNotCompatible:
         ],
     )
     def test_firmware_series(self, firmware, incompatible):
-        coord = _make_coordinator(calculations={"ID_WEB_SoftStand": firmware})
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": firmware})
         desc = LuxtronikEntityDescription(key="test", firmware_series=(3,))
         assert coord._is_version_not_compatible(desc) is incompatible
 
@@ -2598,7 +2564,7 @@ class TestIsVersionNotCompatible:
 
 class TestDetectionMethods:
     def test_detect_solar_not_present(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             visibilities={
                 "ID_Visi_Solar": 0,
                 "ID_Visi_Solar_Kollektor": 0,
@@ -2611,7 +2577,7 @@ class TestDetectionMethods:
     def test_v0250_alone_is_not_solar(self):
         """V0250 matched the solar hours on all 43 corpus units, so it adds
         nothing; a flag is no evidence on its own (corpus, 2026-12)."""
-        coord = _make_coordinator(
+        coord = make_coordinator(
             visibilities={"ID_Visi_Solar": 1},
             parameters={"ID_BSTD_Solar": 0},
             calculations={"ID_WEB_Temperatur_TSS": 150.0},
@@ -2620,7 +2586,7 @@ class TestDetectionMethods:
 
     @pytest.mark.parametrize(("hours", "expected"), [(100.0, True), (0, False)])
     def test_has_solar_is_the_detection(self, hours, expected):
-        coord = _make_coordinator(parameters={"ID_BSTD_Solar": hours})
+        coord = make_coordinator(parameters={"ID_BSTD_Solar": hours})
         assert coord.has_solar is expected
 
     @pytest.mark.parametrize(
@@ -2634,11 +2600,11 @@ class TestDetectionMethods:
         ],
     )
     def test_solar_ruled_out_needs_p0882_returned(self, parameters, expected):
-        coord = _make_coordinator(parameters=parameters)
+        coord = make_coordinator(parameters=parameters)
         assert coord.solar_ruled_out is expected
 
     def test_detect_solar_by_operation_hours(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={"ID_BSTD_Solar": 100.0},
         )
         assert coord._detect_solar_present() is True
@@ -2647,7 +2613,7 @@ class TestDetectionMethods:
         # The only unit in the diagnostics corpus with solar reads 5.0 on its
         # collector sensor, and every unit with V0038 set reads 5.0 too, so
         # the collector reading carries no evidence either way (#820).
-        coord = _make_coordinator(
+        coord = make_coordinator(
             visibilities={
                 "ID_Visi_Solar": 0,
                 "ID_Visi_Temp_Solarkoll": 1,
@@ -2658,7 +2624,7 @@ class TestDetectionMethods:
         assert coord._detect_solar_present() is False
 
     def test_detect_solar_by_buffer_temp(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             visibilities={"ID_Visi_Solar": 0},
             parameters={"ID_BSTD_Solar": 0},
             calculations={"ID_WEB_Temperatur_TSS": 50.0},
@@ -2676,7 +2642,7 @@ class TestDetectionMethods:
         ],
     )
     def test_detect_solar_ignores_unwired_buffer_sensor(self, buffer_temp):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             visibilities={
                 "ID_Visi_Solar": 0,
                 "ID_Visi_Temp_Solarkoll": 1,
@@ -2696,7 +2662,7 @@ class TestDetectionMethods:
         # 44.4/44.4 in two dumps) with no solar fitted. Treating a mirror as
         # "no solar" would also hide a real solar system whose buffer sensor
         # sits in the DHW tank and happens to read the same value.
-        coord = _make_coordinator(
+        coord = make_coordinator(
             visibilities={"ID_Visi_Solar": 0},
             parameters={"ID_BSTD_Solar": 0},
             calculations={
@@ -2708,23 +2674,23 @@ class TestDetectionMethods:
         assert coord._detect_solar_present() is True
 
     def test_detect_dhw_circulation_pump_present(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={"ID_Einst_BWZIP_akt": 0},
         )
         assert coord._detect_dhw_circulation_pump_present() is True
 
     def test_detect_dhw_circulation_pump_not_present(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={"ID_Einst_BWZIP_akt": 1},
         )
         assert coord._detect_dhw_circulation_pump_present() is False
 
     def test_detect_dhw_circulation_pump_none(self):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         assert coord._detect_dhw_circulation_pump_present() is False
 
     def test_detect_cooling_present(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={
                 "ID_Einst_MK1Typ_akt": 3,  # LuxMkTypes.cooling.value
             },
@@ -2735,13 +2701,13 @@ class TestDetectionMethods:
         """Same register, bigger blast radius: this one gates has_cooling,
         so a silently False comparison removes the whole cooling device.
         """
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={"ID_Einst_MK1Typ_akt": LuxMkTypes.heating_cooling.name},
         )
         assert coord.detect_cooling_present() is True
 
     def test_detect_cooling_not_present(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={
                 "ID_Einst_MK1Typ_akt": 0,
                 "ID_Einst_MK2Typ_akt": 0,
@@ -2751,7 +2717,7 @@ class TestDetectionMethods:
         assert coord.detect_cooling_present() is False
 
     def test_get_device_creates_info(self):
-        coord = _make_coordinator(
+        coord = make_coordinator(
             calculations={
                 "ID_WEB_SoftStand": "V3.90.1",
                 "ID_WEB_Code_WP_akt": "LWP 10",
@@ -2958,7 +2924,7 @@ class TestDhwTransitionHold:
     """Cross-poll lifecycle of the DHW transition hold (issue #519)."""
 
     def _coord(self) -> LuxtronikCoordinator:
-        return _make_coordinator()
+        return make_coordinator()
 
     def _data(self, status: str, recirculation: bool) -> LuxtronikCoordinatorData:
         return make_coordinator_data(
@@ -3069,7 +3035,7 @@ class TestDetectTime2400Support:
             },
         )
         entry.add_to_hass(hass)
-        coord = _make_coordinator(hass=hass)
+        coord = make_coordinator(hass=hass)
         coord.config_entry = entry
         return coord, entry
 
@@ -3137,7 +3103,7 @@ class TestDetectTime2400Support:
 
     async def test_is_a_no_op_without_a_config_entry(self) -> None:
         """Diagnostics and tests build coordinators with no entry attached."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         coord.config_entry = None
 
         coord._detect_time_24_00_support(self._data(ID_Einst_BwWO_zeit_0_1="24:00"))
@@ -3152,7 +3118,7 @@ class TestEvu2Manual:
     """The user-supplied SG2 state on units where no register reports it."""
 
     def _coord(self, model: str = "MSW2-9S") -> LuxtronikCoordinator:
-        coord = _make_coordinator(
+        coord = make_coordinator(
             parameters={"ID_Einst_SmartGrid": "plus_minus"},
             calculations={"ID_WEB_Code_WP_akt": model},
         )
@@ -3250,7 +3216,7 @@ class TestEvu2ManualRestore:
     def _coord(self, hass: HomeAssistant, model: str = "MSW2-9S"):
         from custom_components.luxtronik2.const import CONF_HA_SENSOR_PREFIX
 
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             parameters={"ID_Einst_SmartGrid": "plus_minus"},
             calculations={"ID_WEB_Code_WP_akt": model},
@@ -3361,7 +3327,7 @@ class TestEvu2ManualRestore:
     ) -> None:
         """Entry-less coordinators (config flow) carry no entity prefix."""
         self._register(hass, "on", f"{DOMAIN}_{SensorKey.EVU2_MANUAL}")
-        coord = _make_coordinator(
+        coord = make_coordinator(
             hass=hass,
             parameters={"ID_Einst_SmartGrid": "plus_minus"},
             calculations={"ID_WEB_Code_WP_akt": "MSW2-9S"},
@@ -3461,12 +3427,12 @@ class TestCoolingCounter:
         return data.cooling_counter_running
 
     def test_first_poll_has_nothing_to_compare(self, freezer):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         assert self._poll(coord, 10504638) is False
 
     def test_counter_rising_between_polls_is_running(self, freezer):
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         freezer.move_to("2026-10-09 12:00:30+00:00")
@@ -3474,7 +3440,7 @@ class TestCoolingCounter:
 
     def test_counter_flat_between_polls_is_not_running(self, freezer):
         """The #826 case: the cooling counter never moved."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         freezer.move_to("2026-10-09 12:00:30+00:00")
@@ -3488,7 +3454,7 @@ class TestCoolingCounter:
         The counter counts whole seconds, so two of those reads can return the
         same value while cooling runs. Too soon to tell is not "stopped".
         """
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         freezer.move_to("2026-10-09 12:00:30+00:00")
@@ -3507,7 +3473,7 @@ class TestCoolingCounter:
         It keeps the verdict and the baseline, so the poll after it is not
         mistaken for the counter jumping from 0 to its full value.
         """
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         freezer.move_to("2026-10-09 12:00:30+00:00")
@@ -3518,7 +3484,7 @@ class TestCoolingCounter:
     def test_glitch_reading_keeps_a_running_verdict(self, freezer):
         """A glitch poll during real cooling must not clear it (the #773 kind
         of one-poll flicker)."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         freezer.move_to("2026-10-09 12:00:30+00:00")
@@ -3535,7 +3501,7 @@ class TestCoolingCounter:
         Comparing it against the pre-outage reading would report cooling
         for whatever ran during the gap, though the unit may be idle now.
         """
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         coord.hass.async_add_executor_job = AsyncMock(side_effect=OSError("down"))
@@ -3546,7 +3512,7 @@ class TestCoolingCounter:
 
     def test_lower_reading_rebaselines_without_running(self, freezer):
         """A genuine counter reset becomes the new baseline."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         freezer.move_to("2026-10-09 12:00:00+00:00")
         self._poll(coord, 10504638)
         freezer.move_to("2026-10-09 12:00:30+00:00")
@@ -3557,7 +3523,7 @@ class TestCoolingCounter:
     @pytest.mark.asyncio
     async def test_each_poll_sets_the_flag(self):
         """_async_update_data runs the tracker on the data it publishes."""
-        coord = _make_coordinator()
+        coord = make_coordinator()
         coord.hass.async_add_executor_job = AsyncMock(return_value=None)
         with patch.object(coord, "_update_cooling_counter") as tracker:
             data = await coord._async_update_data()
