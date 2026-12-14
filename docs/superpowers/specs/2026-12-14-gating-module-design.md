@@ -37,7 +37,28 @@ testing it needs only register values, not a hand-assembled coordinator.
 3. One test builder, `make_coordinator(...)` in `tests/conftest.py`, built through the real
    constructor. It replaces `_make_coordinator` and both `_make_coordinator_direct` copies, and
    the inline build in `test_predefined_entities.py` where the test only needs data.
-4. The tests for moved code move to `tests/test_gating.py`.
+4. The tests for moved code move to `tests/test_gating.py`. Near-duplicates go on the way. Most
+   pairs are a data-driven test plus a copy that stubs private methods, for example
+   `test_version_incompatible` and `test_version_not_compatible`, or the
+   `test_entity_active_condition_match` / `_value_matches` families. Restating the copy as
+   register values makes it identical to its twin, so only one is kept.
+5. **The absolute firmware bounds go.** `min_firmware_version` / `max_firmware_version` are
+   deprecated for descriptions, no description sets them, and
+   `test_predefined_entities.py:231/283` guards that. So the two fields go from `model.py`,
+   their two branches from the firmware check, and their tests and the guard go too. The
+   `_minor` pair and `firmware_series` stay. This changes no behaviour: no description sets
+   the bounds.
+6. **The description field `entity_active` is renamed `exists_when`.** It is a register gate
+   ("exists when P1010 != 0"), and the method of the same name reads it: `entity_active()`
+   loops over `description.entity_active`.
+   - The rename also covers the timer schedule description's own field of that name, in
+     `timer_schedule_entities_predefined.py`.
+   - The methods `entity_active` / `gating.entity_active` keep their names: callers ask "is
+     this entity active", which is the right question.
+   - *Call made in the design:* the name `exists_when`, as the review proposed. It reads as the
+     declaration does.
+   - It is one mechanical commit, the last on the branch, so that the extraction commits
+     before it are easy to review.
 
 ## Non-goals and anti-goals
 
@@ -53,9 +74,10 @@ testing it needs only register values, not a hand-assembled coordinator.
 - **Callers don't change.** `base.py`, `devices.py`, `text.py`, `registry_cleanup.py`,
   `config_flow.py` and the platform tests' fake coordinators keep calling the coordinator by
   the same names.
-- **Out of scope:** the backlog items "rename the `entity_active` description field", "drop the
-  absolute `min/max_firmware_version`" and "near-duplicate tests in `test_coordinator.py`". This
-  PR neither fixes them nor makes them harder.
+- **In scope at the user's request (2026-12-14), because they fit:** the backlog items "rename
+  the `entity_active` field", "drop the absolute `min/max_firmware_version`" and the
+  near-duplicate gating tests (goals 4-6). Near-duplicates outside gating (write, update,
+  detection-of-time) stay out.
 - **Anti-goal:** any difference, on any corpus dump, in the entity set, the device tree or a
   capability answer.
 - **Anti-goal:** a delegate on the coordinator that nothing outside `gating.py` needs.
@@ -155,6 +177,8 @@ to manage, for no benefit.
 - *Call made in the design:* if no `object.__new__` build survives, the class-level defaults on
   `LuxtronikCoordinator` (`_readonly_issue_id`, `_readonly_issue_firmware`,
   `_invalid_firmware_logged`) go too. Their comment says they exist only for such builds.
+- The rename touches lines #939 also edits (`registry_cleanup._newly_gated` and its tests). Since
+  it is the last commit, a conflict there is resolved by redoing the same rename.
 - #939 is unmerged and edits `test_registry_cleanup.py` and `test_setup_integration.py`. Expect
   to rebase onto `main` after it merges. It changes no entity set, so a corpus baseline taken
   from `main` stays valid.
@@ -173,7 +197,9 @@ to manage, for no benefit.
 - The pre-commit checklist from `CLAUDE.md`, with `gating.py` and every touched file at 100%
   coverage.
 - Docs: `CLAUDE.md`'s Coordinator section moves its gating paragraph under a `gating.py` heading
-  (the file is local, not tracked). The review doc's step 4 row is updated. Comments in
+  (the file is local, not tracked). It and `.claude/agents/entity-pattern-reviewer.md` then say
+  `exists_when=` instead of `entity_active=`, and drop the sentence about the deprecated
+  absolute firmware pair. The review doc's step 4 row is updated. Comments in
   `base.py`, `model.py`, `entity_groups.py` and `registry_cleanup.py` that name
   `coordinator.entity_active` / `entity_supported` stay correct through the delegates. A
   comment that names a private method that has moved (e.g. "see `_detect_solar_present`") is
