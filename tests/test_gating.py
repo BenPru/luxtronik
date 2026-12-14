@@ -803,6 +803,16 @@ class TestEntityActive:
         )
         assert gating.entity_active(coord, desc) is True
 
+    @pytest.mark.parametrize(("min_minor", "active"), [("80.0", True), ("91.0", False)])
+    def test_incompatible_firmware_means_no_entity(self, min_minor, active):
+        """A firmware outside the description's bounds stops it existing:
+        P0002/P0105 and the P0110 variants rely on this to never both exist."""
+        coord = make_coordinator(calculations={"ID_WEB_SoftStand": "V3.90.1"})
+        desc = LuxtronikEntityDescription(
+            key="test", min_firmware_version_minor=Version(min_minor)
+        )
+        assert gating.entity_active(coord, desc) is active
+
     def test_last_defrost_needs_a_populated_register(self):
         """P1119 is 0 on every V1/V2 and brine unit in the corpus and absent
         on old firmware; only V3 air units hold a timestamp. The datatype

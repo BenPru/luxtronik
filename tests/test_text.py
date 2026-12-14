@@ -957,7 +957,6 @@ class TestActiveScheduleDescriptions:
         )
         coord = _mock_coordinator(data)
         coord.config_entry.options = {CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
-        coord.entity_supported.return_value = True
         coord.entity_active.side_effect = lambda description: (
             LuxtronikCoordinator.entity_active(coord, description)
         )
