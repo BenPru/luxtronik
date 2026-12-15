@@ -16,7 +16,7 @@ from packaging.version import Version
 from .const import (
     DEFAULT_DHW_MAX_TEMPERATURE,
     DEFAULT_DHW_MIN_TEMPERATURE,
-    FIRMWARE_SERIES_2_TO_4,
+    FIRMWARE_SERIES_2_AND_3,
     FIRMWARE_SERIES_3_AND_4,
     HPGEN2_MODELS,
     MK_HEATING_TYPES,
@@ -589,9 +589,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.EXTRA_DHW_TARGET_TEMPERATURE,
         luxtronik_key=LP.P1146_EXTRA_DHW_TARGET_TEMPERATURE,
         device_key=DeviceKey.domestic_water,
-        # V1.90.x returns the register at its default, but no series 1 code
-        # reads it; V1.73 returns unrelated values there (650).
-        firmware_series=FIRMWARE_SERIES_2_TO_4,
+        # V1.90.x and V4.81.3 return the register at a default, but no series
+        # 1 or 4 code reads it; V1.73 returns unrelated values there (650).
+        firmware_series=FIRMWARE_SERIES_2_AND_3,
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=53.0,
@@ -603,9 +603,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.EXTRA_DHW_DURATION,
         luxtronik_key=LP.P1147_EXTRA_DHW_DURATION,
         device_key=DeviceKey.domestic_water,
-        # V1.90.x returns the register at its default, but no series 1 code
-        # reads it; V1.73 returns unrelated values there (7200).
-        firmware_series=FIRMWARE_SERIES_2_TO_4,
+        # V1.90.x and V4.81.3 return the register at a default, but no series
+        # 1 or 4 code reads it; V1.73 returns unrelated values there (7200).
+        firmware_series=FIRMWARE_SERIES_2_AND_3,
         device_class=NumberDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
         native_min_value=2,
