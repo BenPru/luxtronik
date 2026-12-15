@@ -378,10 +378,10 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # are the same once the model rules them out, and so are the entities a
 # controller generation never uses (the power limit and the pump settings on
 # series 1 and 2, the extra hot water settings on series 1 and 4, the Smart
-# Grid offsets and the energy input on series 4). None of these can change
-# while the integration runs - the block length and the series are the
-# controller's and the model is the hardware's - so unlike a configuration
-# gate there is nothing to come back to.
+# Grid offsets on series 4). None of these can change while the integration
+# runs - the block length and the series are the controller's and the model
+# is the hardware's - so unlike a configuration gate there is nothing to come
+# back to.
 # Permanent: a new model gate applies it again.
 #
 # Only acts on positive evidence: a recorded block that ends before the
@@ -463,6 +463,8 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # entities existed on every unit; their gates now keep them off where the
 # register says the hardware is missing, and the entries would linger as "no
 # longer provided". Only a returned "no" counts (`gate_condition_fails`).
+# The heating and DHW energy input joined after 2026.12.11: a lifetime
+# counter still at 0.0 is one the controller never fills (V4, series 1).
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2_OPERATION_HOURS,
     SK.COMPRESSOR2_IMPULSES,
@@ -476,6 +478,8 @@ _NEWLY_GATED_KEYS: Final = (
     SK.OVERHEATING_TARGET_TEMPERATURE,
     SK.COMPRESSOR_HEATER,
     SK.HEAT_SOURCE_INPUT_TEMPERATURE,
+    SK.HEAT_ENERGY_INPUT,
+    SK.DHW_ENERGY_INPUT,
 )
 
 # The LIN gate reads a live pressure, which a sensor fault can drop to 0.0.

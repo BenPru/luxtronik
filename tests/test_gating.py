@@ -1297,11 +1297,9 @@ class TestExtraDhwOnSeries2And3:
 
 
 class TestNotOnSeries4Settings:
-    """Registers no series 4 code reads (V4.81.3, a separate code line): the
-    Smart Grid offsets (P1120-P1122; V4 reads the mode, P1030, but never the
-    offsets) and the heating and DHW energy input (P1136/P1137, returned as
-    0.0 for good). Series 1-3 have code for them all (V1.90.1 saves the
-    energy input with the same routine as V2.90.1).
+    """Settings no series 4 code reads (V4.81.3, a separate code line): the
+    Smart Grid offsets (P1120-P1122). V4 reads the mode, P1030, but never the
+    offsets; series 1-3 read them.
     """
 
     @staticmethod
@@ -1314,13 +1312,11 @@ class TestNotOnSeries4Settings:
                 "SMART_GRID_HEATING_REDUCTION": -2.0,
                 "SMART_GRID_HEATING_INCREASE": 2.0,
                 "SMART_GRID_DHW_INCREASE": 2.0,
-                "HEAT_ENERGY_INPUT": 12.5,
-                "DHW_ENERGY_INPUT": 3.5,
             },
         )
-        descriptions = [d for d in (*NUMBER_SENSORS, *SENSORS) if d.key == key]
+        descriptions = [d for d in NUMBER_SENSORS if d.key == key]
         assert descriptions, key
-        # The DHW offset and DHW energy also need the hot water device.
+        # The DHW offset also needs the hot water device.
         with patch.object(gating, "has_domestic_water", return_value=True):
             return any(gating.entity_active(coord, d) for d in descriptions)
 
@@ -1330,8 +1326,6 @@ class TestNotOnSeries4Settings:
             SensorKey.SMART_GRID_HEATING_REDUCTION,
             SensorKey.SMART_GRID_HEATING_INCREASE,
             SensorKey.SMART_GRID_DHW_INCREASE,
-            SensorKey.HEAT_ENERGY_INPUT,
-            SensorKey.DHW_ENERGY_INPUT,
         ],
     )
     @pytest.mark.parametrize(
@@ -1346,6 +1340,34 @@ class TestNotOnSeries4Settings:
     )
     def test_series_decides(self, key, firmware, active):
         assert self._active(firmware, key) is active
+
+
+class TestEnergyInputOnlyOnceItCounts:
+    """The heating and DHW energy input (P1136/P1137) are lifetime counters.
+    A controller that never fills them returns 0.0 for good: every V4 unit
+    (V4.81.3 has no code for them) and the series 1 units in the corpus.
+    """
+
+    @staticmethod
+    def _active(key: SensorKey, value: float) -> bool:
+        register = {
+            SensorKey.HEAT_ENERGY_INPUT: "HEAT_ENERGY_INPUT",
+            SensorKey.DHW_ENERGY_INPUT: "DHW_ENERGY_INPUT",
+        }[key]
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": "V3.92.3"},
+            parameters={register: value},
+        )
+        (description,) = [d for d in SENSORS if d.key == key]
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            return gating.entity_active(coord, description)
+
+    @pytest.mark.parametrize(
+        "key", [SensorKey.HEAT_ENERGY_INPUT, SensorKey.DHW_ENERGY_INPUT]
+    )
+    @pytest.mark.parametrize(("value", "active"), [(0.0, False), (12.5, True)])
+    def test_counter_decides(self, key, value, active):
+        assert self._active(key, value) is active
 
 
 class TestGateOnUnsetKey:

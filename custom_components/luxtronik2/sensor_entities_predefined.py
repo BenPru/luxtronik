@@ -22,7 +22,6 @@ from packaging.version import Version
 
 from .const import (
     AIR_INVERTER_MODELS,
-    FIRMWARE_SERIES_1_TO_3,
     MK_CONFIGURED_TYPES,
     SECOND_TO_HOUR_FACTOR,
     DeviceKey,
@@ -1075,8 +1074,10 @@ SENSORS: list[descr] = [
         # 0.01 kWh raw unit, applied by the Energy2 datatype this parameter is
         # registered with in lux_overrides - hence no factor. Scale measured
         # against the heat-quantity calculations in #734.
-        # No series 4 code fills it: V4.81.3 returns 0.0 for good.
-        firmware_series=FIRMWARE_SERIES_1_TO_3,
+        # A lifetime counter: 0.0 means the controller never counts it. No
+        # V4.81.3 code fills it, and the series 1 units seen run the save
+        # routine but stay at 0.0 (their electricity model gives nothing).
+        exists_when=((LP.P1136_HEAT_ENERGY_INPUT, "!= 0.0"),),
     ),
     descr(
         key=SensorKey.FLOW_OUT_TEMPERATURE_EXTERNAL,
@@ -1175,8 +1176,8 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         native_precision=2,
         # 0.01 kWh raw unit, applied by the Energy2 datatype (see 1136 above).
-        # No series 4 code fills it: V4.81.3 returns 0.0 for good.
-        firmware_series=FIRMWARE_SERIES_1_TO_3,
+        # Only once it counts, as P1136 above.
+        exists_when=((LP.P1137_DHW_ENERGY_INPUT, "!= 0.0"),),
     ),
     descr(
         key=SensorKey.SOLAR_COLLECTOR_TEMPERATURE,
