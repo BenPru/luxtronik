@@ -811,7 +811,7 @@ class TestRemoveUnsupportedEntities:
         coord = self._coordinator("LP8V", short_block=False)
         assert await self._removed(coord, self._REGISTERED) == set()
 
-    _NOT_ON_SERIES_2 = {
+    _SERIES_3_AND_4_ONLY = {
         "number.luxtronik2_electrical_power_limitation_value",
         "switch.luxtronik2_electrical_power_limitation_switch",
         "number.luxtronik2_heating_maximum_circulation_pump_speed",
@@ -819,27 +819,28 @@ class TestRemoveUnsupportedEntities:
     }
 
     @pytest.mark.asyncio
-    async def test_removes_what_series_2_never_uses(self):
-        # A V2.90.x unit returns every register; the generation rules out the
-        # power limit and the P155 pump settings.
-        coord = self._coordinator("LD5", short_block=False, firmware="V2.90.1")
-        registered = self._NOT_ON_SERIES_2 | {_KEPT_UNIQUE_ID}
-        assert await self._removed(coord, registered) == self._NOT_ON_SERIES_2
+    @pytest.mark.parametrize("firmware", ["V2.90.1", "V1.90.1"])
+    async def test_removes_what_series_1_and_2_never_use(self, firmware):
+        # A V1.90.x/V2.90.x unit returns every register; the generation rules
+        # out the power limit and the P155 pump settings.
+        coord = self._coordinator("LD5", short_block=False, firmware=firmware)
+        registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
+        assert await self._removed(coord, registered) == self._SERIES_3_AND_4_ONLY
 
     @pytest.mark.asyncio
     async def test_keeps_series_3_settings_without_a_readable_firmware(self):
         coord = self._coordinator("LD5", short_block=False, firmware="invalid")
-        registered = self._NOT_ON_SERIES_2 | {_KEPT_UNIQUE_ID}
+        registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
         assert await self._removed(coord, registered) == set()
 
     @pytest.mark.parametrize(
         ("model", "firmware"),
-        [("LP8V", "V3.92.3"), ("LD7", "V4.81.3"), ("LD5", "V1.90.0")],
+        [("LP8V", "V3.92.3"), ("LD7", "V4.81.3")],
     )
     @pytest.mark.asyncio
-    async def test_keeps_the_settings_outside_series_2(self, model, firmware):
+    async def test_keeps_the_settings_on_series_3_and_4(self, model, firmware):
         coord = self._coordinator(model, short_block=False, firmware=firmware)
-        registered = self._NOT_ON_SERIES_2 | {_KEPT_UNIQUE_ID}
+        registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
         assert await self._removed(coord, registered) == set()
 
     @pytest.mark.asyncio

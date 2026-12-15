@@ -1200,10 +1200,11 @@ class TestInverterControlGates:
         assert {codes[code] for code in listed_codes} == listed_names
 
 
-class TestNotOnSeries2Settings:
-    """Settings no series 2 control code reads (V2.88.3 and V2.90.1).
+class TestSeries3And4OnlySettings:
+    """Settings no series 1 or 2 control code reads (V1.88.3, V1.90.1,
+    V2.88.3, V2.90.1).
 
-    Only series 2 is ruled out: the other generations were not analysed.
+    Series 4 was not analysed and keeps them.
 
     V2.90.x returns the power limit registers and every series 2 unit returns
     the P155 pump settings (0), so only the controller generation tells.
@@ -1239,12 +1240,14 @@ class TestNotOnSeries2Settings:
             ("V2.90.1", False),
             ("V2.88.3", False),
             ("V3.92.3", True),
-            # Series 1 and 4 firmware was not checked; their units carry
-            # configured pump settings (V1.90.0: 40, V4.81.3: 100/1).
-            ("V1.90.0", True),
+            # V1 shows the pump settings in a menu only; a V1.90.0 unit's
+            # P1032 = 40 was set there and is never applied.
+            ("V1.90.1", False),
+            ("V1.90.0", False),
+            # Buderus B1.xx parses as series 1, and predates both features.
+            ("B1.52", False),
+            # Series 4 was not checked (V4.81.3 carries P1032/P1033 = 100/1).
             ("V4.81.3", True),
-            # Buderus B1.xx parses as series 1.
-            ("B1.52", True),
         ],
     )
     def test_series_decides(self, key, firmware, active):
