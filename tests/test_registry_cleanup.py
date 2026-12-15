@@ -819,7 +819,7 @@ class TestRemoveUnsupportedEntities:
     }
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("firmware", ["V2.90.1", "V1.90.1"])
+    @pytest.mark.parametrize("firmware", ["V2.90.1", "V1.90.1", "B1.52"])
     async def test_removes_what_series_1_and_2_never_use(self, firmware):
         # A V1.90.x/V2.90.x unit returns every register; the generation rules
         # out the power limit and the P155 pump settings.

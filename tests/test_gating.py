@@ -1206,8 +1206,9 @@ class TestSeries3And4OnlySettings:
 
     Series 4 was not analysed and keeps them.
 
-    V2.90.x returns the power limit registers and every series 2 unit returns
-    the P155 pump settings (0), so only the controller generation tells.
+    V1.88.3, V1.90.x and V2.90.x units return the power limit registers, and
+    series 1 and 2 units return the P155 pump settings (mostly 0), so only the
+    controller generation tells.
     """
 
     @staticmethod

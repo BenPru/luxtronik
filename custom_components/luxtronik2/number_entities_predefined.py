@@ -133,7 +133,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.ELECTRICAL_POWER_LIMITATION_VALUE,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1159_POWER_LIMIT_VALUE,
-        # V1.90.x/V2.90.x return the register, but no series 1 or 2 code reads it.
+        # V1.88.3, V1.90.x and V2.90.x return the register, but no series 1 or 2
+        # code reads it.
         firmware_series=FIRMWARE_SERIES_3_AND_4,
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
