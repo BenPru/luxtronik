@@ -375,7 +375,8 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # Only acts on positive evidence: a recorded block that ends before the
 # register, or a model code that was read and rules the entity out. A model
 # condition is trusted as written: a model missing from a list such as
-# AIR_INVERTER_MODELS (LW V4, code 84, is unclassified) loses those entries
+# AIR_INVERTER_MODELS (LW V4, code 84, is still unclassified for the rpm
+# sensors) loses those entries
 # here, and a later correction of the list brings the entities back without
 # the user's customisations. The gate already keeps them off such a unit, so
 # what is lost is only an entry that was "unavailable" anyway.
