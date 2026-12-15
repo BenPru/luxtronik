@@ -571,9 +571,14 @@ _COMPRESSOR2_UNIQUE_IDS = {
 }
 _CHARGING_PUMP_UNIQUE_ID = "binary_sensor.luxtronik2_dhw_charging_pump"
 _HEAT_SOURCE_INPUT_UNIQUE_ID = "sensor.luxtronik2_heat_source_input_temperature"
+_ENERGY_INPUT_UNIQUE_IDS = {
+    "sensor.luxtronik2_heat_energy_input",
+    "sensor.luxtronik2_dhw_energy_input",
+}
 _NEWLY_GATED_UNIQUE_IDS = (
     _LIN_UNIQUE_IDS
     | _COMPRESSOR2_UNIQUE_IDS
+    | _ENERGY_INPUT_UNIQUE_IDS
     | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID}
 )
 
@@ -665,6 +670,23 @@ class TestNewlyGatedEntities:
         assert _removed_by(
             coord, NEWLY_GATED_ENTITIES, {_HEAT_SOURCE_INPUT_UNIQUE_ID}
         ) == {_HEAT_SOURCE_INPUT_UNIQUE_ID}
+
+    def test_removes_the_energy_input_that_never_counted(self):
+        coord = _rule_coordinator(
+            parameters={"HEAT_ENERGY_INPUT": 0.0, "DHW_ENERGY_INPUT": 0.0}
+        )
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _ENERGY_INPUT_UNIQUE_IDS)
+            == _ENERGY_INPUT_UNIQUE_IDS
+        )
+
+    def test_keeps_the_energy_input_that_counts(self):
+        coord = _rule_coordinator(
+            parameters={"HEAT_ENERGY_INPUT": 812.4, "DHW_ENERGY_INPUT": 230.1}
+        )
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _ENERGY_INPUT_UNIQUE_IDS) == set()
+        )
 
     def test_keeps_entries_when_the_gate_register_is_missing(self):
         """Only a returned "no" counts: a Buderus B1.52 returns no LIN

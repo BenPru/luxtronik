@@ -16,6 +16,7 @@ from packaging.version import Version
 from .const import (
     DEFAULT_DHW_MAX_TEMPERATURE,
     DEFAULT_DHW_MIN_TEMPERATURE,
+    FIRMWARE_SERIES_1_TO_3,
     FIRMWARE_SERIES_2_AND_3,
     FIRMWARE_SERIES_3_AND_4,
     HPGEN2_MODELS,
@@ -522,6 +523,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         # undocumented code passes through as an int, which counts as on -
         # the same answer smart_grid_enabled gives. #765
         exists_when=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
+        # V4.81.3 reads the Smart Grid mode but never the offsets.
+        firmware_series=FIRMWARE_SERIES_1_TO_3,
     ),
     LuxtronikNumberDescription(
         key=SensorKey.SMART_GRID_HEATING_INCREASE,
@@ -535,6 +538,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
         exists_when=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
+        # V4.81.3 reads the Smart Grid mode but never the offsets.
+        firmware_series=FIRMWARE_SERIES_1_TO_3,
     ),
     # endregion Heating
     # region Domestic water
@@ -662,6 +667,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
         exists_when=((LP.P1030_SMART_GRID_SWITCH, "!= off"),),
+        # V4.81.3 reads the Smart Grid mode but never the offsets.
+        firmware_series=FIRMWARE_SERIES_1_TO_3,
     ),
     # region Solar
     LuxtronikNumberDescription(

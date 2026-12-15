@@ -1296,6 +1296,80 @@ class TestExtraDhwOnSeries2And3:
         assert self._active(firmware, key) is active
 
 
+class TestNotOnSeries4Settings:
+    """Settings no series 4 code reads (V4.81.3, a separate code line): the
+    Smart Grid offsets (P1120-P1122). V4 reads the mode, P1030, but never the
+    offsets; series 1-3 read them.
+    """
+
+    @staticmethod
+    def _active(firmware: str, key: SensorKey) -> bool:
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": firmware},
+            parameters={
+                # An undocumented mode code counts as on.
+                "ID_Einst_SmartGrid": 1,
+                "SMART_GRID_HEATING_REDUCTION": -2.0,
+                "SMART_GRID_HEATING_INCREASE": 2.0,
+                "SMART_GRID_DHW_INCREASE": 2.0,
+            },
+        )
+        descriptions = [d for d in NUMBER_SENSORS if d.key == key]
+        assert descriptions, key
+        # The DHW offset also needs the hot water device.
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            return any(gating.entity_active(coord, d) for d in descriptions)
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            SensorKey.SMART_GRID_HEATING_REDUCTION,
+            SensorKey.SMART_GRID_HEATING_INCREASE,
+            SensorKey.SMART_GRID_DHW_INCREASE,
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("firmware", "active"),
+        [
+            ("V4.81.3", False),
+            ("V1.90.1", True),
+            ("B1.52", True),
+            ("V2.90.1", True),
+            ("V3.92.3", True),
+        ],
+    )
+    def test_series_decides(self, key, firmware, active):
+        assert self._active(firmware, key) is active
+
+
+class TestEnergyInputOnlyOnceItCounts:
+    """The heating and DHW energy input (P1136/P1137) are lifetime counters.
+    A controller that never fills them returns 0.0 for good: every V4 unit
+    (V4.81.3 has no code for them) and the series 1 units in the corpus.
+    """
+
+    @staticmethod
+    def _active(key: SensorKey, value: float) -> bool:
+        register = {
+            SensorKey.HEAT_ENERGY_INPUT: "HEAT_ENERGY_INPUT",
+            SensorKey.DHW_ENERGY_INPUT: "DHW_ENERGY_INPUT",
+        }[key]
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": "V3.92.3"},
+            parameters={register: value},
+        )
+        (description,) = [d for d in SENSORS if d.key == key]
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            return gating.entity_active(coord, description)
+
+    @pytest.mark.parametrize(
+        "key", [SensorKey.HEAT_ENERGY_INPUT, SensorKey.DHW_ENERGY_INPUT]
+    )
+    @pytest.mark.parametrize(("value", "active"), [(0.0, False), (12.5, True)])
+    def test_counter_decides(self, key, value, active):
+        assert self._active(key, value) is active
+
+
 class TestGateOnUnsetKey:
     """A derived entity (no register of its own) may declare a gate."""
 

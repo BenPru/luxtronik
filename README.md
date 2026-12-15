@@ -162,7 +162,7 @@ Advanced entities:
 
 > **⚠️ Important:** If the cooling target temperature is set too low, condensation can form on floor tiles, pipes, and inside the heat pump. A brine heat pump should generally not use a target temperature below 18°C to avoid damage. Consult your manual for details.
 
-> **ℹ️ Note:** The Energy input may not work as expected. This is a limitation of the Luxtronik firmware.
+> **ℹ️ Note:** The Energy input may not work as expected. This is a limitation of the Luxtronik firmware. The *Heat energy input* and *DHW energy input* sensors are only created once their counter reads something other than zero: V4.x controllers never fill them, and the series 1 (V1.x) units seen so far stay at zero too. On a new unit, reload the integration once the counters have started (they are saved every 2 hours).
 
 The amount of cooling can be controlled with the Cooling climate entity's *Target Temperature* when the heatpump is configured to cool based on fixed temperature ([page 17](https://mw.ait-group.net/files/docs/EN/A0220/83055400.pdf)) — remember its meaning depends on your room control unit, per the note above.
 
