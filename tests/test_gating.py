@@ -1200,6 +1200,45 @@ class TestInverterControlGates:
         assert {codes[code] for code in listed_codes} == listed_names
 
 
+class TestSeries3OnlySettings:
+    """Settings no series 2 control code reads (V2.88.3 and V2.90.1).
+
+    V2.90.x returns the power limit registers and every series 2 unit returns
+    the P155 pump settings (0), so only the controller generation tells.
+    """
+
+    @staticmethod
+    def _active(firmware: str, key: SensorKey) -> bool:
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": firmware},
+            parameters={
+                "POWER_LIMIT_SWITCH": False,
+                "ELECTRICAL_POWER_LIMIT_VALUE": 0.0,
+                "ID_Einst_P155_PumpHeat_Max": 0,
+                "ID_Einst_P155_PumpHeatCtrl": 0,
+            },
+        )
+        descriptions = [d for d in (*NUMBER_SENSORS, *SWITCHES) if d.key == key]
+        assert descriptions, key
+        return any(gating.entity_active(coord, d) for d in descriptions)
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            SensorKey.ELECTRICAL_POWER_LIMITATION_SWITCH,
+            SensorKey.ELECTRICAL_POWER_LIMITATION_VALUE,
+            SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
+            SensorKey.PUMP_HEAT_CONTROL,
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("firmware", "active"),
+        [("V2.90.1", False), ("V2.88.3", False), ("V3.92.3", True)],
+    )
+    def test_series_decides(self, key, firmware, active):
+        assert self._active(firmware, key) is active
+
+
 class TestGateOnUnsetKey:
     """A derived entity (no register of its own) may declare a gate."""
 

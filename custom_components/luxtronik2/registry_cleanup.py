@@ -333,6 +333,13 @@ def _unsupported_reason(
     """Why this heat pump can never have the entity, or None if it might."""
     if register_beyond_block(coordinator.data, description.luxtronik_key):
         return "this controller does not provide its register"
+    # 0 = an unreadable firmware version: no evidence either way.
+    if (
+        description.firmware_series
+        and coordinator.firmware_series
+        and coordinator.firmware_series not in description.firmware_series
+    ):
+        return "this controller generation does not use it"
     if any(
         key == LC.C0078_MODEL_CODE and coordinator.gate_condition_fails(key, formula)
         for key, formula in description.exists_when
@@ -368,11 +375,11 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # parameter block never sends; on those they sit on "unavailable" for good.
 # The model-gated ones (Silent Mode outside SILENT_MODE_MODELS; the DHW
 # frequency and thermal power limits outside their inverter control, #941)
-# are the
-# same once the model rules them out. Neither can change while the
-# integration runs - the block length is the firmware's and the model is the
-# hardware's - so unlike a configuration gate there is nothing to come back
-# to. Permanent: a new model gate applies it again.
+# are the same once the model rules them out, and so are the entities a
+# controller generation never uses (the power limit and the pump settings on
+# series 2). None of these can change while the integration runs - the block
+# length and the series are the controller's and the model is the hardware's -
+# so unlike a configuration gate there is nothing to come back to. Permanent: a new model gate applies it again.
 #
 # Only acts on positive evidence: a recorded block that ends before the
 # register, or a model code that was read and rules the entity out. A model
