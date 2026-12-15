@@ -23,7 +23,7 @@ from functools import partial
 from homeassistant.const import EntityCategory
 
 from .const import (
-    AIR_INVERTER_MODELS,
+    SILENT_MODE_MODELS,
     DeviceKey,
     EntityGroup,
     LuxCalculation,
@@ -262,7 +262,7 @@ def _silent_mode_schedule(
         mode_selector_name="ID_Einst_SuSilence",
         # The selector stands in as the entity's own register (#738).
         luxtronik_key=LuxParameter.P1092_TIMER_PROGRAM_SILENT_MODE,
-        exists_when=((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LuxCalculation.C0078_MODEL_CODE, f"in {SILENT_MODE_MODELS}"),),
         active_mode=active_mode,
         row_names=_silent_mode_day(days[0]),
         mirror_row_names=tuple(_silent_mode_day(day) for day in days[1:]),

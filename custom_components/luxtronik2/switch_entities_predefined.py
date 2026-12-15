@@ -3,7 +3,7 @@
 from homeassistant.const import EntityCategory
 
 from .const import (
-    AIR_INVERTER_MODELS,
+    SILENT_MODE_MODELS,
     DeviceKey,
     LuxCalculation as LC,
     LuxMode,
@@ -57,7 +57,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         entity_category=EntityCategory.CONFIG,
         on_state="on",
         off_state="off",
-        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {SILENT_MODE_MODELS}"),),
     ),
     # endregion Main heatpump
     # region Heating

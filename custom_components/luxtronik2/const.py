@@ -485,6 +485,14 @@ AIR_INVERTER_MODELS: Final = (
     "77,81,82,85,87,88,89,90,LD9V,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V,"
     "LP21V,LP24V,LP31V,LPI4V,LPI7V,LPI10V,LP5V_SE,LP8V_SE"
 )
+# Models whose compressor control applies the silent mode (P1087). Firmware
+# V3.92.3 checks it in a helper shared by the LD9V control and both variants
+# of the second inverter generation (air and brine), so on top of the air
+# inverters this takes the LW V4 (84) and the SP...V brine inverters (97-100).
+# The MSW brine inverters never read it.
+SILENT_MODE_MODELS: Final = (
+    f"{AIR_INVERTER_MODELS},84,97,98,99,100,LW V4,SP4V,SP6V,SP12V,SP16V"
+)
 # endregion Lux Definitions
 
 

@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from luxtronik.parameters import Parameters
 from packaging.version import Version
+import pytest
 
 from conftest import make_coordinator
 import custom_components.luxtronik2 as luxtronik2
@@ -21,9 +22,9 @@ from custom_components.luxtronik2.binary_sensor_entities_predefined import (
     BINARY_SENSORS,
 )
 from custom_components.luxtronik2.const import (
-    AIR_INVERTER_MODELS,
     CONF_CALCULATIONS,
     CONF_PARAMETERS,
+    SILENT_MODE_MODELS,
     DeviceKey,
     LuxCalculation,
     LuxParameter,
@@ -487,11 +488,38 @@ class TestSilentMode:
 
     Every unit with a long enough parameter block returns these registers,
     brine and fixed-speed units included (they read off/week), so all three
-    are gated on the air inverter model list rather than on register
-    presence.
+    are gated on the models whose compressor control applies silent mode
+    rather than on register presence.
     """
 
-    _GATE = ((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),)
+    _GATE = ((LuxCalculation.C0078_MODEL_CODE, f"in {SILENT_MODE_MODELS}"),)
+
+    @pytest.mark.parametrize(
+        ("model", "expected"),
+        [
+            # Air inverters (#882), by name and by raw code.
+            ("LP8V", True),
+            (88, True),
+            ("LD9V", True),
+            # Firmware V3.92.3 applies it in the second inverter generation's
+            # air and brine control too: the LW V4 and the SP...V.
+            ("LW V4", True),
+            (84, True),
+            ("SP12V", True),
+            # The MSW brine inverter control never reads it.
+            ("MSW4-16", False),
+            # Fixed speed, and an unknown model code.
+            ("LD5", False),
+            (None, False),
+        ],
+    )
+    def test_models(self, model, expected):
+        coord = make_coordinator(
+            calculations={"ID_WEB_Code_WP_akt": model},
+            parameters={"SILENT_MODE": "off"},
+        )
+        switch = next(d for d in SWITCHES if d.key == SensorKey.SILENT_MODE)
+        assert gating.entity_active(coord, switch) is expected
 
     def test_switch(self):
         switch = next(d for d in SWITCHES if d.key == SensorKey.SILENT_MODE)
