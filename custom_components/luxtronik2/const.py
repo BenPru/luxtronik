@@ -476,14 +476,22 @@ LUX_MODELS_OTHER = ["CB", "CI", "CN", "CS"]
 # decoded name, for an `exists_when` "in" gate. Items are separated by
 # commas only - names may hold spaces ("LW SEC 2"). Gates the rpm compressor
 # sensor (C0238 cannot tell them while idle - an LP8V drops it to 0, #881)
-# and the silent mode (#882). rpm is confirmed on the LD9V, LW SEC 2, LP8V,
-# LP11V, LP16V and LW 8 (#913, which drops C0238 to 0 while idle too and has
-# a silent mode menu). The LW 12 is the LW 8's sibling in the firmware's type
+# and the fan sensors; SILENT_MODE_MODELS builds on it (#882). rpm is
+# confirmed on the LD9V, LW SEC 2, LP8V, LP11V, LP16V and LW 8 (#913, which
+# drops C0238 to 0 while idle too and has a silent mode menu). The LW 12 is the LW 8's sibling in the firmware's type
 # table. The other LP models are air inverters in that table (V3.92.3: codes
 # 91-96, 101-102); their names match once lux_overrides decodes those codes.
 AIR_INVERTER_MODELS: Final = (
     "77,81,82,85,87,88,89,90,LD9V,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V,"
     "LP21V,LP24V,LP31V,LPI4V,LPI7V,LPI10V,LP5V_SE,LP8V_SE"
+)
+# Models whose compressor control applies the silent mode (P1087). Firmware
+# V3.92.3 checks it in a helper shared by the LD9V control and both variants
+# of the second inverter generation (air and brine), so on top of the air
+# inverters this takes the LW V4 (84) and the SP...V brine inverters (97-100).
+# The MSW brine inverters never read it.
+SILENT_MODE_MODELS: Final = (
+    f"{AIR_INVERTER_MODELS},84,97,98,99,100,LW V4,SP4V,SP6V,SP12V,SP16V"
 )
 # MSW brine inverters, the only models whose compressor control reads the
 # manual DHW frequency (P1045, #941). Firmware V3.89.3: only

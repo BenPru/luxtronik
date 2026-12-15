@@ -5,9 +5,9 @@ from __future__ import annotations
 from homeassistant.const import EntityCategory
 
 from .const import (
-    AIR_INVERTER_MODELS,
     DAY_SELECTOR_OPTIONS,
     MK_HEATING_TYPES,
+    SILENT_MODE_MODELS,
     SMART_GRID_MODE_CODES,
     DeviceKey,
     LuxCalculation,
@@ -126,7 +126,7 @@ SELECT_ENTITIES: list[LuxtronikSelectEntityDescription] = [
         entity_category=EntityCategory.CONFIG,
         options=timer_program_options,
         raw_option_map=TIMER_PROGRAM_RAW_OPTIONS,
-        exists_when=((LuxCalculation.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LuxCalculation.C0078_MODEL_CODE, f"in {SILENT_MODE_MODELS}"),),
     ),
     LuxtronikSelectEntityDescription(
         key=SK.HEATING_MODE_SELECTOR,

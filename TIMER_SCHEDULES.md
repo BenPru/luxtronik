@@ -2,7 +2,7 @@
 
 Several circuits on the heat pump controller can be programmed with a weekly schedule directly on the controller (or its firmware's built-in web interface). This integration exposes those schedules as editable Home Assistant entities so they can be read and changed without touching the physical controller.
 
-Four circuits are wired up: **DHW (Bw)**, **heating (Hkr)**, the **ventilation module (Luf)** — as separate day and night schedules, see [Ventilation Timer Schedule](#ventilation-timer-schedule) — and the **DHW circulation pump (ZIP)**, plus an air inverter's **silent mode**. The remaining timer-program circuits — mixing circuits 1/2/3 (Mk1/Mk2/Mk3), pool (Swb), and the combined "all circuits" block — are still deferred; see [Extending to other circuits](#extending-to-other-circuits) below.
+Four circuits are wired up: **DHW (Bw)**, **heating (Hkr)**, the **ventilation module (Luf)** — as separate day and night schedules, see [Ventilation Timer Schedule](#ventilation-timer-schedule) — and the **DHW circulation pump (ZIP)**, plus an inverter's **silent mode**. The remaining timer-program circuits — mixing circuits 1/2/3 (Mk1/Mk2/Mk3), pool (Swb), and the combined "all circuits" block — are still deferred; see [Extending to other circuits](#extending-to-other-circuits) below.
 
 **A schedule window does not mean the same thing on every circuit.** On DHW it *blocks* heating; on the heating circuit it *raises* the circuit into day mode; on ventilation it *releases* a fan stage; on the circulation pump it *releases* the pump. Read your circuit's section below before programming it.
 
@@ -163,7 +163,7 @@ Writing a schedule from an automation is how to switch the pump on demand — se
 
 ## Silent Mode Timer Schedule
 
-**On the heat pump device**, and only on air-source inverters (Alpha Innotec LP…V/Hybrox, LD9V, LW SEC 2, LW 8, LW 12 and their rebrands, recognised by model code). Other units also report these settings but have no silent mode, so the entities are not created there. In silent mode the controller limits the fan and compressor speed, so the unit runs quieter at lower output.
+**On the heat pump device**, and only on the inverters whose compressor control applies silent mode (Alpha Innotec LP…V/Hybrox, LD9V, LW SEC 2, LW 8, LW 12, LW V4, the SP…V brine inverters and their rebrands, recognised by model code). Other units, the MSW brine inverters included, also report these settings but ignore them, so the entities are not created there. In silent mode the controller limits the fan and compressor speed, so the unit runs quieter at lower output.
 
 | Entity | Type | Description |
 |---|---|---|

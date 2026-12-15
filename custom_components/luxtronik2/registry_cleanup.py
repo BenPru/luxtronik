@@ -366,8 +366,9 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # Before 2026.08.11 every unit got the power and thermal output limitation
 # entities, whose registers (P1158 and up) a controller with a shorter
 # parameter block never sends; on those they sit on "unavailable" for good.
-# The model-gated ones (Silent Mode on anything but an air inverter; the DHW
-# frequency and thermal power limits outside their inverter control, #941) are the
+# The model-gated ones (Silent Mode outside SILENT_MODE_MODELS; the DHW
+# frequency and thermal power limits outside their inverter control, #941)
+# are the
 # same once the model rules them out. Neither can change while the
 # integration runs - the block length is the firmware's and the model is the
 # hardware's - so unlike a configuration gate there is nothing to come back
@@ -376,7 +377,8 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # Only acts on positive evidence: a recorded block that ends before the
 # register, or a model code that was read and rules the entity out. A model
 # condition is trusted as written: a model missing from a list such as
-# AIR_INVERTER_MODELS (LW V4, code 84, is unclassified) loses those entries
+# AIR_INVERTER_MODELS (LW V4, code 84, is still unclassified for the rpm
+# sensors) loses those entries
 # here, and a later correction of the list brings the entities back without
 # the user's customisations. The gate already keeps them off such a unit, so
 # what is lost is only an entry that was "unavailable" anyway.
