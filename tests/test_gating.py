@@ -1204,7 +1204,8 @@ class TestSeries3And4OnlySettings:
     """Settings no series 1 or 2 control code reads (V1.88.3, V1.90.1,
     V2.88.3, V2.90.1).
 
-    Series 4 was not analysed and keeps them.
+    Series 4 keeps them: V4.81.3 reads the pump settings (its block ends
+    before the power limit).
 
     V1.88.3, V1.90.x and V2.90.x units return the power limit registers, and
     series 1 and 2 units return the P155 pump settings (mostly 0), so only the
@@ -1247,8 +1248,48 @@ class TestSeries3And4OnlySettings:
             ("V1.90.0", False),
             # Buderus B1.xx parses as series 1, and predates both features.
             ("B1.52", False),
-            # Series 4 was not checked (V4.81.3 carries P1032/P1033 = 100/1).
+            # V4.81.3 reads the pump settings in its HZ-IO pump control; its
+            # block ends at 1152, before the power limit.
             ("V4.81.3", True),
+        ],
+    )
+    def test_series_decides(self, key, firmware, active):
+        assert self._active(firmware, key) is active
+
+
+class TestExtraDhwOnSeries2And3:
+    """The extra hot water settings (P1146/P1147): no series 1 code reads
+    them (V1.88.3, V1.90.1), nor series 4 code (V4.81.3); V2.90.1 does.
+    V1.90.x returns them at their defaults, V4.81.3 as 0.0, V1.73 with
+    unrelated values (650 / 7200).
+    """
+
+    @staticmethod
+    def _active(firmware: str, key: SensorKey) -> bool:
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": firmware},
+            parameters={"Extra_DHW_target_temp": 55.0, "Extra_DHW_duration": 2.0},
+        )
+        descriptions = [d for d in NUMBER_SENSORS if d.key == key]
+        assert descriptions, key
+        # The settings sit on the hot water device; fit one.
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            return any(gating.entity_active(coord, d) for d in descriptions)
+
+    @pytest.mark.parametrize(
+        "key", [SensorKey.EXTRA_DHW_TARGET_TEMPERATURE, SensorKey.EXTRA_DHW_DURATION]
+    )
+    @pytest.mark.parametrize(
+        ("firmware", "active"),
+        [
+            ("V1.90.1", False),
+            ("V1.73", False),
+            # Buderus B1.xx parses as series 1.
+            ("B1.52", False),
+            ("V2.90.1", True),
+            ("V3.92.3", True),
+            # No series 4 code reads them either (V4.81.3 returns 0.0).
+            ("V4.81.3", False),
         ],
     )
     def test_series_decides(self, key, firmware, active):

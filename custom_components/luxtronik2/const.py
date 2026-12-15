@@ -501,6 +501,14 @@ SILENT_MODE_MODELS: Final = (
 MSW_INVERTER_MODELS: Final = (
     "74,75,78,79,80,86,MSW2-6S,MSW4-16,MSW3-12,MSW3-12S,MSW2-9S,MSW1-4S"
 )
+# Controller generations (firmware major digit) from series 3 on. Settings no
+# series 1 or 2 code reads (V1.88.3, V1.90.1, V2.88.3, V2.90.1) gate on this;
+# V4.81.3 reads them (the pump settings in its HZ-IO pump control). Buderus
+# B1.xx parses as series 1.
+FIRMWARE_SERIES_3_AND_4: Final = (3, 4)
+# Controller generations 2 and 3. Settings neither series 1 (V1.88.3, V1.90.1)
+# nor series 4 (V4.81.3) code reads gate on this; V2.90.1 reads them.
+FIRMWARE_SERIES_2_AND_3: Final = (2, 3)
 # The firmware's second inverter generation ("hpgen2", P200 control): LW 8,
 # LW 12, LW V4, the LP…V air inverters (sold as Hybrox: a Hybrox 16 reports
 # LP16V, #819) and the SP…V brine inverters. Only this control applies the
@@ -508,10 +516,6 @@ MSW_INVERTER_MODELS: Final = (
 # registers in its compressor speed limits alone, and its board detection
 # assigns exactly these codes. LPI4V-LPI10V (94-96) are assigned nowhere;
 # they are listed as LP models.
-# Controller generations (firmware major digit) from series 3 on. Settings no
-# series 1 or 2 code reads (V1.88.3, V1.90.1, V2.88.3, V2.90.1) gate on this;
-# series 4 was not checked and keeps them. Buderus B1.xx parses as series 1.
-FIRMWARE_SERIES_3_AND_4: Final = (3, 4)
 HPGEN2_MODELS: Final = (
     "81,82,84,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,"
     "LW 8,LW 12,LW V4,LP5V,LP8V,LP11V,LP16V,LP21V,LP24V,LP31V,LPI4V,LPI7V,"
