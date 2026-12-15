@@ -377,9 +377,11 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # frequency and thermal power limits outside their inverter control, #941)
 # are the same once the model rules them out, and so are the entities a
 # controller generation never uses (the power limit and the pump settings on
-# series 1 and 2). None of these can change while the integration runs - the block
-# length and the series are the controller's and the model is the hardware's -
-# so unlike a configuration gate there is nothing to come back to.
+# series 1 and 2, the extra hot water settings on series 1 and 4, the Smart
+# Grid offsets and the energy input on series 4). None of these can change
+# while the integration runs - the block length and the series are the
+# controller's and the model is the hardware's - so unlike a configuration
+# gate there is nothing to come back to.
 # Permanent: a new model gate applies it again.
 #
 # Only acts on positive evidence: a recorded block that ends before the

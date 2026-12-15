@@ -1300,7 +1300,8 @@ class TestNotOnSeries4Settings:
     """Registers no series 4 code reads (V4.81.3, a separate code line): the
     Smart Grid offsets (P1120-P1122; V4 reads the mode, P1030, but never the
     offsets) and the heating and DHW energy input (P1136/P1137, returned as
-    0.0 for good). Series 1-3 read them all.
+    0.0 for good). Series 1-3 have code for them all (V1.90.1 saves the
+    energy input with the same routine as V2.90.1).
     """
 
     @staticmethod

@@ -510,7 +510,7 @@ FIRMWARE_SERIES_3_AND_4: Final = (3, 4)
 # nor series 4 (V4.81.3) code reads gate on this; V2.90.1 reads them.
 FIRMWARE_SERIES_2_AND_3: Final = (2, 3)
 # Controller generations 1 to 3. Settings no series 4 code reads (V4.81.3, a
-# separate code line) gate on this; series 1-3 read them.
+# separate code line) gate on this; series 1-3 code reads or writes them.
 FIRMWARE_SERIES_1_TO_3: Final = (1, 2, 3)
 # The firmware's second inverter generation ("hpgen2", P200 control): LW 8,
 # LW 12, LW V4, the LP…V air inverters (sold as Hybrox: a Hybrox 16 reports
