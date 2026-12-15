@@ -493,6 +493,26 @@ AIR_INVERTER_MODELS: Final = (
 SILENT_MODE_MODELS: Final = (
     f"{AIR_INVERTER_MODELS},84,97,98,99,100,LW V4,SP4V,SP6V,SP12V,SP16V"
 )
+# MSW brine inverters, the only models whose compressor control reads the
+# manual DHW frequency (P1045, #941). Firmware V3.89.3: only
+# MSW_InverterControl reads it, for isMSW_Inverter = codes 74, 75, 78-80 and
+# 86; the LD9V (77) charges DHW at a fixed heating power instead. V3.92.3
+# reads it in the same control only, run by the MSW's MAX-IO board.
+MSW_INVERTER_MODELS: Final = (
+    "74,75,78,79,80,86,MSW2-6S,MSW4-16,MSW3-12,MSW3-12S,MSW2-9S,MSW1-4S"
+)
+# The firmware's second inverter generation ("hpgen2", P200 control): LW 8,
+# LW 12, LW V4, the LP…V air inverters (sold as Hybrox: a Hybrox 16 reports
+# LP16V, #819) and the SP…V brine inverters. Only this control applies the
+# thermal power limitation (P1175-P1179, #941): firmware V3.92.3 reads those
+# registers in its compressor speed limits alone, and its board detection
+# assigns exactly these codes. LPI4V-LPI10V (94-96) are assigned nowhere;
+# they are listed as LP models.
+HPGEN2_MODELS: Final = (
+    "81,82,84,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,"
+    "LW 8,LW 12,LW V4,LP5V,LP8V,LP11V,LP16V,LP21V,LP24V,LP31V,LPI4V,LPI7V,"
+    "LPI10V,SP4V,SP6V,SP12V,SP16V,LP5V_SE,LP8V_SE"
+)
 # endregion Lux Definitions
 
 

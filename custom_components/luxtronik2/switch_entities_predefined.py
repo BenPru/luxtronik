@@ -3,6 +3,7 @@
 from homeassistant.const import EntityCategory
 
 from .const import (
+    HPGEN2_MODELS,
     SILENT_MODE_MODELS,
     DeviceKey,
     LuxCalculation as LC,
@@ -45,6 +46,8 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         key=SensorKey.THERMAL_POWER_LIMITATION_SWITCH,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1175_THERMAL_POWER_LIMIT_SWITCH,
+        # Only the second inverter generation applies it (#941).
+        exists_when=((LC.C0078_MODEL_CODE, f"in {HPGEN2_MODELS}"),),
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
     ),
