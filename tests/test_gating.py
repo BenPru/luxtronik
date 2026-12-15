@@ -1200,6 +1200,61 @@ class TestInverterControlGates:
         assert {codes[code] for code in listed_codes} == listed_names
 
 
+class TestSeries3And4OnlySettings:
+    """Settings no series 1 or 2 control code reads (V1.88.3, V1.90.1,
+    V2.88.3, V2.90.1).
+
+    Series 4 was not analysed and keeps them.
+
+    V1.88.3, V1.90.x and V2.90.x units return the power limit registers, and
+    series 1 and 2 units return the P155 pump settings (mostly 0), so only the
+    controller generation tells.
+    """
+
+    @staticmethod
+    def _active(firmware: str, key: SensorKey) -> bool:
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": firmware},
+            parameters={
+                "POWER_LIMIT_SWITCH": False,
+                "ELECTRICAL_POWER_LIMIT_VALUE": 0.0,
+                "ID_Einst_P155_PumpHeat_Max": 0,
+                "ID_Einst_P155_PumpHeatCtrl": 0,
+            },
+        )
+        descriptions = [d for d in (*NUMBER_SENSORS, *SWITCHES) if d.key == key]
+        assert descriptions, key
+        return any(gating.entity_active(coord, d) for d in descriptions)
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            SensorKey.ELECTRICAL_POWER_LIMITATION_SWITCH,
+            SensorKey.ELECTRICAL_POWER_LIMITATION_VALUE,
+            SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
+            SensorKey.PUMP_HEAT_CONTROL,
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("firmware", "active"),
+        [
+            ("V2.90.1", False),
+            ("V2.88.3", False),
+            ("V3.92.3", True),
+            # V1 shows the pump settings in a menu only; a V1.90.0 unit's
+            # P1032 = 40 was set there and is never applied.
+            ("V1.90.1", False),
+            ("V1.90.0", False),
+            # Buderus B1.xx parses as series 1, and predates both features.
+            ("B1.52", False),
+            # Series 4 was not checked (V4.81.3 carries P1032/P1033 = 100/1).
+            ("V4.81.3", True),
+        ],
+    )
+    def test_series_decides(self, key, firmware, active):
+        assert self._active(firmware, key) is active
+
+
 class TestGateOnUnsetKey:
     """A derived entity (no register of its own) may declare a gate."""
 

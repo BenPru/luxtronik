@@ -751,13 +751,19 @@ class TestRemoveUnsupportedEntities:
         )
 
     @classmethod
-    def _coordinator(cls, model, *, short_block=True, record_count=True):
+    def _coordinator(
+        cls, model, *, short_block=True, record_count=True, firmware="V3.92.3"
+    ):
         parameters = {
             "ID_Ba_Hz_akt": "Automatic",
             "SILENT_MODE": "off",
             **dict.fromkeys(cls._POWER_LIMIT_PARAMETERS, 0),
+            "ID_Einst_P155_PumpHeat_Max": 0,
+            "ID_Einst_P155_PumpHeatCtrl": 0,
         }
-        calculations = {} if model is None else {"ID_WEB_Code_WP_akt": model}
+        calculations = {"ID_WEB_SoftStand": firmware}
+        if model is not None:
+            calculations["ID_WEB_Code_WP_akt"] = model
         count = 2 if short_block else len(parameters)
         hass = MagicMock()
         client = MagicMock()
@@ -804,6 +810,38 @@ class TestRemoveUnsupportedEntities:
     async def test_keeps_everything_on_a_full_block_air_inverter(self):
         coord = self._coordinator("LP8V", short_block=False)
         assert await self._removed(coord, self._REGISTERED) == set()
+
+    _SERIES_3_AND_4_ONLY = {
+        "number.luxtronik2_electrical_power_limitation_value",
+        "switch.luxtronik2_electrical_power_limitation_switch",
+        "number.luxtronik2_heating_maximum_circulation_pump_speed",
+        "switch.luxtronik2_pump_heat_control",
+    }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("firmware", ["V2.90.1", "V1.90.1", "B1.52"])
+    async def test_removes_what_series_1_and_2_never_use(self, firmware):
+        # A V1.90.x/V2.90.x unit returns every register; the generation rules
+        # out the power limit and the P155 pump settings.
+        coord = self._coordinator("LD5", short_block=False, firmware=firmware)
+        registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
+        assert await self._removed(coord, registered) == self._SERIES_3_AND_4_ONLY
+
+    @pytest.mark.asyncio
+    async def test_keeps_series_3_settings_without_a_readable_firmware(self):
+        coord = self._coordinator("LD5", short_block=False, firmware="invalid")
+        registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
+        assert await self._removed(coord, registered) == set()
+
+    @pytest.mark.parametrize(
+        ("model", "firmware"),
+        [("LP8V", "V3.92.3"), ("LD7", "V4.81.3")],
+    )
+    @pytest.mark.asyncio
+    async def test_keeps_the_settings_on_series_3_and_4(self, model, firmware):
+        coord = self._coordinator(model, short_block=False, firmware=firmware)
+        registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
+        assert await self._removed(coord, registered) == set()
 
     @pytest.mark.asyncio
     async def test_keeps_everything_without_evidence(self):

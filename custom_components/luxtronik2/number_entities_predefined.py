@@ -16,6 +16,7 @@ from packaging.version import Version
 from .const import (
     DEFAULT_DHW_MAX_TEMPERATURE,
     DEFAULT_DHW_MIN_TEMPERATURE,
+    FIRMWARE_SERIES_3_AND_4,
     HPGEN2_MODELS,
     MK_HEATING_TYPES,
     MSW_INVERTER_MODELS,
@@ -132,6 +133,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.ELECTRICAL_POWER_LIMITATION_VALUE,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1159_POWER_LIMIT_VALUE,
+        # V1.88.3, V1.90.x and V2.90.x return the register, but no series 1 or 2
+        # code reads it.
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -439,6 +443,9 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
         luxtronik_key=LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
         exists_when=((LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED, "exists"),),
+        # Series 1 and 2 firmware only shows the pump settings in a menu; no
+        # control code reads them (V1.88.3, V1.90.1, V2.88.3, V2.90.1).
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         device_key=DeviceKey.heating,
         native_unit_of_measurement=PERCENTAGE,
         native_min_value=0,
