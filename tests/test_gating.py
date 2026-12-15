@@ -1255,6 +1255,44 @@ class TestSeries3And4OnlySettings:
         assert self._active(firmware, key) is active
 
 
+class TestExtraDhwFromSeries2:
+    """The extra hot water settings (P1146/P1147): no series 1 code reads
+    them (V1.88.3, V1.90.1), V2.90.1 does. V1.90.x returns them at their
+    defaults, V1.73 with unrelated values (650 / 7200).
+    """
+
+    @staticmethod
+    def _active(firmware: str, key: SensorKey) -> bool:
+        coord = make_coordinator(
+            calculations={"ID_WEB_SoftStand": firmware},
+            parameters={"Extra_DHW_target_temp": 55.0, "Extra_DHW_duration": 2.0},
+        )
+        descriptions = [d for d in NUMBER_SENSORS if d.key == key]
+        assert descriptions, key
+        # The settings sit on the hot water device; fit one.
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            return any(gating.entity_active(coord, d) for d in descriptions)
+
+    @pytest.mark.parametrize(
+        "key", [SensorKey.EXTRA_DHW_TARGET_TEMPERATURE, SensorKey.EXTRA_DHW_DURATION]
+    )
+    @pytest.mark.parametrize(
+        ("firmware", "active"),
+        [
+            ("V1.90.1", False),
+            ("V1.73", False),
+            # Buderus B1.xx parses as series 1.
+            ("B1.52", False),
+            ("V2.90.1", True),
+            ("V3.92.3", True),
+            # Series 4 was not checked.
+            ("V4.81.3", True),
+        ],
+    )
+    def test_series_decides(self, key, firmware, active):
+        assert self._active(firmware, key) is active
+
+
 class TestGateOnUnsetKey:
     """A derived entity (no register of its own) may declare a gate."""
 
