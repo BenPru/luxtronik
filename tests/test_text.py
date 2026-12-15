@@ -273,10 +273,10 @@ class TestTimerScheduleTable:
                 continue  # declaration tested in test_predefined_entities
             if d.mode_selector_name == "ID_Einst_SuZIP_akt":
                 assert d.luxtronik_key == LP.P0506_TIMER_PROGRAM_CIRCULATION
-                assert d.entity_active == ((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),)
+                assert d.exists_when == ((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),)
             else:
                 assert d.luxtronik_key == LP.UNSET, d.key
-                assert d.entity_active == (), d.key
+                assert d.exists_when == (), d.key
 
     def test_every_row_is_a_pair_or_a_packed_register(self):
         for d in TIMER_SCHEDULE_ENTITIES:
@@ -957,7 +957,6 @@ class TestActiveScheduleDescriptions:
         )
         coord = _mock_coordinator(data)
         coord.config_entry.options = {CONF_DISABLED_ENTITY_GROUPS: ["schedules_dhw"]}
-        coord.entity_supported.return_value = True
         coord.entity_active.side_effect = lambda description: (
             LuxtronikCoordinator.entity_active(coord, description)
         )

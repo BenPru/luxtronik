@@ -327,7 +327,7 @@ class TestTimerProgramSelects:
         assert description.luxtronik_key == LuxParameter.P0506_TIMER_PROGRAM_CIRCULATION
         assert description.device_key is DeviceKey.circulation_pump
         assert description.options == ["week", "weekday_weekend", "daily"]
-        assert description.entity_active == (
+        assert description.exists_when == (
             (LuxParameter.P0085_DHW_CHARGING_PUMP, "!= 1"),
         )
 

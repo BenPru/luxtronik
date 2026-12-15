@@ -16,14 +16,14 @@ from homeassistant.const import (
 )
 import pytest
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator, make_coordinator_data
+from custom_components.luxtronik2 import gating
 from custom_components.luxtronik2.const import (
     CONF_HA_SENSOR_PREFIX,
     CONF_MAX_DATA_LENGTH,
     DEFAULT_MAX_DATA_LENGTH,
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
-    DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
     DeviceKey,
     LuxParameter as LP,
@@ -33,7 +33,6 @@ from custom_components.luxtronik2.const import (
 )
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.model import (
-    LuxtronikCoordinatorData,
     LuxtronikEntityAttributeDescription,
     LuxtronikNumberDescription,
 )
@@ -87,27 +86,6 @@ def _make_number_entity(data=None, description=None):
     entity = LuxtronikNumberEntity(hass, entry, coord, description, DeviceKey.heating)
     _patch_entity(entity)
     return entity
-
-
-def _make_coordinator_direct(data=None):
-    """Create a real coordinator with data."""
-    coord = object.__new__(LuxtronikCoordinator)
-    coord._lock = MagicMock()
-    coord.hass = MagicMock()
-    coord.client = MagicMock()
-    coord._config = {"host": "1.2.3.4", "port": 8889}
-    coord.device_infos = {}
-    coord.async_request_refresh = MagicMock()
-    coord.async_refresh = MagicMock()
-    coord.update_interval = DEFAULT_UPDATE_INTERVAL
-    if data is None:
-        data = LuxtronikCoordinatorData(
-            parameters={"ID_WEB_WP_BZ_akt": (0, 0)},
-            calculations={"ID_WEB_WP_BZ_akt": (0, 0)},
-            visibilities={"ID_WEB_Sichtbar_Solar": (0, 1)},
-        )
-    coord.data = data
-    return coord
 
 
 # ===========================================================================
@@ -626,9 +604,7 @@ class TestEfficiencyPump:
 
 def _coord_on_firmware(version: str) -> LuxtronikCoordinator:
     """Build a real coordinator reporting `version` as its firmware."""
-    return _make_coordinator_direct(
-        make_coordinator_data(calculations={"ID_WEB_SoftStand": version})
-    )
+    return make_coordinator(calculations={"ID_WEB_SoftStand": version})
 
 
 @pytest.mark.parametrize(
@@ -681,7 +657,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
         desc = _number_desc(
             SensorKey.DHW_TARGET_TEMPERATURE, LP.P0105_DHW_TARGET_TEMPERATURE
         )
-        assert coord._is_version_not_compatible(desc) is False
+        assert gating.firmware_incompatible(coord, desc) is False
 
     def test_dhw_target_legacy_register_hidden_on_v1(self):
         """P0002 is the pre-88.3 setpoint; a V1.90.1 unit must not get it."""
@@ -689,7 +665,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
         desc = _number_desc(
             SensorKey.DHW_TARGET_TEMPERATURE, LP.P0002_DHW_TARGET_TEMPERATURE
         )
-        assert coord._is_version_not_compatible(desc) is True
+        assert gating.firmware_incompatible(coord, desc) is True
 
     def test_dhw_target_legacy_register_active_on_v2_below_cutover(self):
         """A V2.88.0 unit predates the 88.3 change and keeps P0002."""
@@ -697,7 +673,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
         desc = _number_desc(
             SensorKey.DHW_TARGET_TEMPERATURE, LP.P0002_DHW_TARGET_TEMPERATURE
         )
-        assert coord._is_version_not_compatible(desc) is False
+        assert gating.firmware_incompatible(coord, desc) is False
 
     def test_dhw_target_modern_register_still_active_on_v3(self):
         """Regression guard: the V3 behaviour the absolute gates got right."""
@@ -705,7 +681,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
         desc = _number_desc(
             SensorKey.DHW_TARGET_TEMPERATURE, LP.P0105_DHW_TARGET_TEMPERATURE
         )
-        assert coord._is_version_not_compatible(desc) is False
+        assert gating.firmware_incompatible(coord, desc) is False
 
     def test_dhw_target_legacy_register_named_as_coverage_value(self):
         """Below 88.3 the entity is P0002 "Deckung WP", which the controller
@@ -732,18 +708,20 @@ class TestFirmwareGatesAreSeriesAgnostic:
         """
         coord = _coord_on_firmware("V1.90.0")
         assert (
-            coord._is_version_not_compatible(
+            gating.firmware_incompatible(
+                coord,
                 _number_desc(
                     SensorKey.DHW_TARGET_TEMPERATURE, LP.P0105_DHW_TARGET_TEMPERATURE
-                )
+                ),
             )
             is False
         )
         assert (
-            coord._is_version_not_compatible(
+            gating.firmware_incompatible(
+                coord,
                 _number_desc(
                     SensorKey.DHW_TARGET_TEMPERATURE, LP.P0002_DHW_TARGET_TEMPERATURE
-                )
+                ),
             )
             is True
         )
@@ -781,7 +759,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
             LP.P0110_COOLING_OUTDOOR_TEMP_THRESHOLD,
             native_min_value=10.0,
         )
-        assert coord._is_version_not_compatible(desc) is False
+        assert gating.firmware_incompatible(coord, desc) is False
 
     def test_cooling_threshold_narrow_range_hidden_on_v2(self):
         """The pre-92.1 variant spans 18-30 C and must not reach V2.92.1."""
@@ -791,7 +769,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
             LP.P0110_COOLING_OUTDOOR_TEMP_THRESHOLD,
             native_min_value=18.0,
         )
-        assert coord._is_version_not_compatible(desc) is True
+        assert gating.firmware_incompatible(coord, desc) is True
 
     @pytest.mark.parametrize(
         "firmware",
@@ -838,7 +816,7 @@ class TestFirmwareGatesAreSeriesAgnostic:
         ):
             variants = [d for d in NUMBER_SENSORS if d.key == key]
             assert len(variants) == 2, f"{key} is no longer a gated pair"
-            active = [d for d in variants if not coord._is_version_not_compatible(d)]
+            active = [d for d in variants if not gating.firmware_incompatible(coord, d)]
             assert len(active) == 1, (
                 f"{key} on {firmware}: {len(active)} active variants, expected 1"
             )

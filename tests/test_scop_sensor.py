@@ -7,7 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator, make_coordinator_data
+from custom_components.luxtronik2 import gating
 from custom_components.luxtronik2.base import LuxtronikEntity
 from custom_components.luxtronik2.const import (
     CONF_HA_SENSOR_PREFIX,
@@ -132,7 +133,7 @@ class TestScopDescriptions:
 
     def test_every_description_excludes_twin_units(self):
         for descr in SENSORS_SCOP:
-            assert (LP.P1010_IS_TWIN, "== 0") in descr.entity_active, descr.key
+            assert (LP.P1010_IS_TWIN, "== 0") in descr.exists_when, descr.key
 
     def test_devices_follow_the_circuit(self):
         device = {
@@ -150,9 +151,7 @@ class TestScopDescriptions:
 
 
 def _gate_coordinator(**parameters) -> LuxtronikCoordinator:
-    coord = object.__new__(LuxtronikCoordinator)
-    coord.config_entry = None  # set by DataUpdateCoordinator.__init__
-    coord.data = make_coordinator_data(
+    return make_coordinator(
         parameters={
             "ID_Einst_isTwin": 0,
             "HEAT_ENERGY_INPUT": 2700.0,
@@ -160,15 +159,12 @@ def _gate_coordinator(**parameters) -> LuxtronikCoordinator:
             **parameters,
         }
     )
-    return coord
 
 
 def _active_keys(coord: LuxtronikCoordinator) -> set[SensorKey]:
     with (
-        patch.object(
-            LuxtronikCoordinator, "_is_version_not_compatible", return_value=False
-        ),
-        patch.object(LuxtronikCoordinator, "device_key_active", return_value=True),
+        patch.object(gating, "firmware_incompatible", return_value=False),
+        patch.object(gating, "device_key_active", return_value=True),
     ):
         return {d.key for d in SENSORS_SCOP if coord.entity_active(d)}
 

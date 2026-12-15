@@ -252,7 +252,7 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         # -50 is the unwired-sensor reading (a V1.77 L1A without it).
-        entity_active=((LC.C0019_HEAT_SOURCE_INPUT_TEMPERATURE, "!= -50.0"),),
+        exists_when=((LC.C0019_HEAT_SOURCE_INPUT_TEMPERATURE, "!= -50.0"),),
     ),
     descr(
         key=SensorKey.OUTDOOR_TEMPERATURE,
@@ -289,7 +289,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_IMPULSES,
         luxtronik_key=LC.C0059_COMPRESSOR2_IMPULSES,
-        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
@@ -298,7 +298,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_OPERATION_HOURS,
         luxtronik_key=LC.C0058_COMPRESSOR2_OPERATION_HOURS,
-        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
@@ -351,7 +351,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.SUCTION_COMPRESSOR_TEMPERATURE,
         luxtronik_key=LC.C0176_SUCTION_COMPRESSOR_TEMPERATURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -359,7 +359,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.SUCTION_EVAPORATOR_TEMPERATURE,
         luxtronik_key=LC.C0175_SUCTION_EVAPORATOR_TEMPERATURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -367,7 +367,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR_HEATING_TEMPERATURE,
         luxtronik_key=LC.C0177_COMPRESSOR_HEATING_TEMPERATURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -375,7 +375,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.OVERHEATING_TEMPERATURE,
         luxtronik_key=LC.C0178_OVERHEATING_TEMPERATURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -383,7 +383,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.OVERHEATING_TARGET_TEMPERATURE,
         luxtronik_key=LC.C0179_OVERHEATING_TARGET_TEMPERATURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -391,7 +391,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.HIGH_PRESSURE,
         luxtronik_key=LC.C0180_HIGH_PRESSURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
@@ -399,7 +399,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.LOW_PRESSURE,
         luxtronik_key=LC.C0181_LOW_PRESSURE,
-        entity_active=_LIN_GATE,
+        exists_when=_LIN_GATE,
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
@@ -429,7 +429,7 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        entity_active=((LP.P1059_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER, "!= 0.0"),),
+        exists_when=((LP.P1059_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER, "!= 0.0"),),
         # Register unit differs by controller generation - see
         # AUX_HEATER_ENERGY_FACTOR_BY_SERIES for the measurements behind each.
         factor_by_firmware_series=AUX_HEATER_ENERGY_FACTOR_BY_SERIES,
@@ -442,7 +442,7 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        entity_active=((LP.P1140_SECOND_HEAT_GENERATOR_AMOUNT_COUNTER, "!= 0.0"),),
+        exists_when=((LP.P1140_SECOND_HEAT_GENERATOR_AMOUNT_COUNTER, "!= 0.0"),),
         # Shares 1059's scale, by analogy rather than by measurement: it is
         # the same physical element on the same controller. Giving it its own
         # scale would make a unit's total jump at the handover between the
@@ -454,7 +454,7 @@ SENSORS: list[descr] = [
         # while the handover itself was watched happening on one MSW4-16
         # during V3.92.1 (0 -> 330 -> 841). So the register starting to count
         # looks like series-3 firmware behaviour rather than something the
-        # older lines have yet to do, and `entity_active` keeps the
+        # older lines have yet to do, and `exists_when` keeps the
         # entity from existing at all while it reads 0 - a wrong series-1 or
         # series-2 factor here cannot reach a user unless a generation that
         # has never counted starts to.
@@ -523,7 +523,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LC.C0160_VENTILATION_EXHAUST_AIR_TEMPERATURE, "!= 5.0"),),
+        exists_when=((LC.C0160_VENTILATION_EXHAUST_AIR_TEMPERATURE, "!= 5.0"),),
     ),
     # VZU/VAB are analog fan outputs, so they carry the modulation level a
     # binary sensor would discard. Same per-mille encoding as the analog
@@ -567,7 +567,7 @@ SENSORS: list[descr] = [
     #
     # Gated on the ventilation device rather than the ID_Visi_Einst_Luf_*
     # flags: those are the same flag family that reads 0 on a working module,
-    # which is why has_ventilation ignores them (see coordinator).
+    # which is why gating.has_ventilation ignores them.
     descr(
         key=SensorKey.VENTILATION_STAGE_HUMIDITY_PROTECTION,
         device_key=DeviceKey.ventilation,
@@ -603,7 +603,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CURRENT_HEAT_OUTPUT,
         luxtronik_key=LC.C0257_CURRENT_HEAT_OUTPUT,
-        entity_active=((LC.C0257_CURRENT_HEAT_OUTPUT, "exists"),),
+        exists_when=((LC.C0257_CURRENT_HEAT_OUTPUT, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.POWER,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -626,7 +626,7 @@ SENSORS: list[descr] = [
         # set while its brine inverters idle; P0975 reads 0 on every brine
         # inverter, 2 on every air one. `!= 2` rather than `== 0`, so an
         # unseen P0975 value still gets this sensor.
-        entity_active=(
+        exists_when=(
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
         ),
@@ -644,7 +644,7 @@ SENSORS: list[descr] = [
         # idle LP8V reads C0238 = 0, so a start while idle used to miss the
         # sensor for the whole session (#881). P0975 is a setting, not a
         # state, and keeps this exclusive with the frequency sensor.
-        entity_active=(
+        exists_when=(
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         ),
@@ -659,7 +659,7 @@ SENSORS: list[descr] = [
         # above. Shares the key with the model-gated one, so the gates must
         # exclude each other. A model code the table cannot decode reads None,
         # which fails `not_in` too: such a unit gets no rpm sensor.
-        entity_active=(
+        exists_when=(
             (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
@@ -674,7 +674,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         native_precision=0,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     # The refrigerant circuit of an air inverter (#910). 232/233 are the
     # saturation temperatures at low and high pressure (firmware
@@ -691,7 +691,7 @@ SENSORS: list[descr] = [
         factor=0.1,
         native_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     descr(
         key=SensorKey.CONDENSATION_TEMPERATURE,
@@ -702,7 +702,7 @@ SENSORS: list[descr] = [
         factor=0.1,
         native_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     descr(
         key=SensorKey.LIQUID_LINE_TEMPERATURE_1,
@@ -713,7 +713,7 @@ SENSORS: list[descr] = [
         factor=0.1,
         native_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {_TFL1_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {_TFL1_MODELS}"),),
     ),
     descr(
         key=SensorKey.LIQUID_LINE_TEMPERATURE_2,
@@ -724,7 +724,7 @@ SENSORS: list[descr] = [
         factor=0.1,
         native_precision=1,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {_TFL2_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {_TFL2_MODELS}"),),
     ),
     # The flow (Vorlauf) target the controller steers for, firmware global
     # TVL_Soll (#910). It reads on series-3 brine units too; air inverters
@@ -736,7 +736,7 @@ SENSORS: list[descr] = [
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_precision=1,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     # The heat-source fan of an air unit (#874), C0184. Non-zero in the corpus
     # only on air inverters, 0 on every brine and fixed-speed unit, hence the
@@ -761,7 +761,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         native_precision=0,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {_FAN_RPM_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {_FAN_RPM_MODELS}"),),
     ),
     descr(
         key=SensorKey.FAN_SPEED,
@@ -772,7 +772,7 @@ SENSORS: list[descr] = [
         entity_registry_enabled_default=False,
         # A listed model is an air inverter, so unlike the compressor speed
         # no P0975 check: there is no Hz counterpart to stay exclusive with.
-        entity_active=(
+        exists_when=(
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
             (LC.C0078_MODEL_CODE, f"not_in {_FAN_RPM_MODELS},{_FAN_VOLT_MODELS}"),
         ),
@@ -784,7 +784,7 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         native_precision=0,
         entity_registry_enabled_default=False,
-        entity_active=(
+        exists_when=(
             (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
@@ -799,12 +799,12 @@ SENSORS: list[descr] = [
         factor=0.1,
         native_precision=1,
         entity_registry_enabled_default=False,
-        entity_active=((LC.C0078_MODEL_CODE, f"in {_FAN_VOLT_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {_FAN_VOLT_MODELS}"),),
     ),
     descr(
         key=SensorKey.PUMP_FLOW_DELTA_TARGET,
         luxtronik_key=LC.C0239_PUMP_FLOW_DELTA_TARGET,
-        entity_active=((LC.C0239_PUMP_FLOW_DELTA_TARGET, "exists"),),
+        exists_when=((LC.C0239_PUMP_FLOW_DELTA_TARGET, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -813,7 +813,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA,
         luxtronik_key=LC.C0240_PUMP_FLOW_DELTA,
-        entity_active=((LC.C0240_PUMP_FLOW_DELTA, "exists"),),
+        exists_when=((LC.C0240_PUMP_FLOW_DELTA, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -838,7 +838,7 @@ SENSORS: list[descr] = [
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
         translation_key_name="heating_pump_pwm",
-        entity_active=((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),),
+        exists_when=((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         factor_by_firmware_series=MappingProxyType({3: 0.1}),
@@ -848,7 +848,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
-        entity_active=((LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),),
+        exists_when=((LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
@@ -856,7 +856,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_PWM,
         luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
-        entity_active=((LC.C0241_CIRCULATION_PUMP_PWM, "exists"),),
+        exists_when=((LC.C0241_CIRCULATION_PUMP_PWM, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
@@ -864,7 +864,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA_TARGET,
         luxtronik_key=LC.C0242_CIRCULATION_PUMP_DELTA_TARGET,
-        entity_active=((LC.C0242_CIRCULATION_PUMP_DELTA_TARGET, "exists"),),
+        exists_when=((LC.C0242_CIRCULATION_PUMP_DELTA_TARGET, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -873,7 +873,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA,
         luxtronik_key=LC.C0243_CIRCULATION_PUMP_DELTA,
-        entity_active=((LC.C0243_CIRCULATION_PUMP_DELTA, "exists"),),
+        exists_when=((LC.C0243_CIRCULATION_PUMP_DELTA, "exists"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -885,7 +885,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE, "!= -50.0"),),
+        exists_when=((LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE, "!= -50.0"),),
     ),
     descr(
         key=SensorKey.ERROR_REASON,
@@ -916,7 +916,7 @@ SENSORS: list[descr] = [
         # register the controller did not return. The formula's only job is
         # to route through that branch - the comparison itself never runs
         # numerically on a datetime and is always True there.
-        entity_active=((LP.P1119_LAST_DEFROST_TIMESTAMP, "!= 0"),),
+        exists_when=((LP.P1119_LAST_DEFROST_TIMESTAMP, "!= 0"),),
     ),
     # C0141 counts down to the next defrost; the web interface shows it as a
     # "defrost demand" percentage (#882). It idles at 10800 s (3 h) on every
@@ -937,7 +937,7 @@ SENSORS: list[descr] = [
             ),
         ),
         firmware_series=(3,),
-        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     # endregion Main heatpump
     # region Heating
@@ -965,7 +965,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_CONFIGURED_TYPES),),
+        exists_when=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_CONFIGURED_TYPES),),
     ),
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT2_TEMPERATURE,
@@ -975,7 +975,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_CONFIGURED_TYPES),),
+        exists_when=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_CONFIGURED_TYPES),),
     ),
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT3_TEMPERATURE,
@@ -985,7 +985,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_CONFIGURED_TYPES),),
+        exists_when=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_CONFIGURED_TYPES),),
     ),
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT1_TARGET_TEMPERATURE,
@@ -995,7 +995,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_CONFIGURED_TYPES),),
+        exists_when=((LP.P0042_MIXING_CIRCUIT1_TYPE, MK_CONFIGURED_TYPES),),
     ),
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT2_TARGET_TEMPERATURE,
@@ -1005,7 +1005,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_CONFIGURED_TYPES),),
+        exists_when=((LP.P0130_MIXING_CIRCUIT2_TYPE, MK_CONFIGURED_TYPES),),
     ),
     descr(
         key=SensorKey.FLOW_IN_CIRCUIT3_TARGET_TEMPERATURE,
@@ -1015,7 +1015,7 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_CONFIGURED_TYPES),),
+        exists_when=((LP.P0780_MIXING_CIRCUIT3_TYPE, MK_CONFIGURED_TYPES),),
     ),
     descr(
         key=SensorKey.FLOW_OUT_TEMPERATURE,
@@ -1097,7 +1097,7 @@ SENSORS: list[descr] = [
         # reads 1 on all 29 corpus units, including the 24 with P0033 = 0
         # whose C0227/C0228 then sit at 0.0 forever. The RFV types (1-3) are
         # analogue dials that may read 0.0 too; no RFV unit to confirm it.
-        entity_active=((LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),),
+        exists_when=((LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),),
     ),
     descr(
         key=SensorKey.ROOM_THERMOSTAT_TEMPERATURE_TARGET,
@@ -1106,7 +1106,7 @@ SENSORS: list[descr] = [
         entity_category=None,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        entity_active=((LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),),
+        exists_when=((LP.P0033_ROOM_THERMOSTAT_TYPE, "!= 0"),),
     ),
     # endregion Heating
     # region Domestic water
@@ -1227,7 +1227,7 @@ SENSORS: list[descr] = [
         #
         # Gated for the same reason as 1135 below - the two move together, and
         # on most cooling units neither one does.
-        entity_active=((LP.P1139_COOLING_ENERGY_INPUT, "!= 0.0"),),
+        exists_when=((LP.P1139_COOLING_ENERGY_INPUT, "!= 0.0"),),
     ),
     descr(
         key=SensorKey.COOLING_HEAT_AMOUNT,
@@ -1264,7 +1264,7 @@ SENSORS: list[descr] = [
         # before the entities appear, since entity_active is evaluated at
         # setup. That is the same trade the pool counters make, and it buys
         # the majority case.
-        entity_active=((LP.P1135_COOLING_HEAT_AMOUNT, "!= 0.0"),),
+        exists_when=((LP.P1135_COOLING_HEAT_AMOUNT, "!= 0.0"),),
     ),
     # endregion Cooling
     # region Pool
@@ -1285,7 +1285,7 @@ SENSORS: list[descr] = [
         # 0.1 kWh, like its siblings 151 and 152 - the library's Energy
         # datatype is the whole conversion. Confirmed on the #752 unit, whose
         # controller page read 4364.1 kWh at the moment of the dump.
-        entity_active=((LC.C0153_POOL_HEAT_AMOUNT, "!= 0.0"),),
+        exists_when=((LC.C0153_POOL_HEAT_AMOUNT, "!= 0.0"),),
     ),
     # Compressor 2 of a twin (master/slave) unit. Calculations 151-154 above
     # count compressor 1 only - on the #782 LD7 they equal 854/878/852 / 100
@@ -1302,7 +1302,7 @@ SENSORS: list[descr] = [
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         native_precision=2,
-        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
     ),
     descr(
         key=SensorKey.DHW_HEAT_AMOUNT_COMPRESSOR_2,
@@ -1313,7 +1313,7 @@ SENSORS: list[descr] = [
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         native_precision=2,
-        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
     ),
     descr(
         key=SensorKey.POOL_HEAT_AMOUNT_COMPRESSOR_2,
@@ -1327,7 +1327,7 @@ SENSORS: list[descr] = [
         # Its own register, like 153: a twin without a pool reads 0 here, and
         # so does every single unit, so this one gate covers both. Unmeasured -
         # the only twin seen has no pool - but it is the same family as 1015.
-        entity_active=((LP.P1017_POOL_HEAT_AMOUNT_2, "!= 0.0"),),
+        exists_when=((LP.P1017_POOL_HEAT_AMOUNT_2, "!= 0.0"),),
     ),
     descr(
         key=SensorKey.HEAT_AMOUNT_COUNTER_COMPRESSOR_2,
@@ -1337,7 +1337,7 @@ SENSORS: list[descr] = [
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         native_precision=2,
-        entity_active=((LP.P1010_IS_TWIN, "!= 0"),),
+        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
     ),
     descr(
         key=SensorKey.POOL_ENERGY_INPUT,
@@ -1359,7 +1359,7 @@ SENSORS: list[descr] = [
         # sensor from exactly the installations that have one. A machine
         # without a pool reads 0.0 here, which is also why the register went
         # unidentified for so long.
-        entity_active=((LP.P1138_POOL_ENERGY_INPUT, "!= 0.0"),),
+        exists_when=((LP.P1138_POOL_ENERGY_INPUT, "!= 0.0"),),
     ),
     # endregion Pool
 ]
@@ -1420,7 +1420,7 @@ SENSORS_SCOP: list[scop_descr] = [
         device_key=device_key,
         circuit=circuit,
         window_days=window_days,
-        entity_active=gate,
+        exists_when=gate,
         state_class=SensorStateClass.MEASUREMENT,
         icon="mdi:chart-line",
         suggested_display_precision=2,

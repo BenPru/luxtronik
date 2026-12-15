@@ -30,6 +30,7 @@ from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.luxtronik2 import gating
 from custom_components.luxtronik2.const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
@@ -1056,7 +1057,7 @@ async def test_empty_hot_water_device_is_removed_without_a_deprecated_lookup(
         dhw_identifier
     }
     assert entry.runtime_data.has_domestic_water is False
-    assert entry.runtime_data.has_solar is False
+    assert gating.has_solar(entry.runtime_data) is False
     assert (
         dev_reg.async_get_device_by_identifier(dhw_identifier, entry.entry_id) is None
     )

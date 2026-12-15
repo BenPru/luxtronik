@@ -24,7 +24,7 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
         # The state may come from another register at runtime (#669), but
         # only while Smart Grid is on, and every unit returning P1030 in the
         # diagnostics corpus also returns C0185.
-        entity_active=((LC.C0185_EVU2, "exists"),),
+        exists_when=((LC.C0185_EVU2, "exists"),),
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.COMPRESSOR,
@@ -45,7 +45,7 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
         key=SensorKey.COMPRESSOR_HEATER,
         luxtronik_key=LC.C0182_COMPRESSOR_HEATER,
         # The LIN group gate, see `_LIN_GATE` in sensor_entities_predefined.
-        entity_active=((LC.C0180_HIGH_PRESSURE, "!= 0.0"),),
+        exists_when=((LC.C0180_HIGH_PRESSURE, "!= 0.0"),),
         device_class=BinarySensorDeviceClass.RUNNING,
     ),
     LuxtronikBinarySensorEntityDescription(
@@ -99,14 +99,14 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
         luxtronik_key=LC.C0046_DHW_CIRCULATION_PUMP,
         device_key=DeviceKey.circulation_pump,
         device_class=BinarySensorDeviceClass.RUNNING,
-        entity_active=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
+        exists_when=((LP.P0085_DHW_CHARGING_PUMP, "!= 1"),),
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.DHW_CHARGING_PUMP,
         luxtronik_key=LC.C0046_DHW_CIRCULATION_PUMP,
         device_key=DeviceKey.domestic_water,
         # Output 2 is the charging pump only where P0085 says so (#880).
-        entity_active=((LP.P0085_DHW_CHARGING_PUMP, "== 1"),),
+        exists_when=((LP.P0085_DHW_CHARGING_PUMP, "== 1"),),
         device_class=BinarySensorDeviceClass.RUNNING,
     ),
     LuxtronikBinarySensorEntityDescription(

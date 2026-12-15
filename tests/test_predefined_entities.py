@@ -14,9 +14,9 @@ from unittest.mock import patch
 from luxtronik.parameters import Parameters
 from packaging.version import Version
 
-from conftest import make_coordinator_data
+from conftest import make_coordinator
 import custom_components.luxtronik2 as luxtronik2
-from custom_components.luxtronik2 import lux_overrides
+from custom_components.luxtronik2 import gating, lux_overrides
 from custom_components.luxtronik2.binary_sensor_entities_predefined import (
     BINARY_SENSORS,
 )
@@ -143,7 +143,7 @@ class TestEfficiencyPump:
             d
             for d in NUMBER_SENSORS
             if d.luxtronik_key in self._REGISTERS
-            and d.entity_active == ((d.luxtronik_key, "<= 100"),)
+            and d.exists_when == ((d.luxtronik_key, "<= 100"),)
         ]
         assert {d.luxtronik_key for d in numbers} == set(self._REGISTERS)
         for number in numbers:
@@ -154,7 +154,7 @@ class TestEfficiencyPump:
     def test_voltage_and_percentage_gates_are_exclusive(self):
         for register in self._REGISTERS:
             gates = sorted(
-                d.entity_active[0][1]
+                d.exists_when[0][1]
                 for d in NUMBER_SENSORS
                 if d.luxtronik_key == register
             )
@@ -216,7 +216,7 @@ class TestDatePredefined:
 class TestFirmwareVersionFields:
     """Every firmware gate must hold a Version, on every platform.
 
-    The four firmware fields are compared against a Version with `<` / `>`.
+    Both firmware fields are compared against a Version with `<` / `>`.
     A bare int or an Enum member raises TypeError at entity setup, because
     Version.__lt__ returns NotImplemented and neither int nor Enum defines
     the reflected operator against it - so the failure surfaces as entities
@@ -228,8 +228,6 @@ class TestFirmwareVersionFields:
     """
 
     FIELDS = (
-        "min_firmware_version",
-        "max_firmware_version",
         "min_firmware_version_minor",
         "max_firmware_version_minor",
     )
@@ -258,33 +256,6 @@ class TestFirmwareVersionFields:
             for name in self.FIELDS
         )
 
-    def test_no_description_gates_on_the_absolute_version(self):
-        """Register gates must compare the minor version, not the whole one.
-
-        The firmware major digit is the controller *series* - V1.x, V2.x and
-        V3.x are different hardware generations - and it never advances on a
-        firmware update. Only the minor digit tracks the register layout, so
-        `Version("3.90.1")` in a gate reads every V1.x and V2.x controller as
-        older than everything and serves those owners the wrong entity set
-        regardless of how current their firmware is.
-
-        Use `min/max_firmware_version_minor`. A difference that really is
-        per-generation belongs in code, against
-        `LuxtronikCoordinator.firmware_series`.
-        """
-        descriptions = list(_all_descriptions())
-        # Guard the guard: a walker that silently yielded nothing would make
-        # the assertion below vacuous.
-        assert len(descriptions) > 100
-
-        offenders = [
-            (type(descr).__name__, descr.key, name, str(value))
-            for descr in descriptions
-            for name in ("min_firmware_version", "max_firmware_version")
-            if (value := getattr(descr, name, None)) is not None
-        ]
-        assert offenders == []
-
 
 class TestVisibilityGates:
     """Every gate must survive the value its register actually reports."""
@@ -297,7 +268,7 @@ class TestVisibilityGates:
         offenders = [
             (type(descr).__name__, descr.key, key)
             for descr in descriptions
-            for key in [k for k, _f in descr.entity_active]
+            for key in [k for k, _f in descr.exists_when]
             + [k for r in (descr.required_registers or ()) for k in r.keys]
             if str(key).startswith("visibilities.")
         ]
@@ -313,7 +284,7 @@ class TestVisibilityGates:
         offenders = [
             (type(descr).__name__, descr.key)
             for descr in _all_descriptions()
-            if descr.device_key is DeviceKey.solar and descr.entity_active
+            if descr.device_key is DeviceKey.solar and descr.exists_when
         ]
         assert offenders == []
 
@@ -326,32 +297,28 @@ class TestVisibilityGates:
         whole platform: that is how #773 lost every number entity, not just
         the three gated ones.
         """
-        gated = [descr for descr in _all_descriptions() if descr.entity_active]
+        gated = [descr for descr in _all_descriptions() if descr.exists_when]
         # Guard the guard: nothing gated means nothing was checked.
         assert gated
 
-        coord = object.__new__(LuxtronikCoordinator)
-        coord.config_entry = None  # set by DataUpdateCoordinator.__init__
-        coord.data = make_coordinator_data()
+        coord = make_coordinator()
         with (
             patch.object(LuxtronikCoordinator, "get_value", return_value="plus_minus"),
-            patch.object(
-                LuxtronikCoordinator, "_is_version_not_compatible", return_value=False
-            ),
-            patch.object(LuxtronikCoordinator, "device_key_active", return_value=True),
+            patch.object(gating, "firmware_incompatible", return_value=False),
+            patch.object(gating, "device_key_active", return_value=True),
         ):
             for descr in gated:
                 assert isinstance(coord.entity_active(descr), bool), descr.key
 
     def test_every_entity_active_condition_is_a_register_and_a_formula(self):
         """Each condition is a (register, formula) pair. A bare pair written
-        without its enclosing tuple - `entity_active=(LP.X, "!= 0")` - would
+        without its enclosing tuple - `exists_when=(LP.X, "!= 0")` - would
         be read as two broken conditions instead of one (#815).
         """
         offenders = [
             (type(descr).__name__, descr.key, condition)
             for descr in _all_descriptions()
-            for condition in descr.entity_active
+            for condition in descr.exists_when
             if not (
                 isinstance(condition, tuple)
                 and len(condition) == 2
@@ -369,7 +336,7 @@ class TestVisibilityGates:
         """
         offenders = []
         for descr in _all_descriptions():
-            for _register, formula in descr.entity_active:
+            for _register, formula in descr.exists_when:
                 if formula.strip() == "exists":
                     continue
                 parts = formula.split(maxsplit=1)
@@ -398,7 +365,7 @@ class TestVisibilityGates:
         parameters = Parameters()
         checked: set[LuxParameter] = set()
         for descr in _all_descriptions():
-            for key, formula in descr.entity_active:
+            for key, formula in descr.exists_when:
                 if not isinstance(key, LuxParameter) or formula.strip() == "exists":
                     continue
                 threshold = formula.split()[1]
@@ -445,24 +412,24 @@ class TestVisibilityReplacementGates:
             SensorKey.COMPRESSOR2_OPERATION_HOURS,
             SensorKey.COMPRESSOR2_IMPULSES,
         ):
-            assert (LuxParameter.P1010_IS_TWIN, "!= 0") in _descr(key).entity_active
+            assert (LuxParameter.P1010_IS_TWIN, "!= 0") in _descr(key).exists_when
 
     def test_charging_pump_needs_p0085_charging(self):
         assert (LuxParameter.P0085_DHW_CHARGING_PUMP, "== 1") in _descr(
             SensorKey.DHW_CHARGING_PUMP
-        ).entity_active
+        ).exists_when
 
     def test_lin_group_needs_a_high_pressure_reading(self):
         for key in _LIN_KEYS:
             assert (LuxCalculation.C0180_HIGH_PRESSURE, "!= 0.0") in _descr(
                 key
-            ).entity_active, key
+            ).exists_when, key
 
     def test_heat_source_input_needs_a_wired_sensor(self):
         assert (
             LuxCalculation.C0019_HEAT_SOURCE_INPUT_TEMPERATURE,
             "!= -50.0",
-        ) in _descr(SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE).entity_active
+        ) in _descr(SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE).exists_when
 
     def test_sought_entities_start_enabled(self):
         """Users went looking for these (#76, #504, #528, #895)."""
@@ -506,7 +473,7 @@ class TestShortBlockGates:
             if not self.SHORTEST_BLOCK[group] <= index <= upstream_max[group]:
                 continue
             in_range.add(descr.key)
-            if not descr.entity_active:
+            if not descr.exists_when:
                 offenders.add((type(descr).__name__, descr.key, key.name))
         assert offenders == set()
         # Guard the guard: the range is not empty, and it holds a parameter
@@ -530,7 +497,7 @@ class TestSilentMode:
         switch = next(d for d in SWITCHES if d.key == SensorKey.SILENT_MODE)
         assert switch.luxtronik_key == LuxParameter.P1087_SILENT_MODE
         assert (switch.on_state, switch.off_state) == ("on", "off")
-        assert switch.entity_active == self._GATE
+        assert switch.exists_when == self._GATE
 
     def test_program_select(self):
         from custom_components.luxtronik2.select_entities_predefined import (
@@ -544,7 +511,7 @@ class TestSilentMode:
         assert select.luxtronik_key == LuxParameter.P1092_TIMER_PROGRAM_SILENT_MODE
         assert select.device_key is DeviceKey.heatpump
         assert select.raw_option_map == TIMER_PROGRAM_RAW_OPTIONS
-        assert select.entity_active == self._GATE
+        assert select.exists_when == self._GATE
 
     def test_schedules(self):
         from custom_components.luxtronik2.timer_schedule_entities_predefined import (
@@ -565,7 +532,7 @@ class TestSilentMode:
             assert (
                 schedule.luxtronik_key == LuxParameter.P1092_TIMER_PROGRAM_SILENT_MODE
             )
-            assert schedule.entity_active == self._GATE
+            assert schedule.exists_when == self._GATE
 
 
 class TestEnergyManagementDevice:
@@ -750,7 +717,7 @@ class TestCirculationAndSolarDevices:
         """It duplicated dhw_charging_pump on charging-pump units."""
         # Modules that import the list yield it again: check every copy.
         gates = {
-            d.entity_active
+            d.exists_when
             for d in _all_descriptions()
             if str(d.key) == "dhw_circulation_pump"
         }
@@ -804,7 +771,7 @@ class TestMixingCircuitDevices:
         ):
             description = by_key[f"cooling_target_temperature_mk{n}"]
             assert description.device_gate is DeviceKey.cooling
-            assert description.entity_active == (
+            assert description.exists_when == (
                 (type_register, "in 3,4,cooling,heating_cooling"),
             )
 

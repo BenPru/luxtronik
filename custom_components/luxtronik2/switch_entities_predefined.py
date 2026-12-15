@@ -30,7 +30,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
     LuxtronikSwitchDescription(
         luxtronik_key=LP.P1033_PUMP_HEAT_CONTROL,
         key=SensorKey.PUMP_HEAT_CONTROL,
-        entity_active=((LP.P1033_PUMP_HEAT_CONTROL, "exists"),),
+        exists_when=((LP.P1033_PUMP_HEAT_CONTROL, "exists"),),
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
     ),
@@ -57,7 +57,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         entity_category=EntityCategory.CONFIG,
         on_state="on",
         off_state="off",
-        entity_active=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
+        exists_when=((LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),),
     ),
     # endregion Main heatpump
     # region Heating
