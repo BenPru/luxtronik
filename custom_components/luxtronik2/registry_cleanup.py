@@ -366,7 +366,8 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # Before 2026.08.11 every unit got the power and thermal output limitation
 # entities, whose registers (P1158 and up) a controller with a shorter
 # parameter block never sends; on those they sit on "unavailable" for good.
-# The model-gated ones (Silent Mode on anything but an air inverter) are the
+# The model-gated ones (Silent Mode on anything but an air inverter; the DHW
+# frequency and thermal power limits outside their inverter control, #941) are the
 # same once the model rules them out. Neither can change while the
 # integration runs - the block length is the firmware's and the model is the
 # hardware's - so unlike a configuration gate there is nothing to come back

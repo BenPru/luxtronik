@@ -16,7 +16,9 @@ from packaging.version import Version
 from .const import (
     DEFAULT_DHW_MAX_TEMPERATURE,
     DEFAULT_DHW_MIN_TEMPERATURE,
+    HPGEN2_MODELS,
     MK_HEATING_TYPES,
+    MSW_INVERTER_MODELS,
     DeviceKey,
     LuxCalculation as LC,
     LuxParameter as LP,
@@ -138,10 +140,13 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         native_max_value=30.0,
         native_step=0.1,
     ),
+    # Only the second inverter generation applies the thermal power limits
+    # (#941); the other models accept the values and ignore them.
     LuxtronikNumberDescription(
         key=SensorKey.THERMAL_POWER_LIMIT_HEATING,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1176_THERMAL_POWER_LIMIT_HEATING,
+        exists_when=((LC.C0078_MODEL_CODE, f"in {HPGEN2_MODELS}"),),
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -156,6 +161,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.THERMAL_POWER_LIMIT_WATER,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1177_THERMAL_POWER_LIMIT_WATER,
+        exists_when=((LC.C0078_MODEL_CODE, f"in {HPGEN2_MODELS}"),),
         device_class=NumberDeviceClass.POWER,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
@@ -170,6 +176,7 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.THERMAL_POWER_LIMIT_COOLING,
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1179_THERMAL_POWER_LIMIT_COOLING,
+        exists_when=((LC.C0078_MODEL_CODE, f"in {HPGEN2_MODELS}"),),
         device_class=NumberDeviceClass.POWER,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
@@ -615,7 +622,10 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.DHW_MANUAL_FREQUENCY,
         luxtronik_key=LP.P1045_DHW_FREQUENCY_CONTROL,
-        exists_when=((LP.P1045_DHW_FREQUENCY_CONTROL, "exists"),),
+        exists_when=(
+            (LP.P1045_DHW_FREQUENCY_CONTROL, "exists"),
+            (LC.C0078_MODEL_CODE, f"in {MSW_INVERTER_MODELS}"),
+        ),
         device_key=DeviceKey.domestic_water,
         device_class=NumberDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
