@@ -17,6 +17,8 @@ from custom_components.luxtronik2 import gating
 # ===========================================================================
 from custom_components.luxtronik2.const import (
     CONF_DISABLED_ENTITY_GROUPS,
+    HPGEN2_MODELS,
+    MSW_INVERTER_MODELS,
     DeviceKey,
     EntityGroup,
     LuxCalculation as LC,
@@ -38,6 +40,7 @@ from custom_components.luxtronik2.model import (
 from custom_components.luxtronik2.number_entities_predefined import NUMBER_SENSORS
 from custom_components.luxtronik2.select_entities_predefined import SELECT_ENTITIES
 from custom_components.luxtronik2.sensor_entities_predefined import SENSORS
+from custom_components.luxtronik2.switch_entities_predefined import SWITCHES
 
 # ===========================================================================
 # device_key_active
@@ -1116,6 +1119,85 @@ class TestEntityActive:
         )
         coord = make_coordinator(parameters={"ID_Einst_WK_akt": 12.3})
         assert gating.entity_active(coord, desc) is True
+
+
+class TestInverterControlGates:
+    """Registers only one inverter control applies (#941), per firmware.
+
+    The manual DHW frequency (P1045) is read only by the MSW brine inverter
+    control; an LD9V charges DHW at a fixed heating power and ignores it. The
+    thermal power limitation (P1175-P1179) only exists in the second inverter
+    generation (LW 8/12, LW V4, LP...V, SP...V); the LD9V and the MSW ignore it.
+    Every unit with a long enough block returns the registers, so the model
+    decides.
+    """
+
+    _THERMAL_LIMIT_KEYS = (
+        SensorKey.THERMAL_POWER_LIMITATION_SWITCH,
+        SensorKey.THERMAL_POWER_LIMIT_HEATING,
+        SensorKey.THERMAL_POWER_LIMIT_WATER,
+        SensorKey.THERMAL_POWER_LIMIT_COOLING,
+    )
+
+    @staticmethod
+    def _active(model: Any, key: SensorKey) -> bool:
+        coord = make_coordinator(
+            calculations={"ID_WEB_Code_WP_akt": model},
+            # Every register returned, as on a unit with a full block.
+            parameters={
+                "ID_Einst_P155_DHW_Freq": 0,
+                "THERMAL_POWER_LIMIT_SWITCH": False,
+                "THERMAL_POWER_LIMIT_HEATING": 0,
+                "THERMAL_POWER_LIMIT_WATER": 0,
+                "THERMAL_POWER_LIMIT_COOLING": 0,
+            },
+        )
+        descriptions = [d for d in (*NUMBER_SENSORS, *SWITCHES) if d.key == key]
+        assert descriptions, key
+        # The DHW frequency sits on the hot water device; fit one.
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            return any(gating.entity_active(coord, d) for d in descriptions)
+
+    @pytest.mark.parametrize(
+        ("model", "dhw_frequency", "thermal_limit"),
+        [
+            # The #941 report: an LD9V ignores both.
+            ("LD9V", False, False),
+            # MSW brine inverters, by name and by raw code; #674 confirmed
+            # the DHW frequency on an MSW4-16.
+            ("MSW4-16", True, False),
+            (75, True, False),
+            ("MSW1-4S", True, False),
+            # A fixed-speed MSW has no inverter to set.
+            ("MSW 10S", False, False),
+            # Hybrox 16 = LP16V (#819); #680 confirmed its thermal limits.
+            ("LP16V", False, True),
+            (90, False, True),
+            ("LW 8", False, True),
+            ("SP12V", False, True),
+            # Air inverters of other controls.
+            ("LW SEC 2", False, False),
+            ("LD2AG", False, False),
+            # An unknown model code decodes to None.
+            (None, False, False),
+        ],
+    )
+    def test_model_decides(self, model, dhw_frequency, thermal_limit):
+        assert self._active(model, SensorKey.DHW_MANUAL_FREQUENCY) is dhw_frequency
+        for key in self._THERMAL_LIMIT_KEYS:
+            assert self._active(model, key) is thermal_limit, key
+
+    @pytest.mark.parametrize("models", [MSW_INVERTER_MODELS, HPGEN2_MODELS])
+    def test_lists_pair_each_code_with_its_name(self, models):
+        """A gate matches the raw code or the decoded name, so each list
+        carries both: the names a unit decodes to, and nothing else."""
+        with patch.object(HeatpumpCode, "codes", dict(HeatpumpCode.codes)):
+            update_Luxtronik_HeatpumpCodes()
+            codes = dict(HeatpumpCode.codes)
+        items = models.split(",")
+        listed_codes = {int(item) for item in items if item.isdigit()}
+        listed_names = {item for item in items if not item.isdigit()}
+        assert {codes[code] for code in listed_codes} == listed_names
 
 
 class TestGateOnUnsetKey:
