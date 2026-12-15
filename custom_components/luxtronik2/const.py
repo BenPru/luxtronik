@@ -508,6 +508,10 @@ MSW_INVERTER_MODELS: Final = (
 # registers in its compressor speed limits alone, and its board detection
 # assigns exactly these codes. LPI4V-LPI10V (94-96) are assigned nowhere;
 # they are listed as LP models.
+# Controller generations (firmware major digit) other than series 2. Settings
+# no series 2 code reads (V2.88.3, V2.90.1) gate on this, so series 1 and 4,
+# whose firmware was not checked, keep them.
+FIRMWARE_SERIES_NOT_2: Final = (1, 3, 4)
 HPGEN2_MODELS: Final = (
     "81,82,84,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,"
     "LW 8,LW 12,LW V4,LP5V,LP8V,LP11V,LP16V,LP21V,LP24V,LP31V,LPI4V,LPI7V,"

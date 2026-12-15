@@ -379,10 +379,13 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # controller generation never uses (the power limit and the pump settings on
 # series 2). None of these can change while the integration runs - the block
 # length and the series are the controller's and the model is the hardware's -
-# so unlike a configuration gate there is nothing to come back to. Permanent: a new model gate applies it again.
+# so unlike a configuration gate there is nothing to come back to.
+# Permanent: a new model gate applies it again.
 #
 # Only acts on positive evidence: a recorded block that ends before the
-# register, or a model code that was read and rules the entity out. A model
+# register, a model code that was read and rules the entity out, or a
+# firmware version that was read and names a series the entity does not
+# list (an unreadable version, series 0, removes nothing). A model
 # condition is trusted as written: a model missing from a list such as
 # AIR_INVERTER_MODELS (LW V4, code 84, is still unclassified for the rpm
 # sensors) loses those entries

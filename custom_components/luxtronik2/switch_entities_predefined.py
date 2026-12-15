@@ -3,6 +3,7 @@
 from homeassistant.const import EntityCategory
 
 from .const import (
+    FIRMWARE_SERIES_NOT_2,
     HPGEN2_MODELS,
     SILENT_MODE_MODELS,
     DeviceKey,
@@ -34,7 +35,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         exists_when=((LP.P1033_PUMP_HEAT_CONTROL, "exists"),),
         # Series 2 firmware only shows the pump settings in a menu; no control
         # code reads them (V2.88.3, V2.90.1).
-        firmware_series=(3,),
+        firmware_series=FIRMWARE_SERIES_NOT_2,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
     ),
@@ -43,7 +44,7 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         device_key=DeviceKey.energy_management,
         luxtronik_key=LP.P1158_POWER_LIMIT_SWITCH,
         # V2.90.x returns the register, but no series 2 code reads it.
-        firmware_series=(3,),
+        firmware_series=FIRMWARE_SERIES_NOT_2,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
     ),
