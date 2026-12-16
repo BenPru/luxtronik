@@ -14,7 +14,6 @@ from custom_components.luxtronik2.const import (
     ATTR_PARAMETER,
     ATTR_VALUE,
     DOMAIN,
-    SERVICE_RECALCULATE_EVU,
     SERVICE_WRITE,
     WRITABLE_PARAMETER_PREFIXES,
 )
@@ -37,18 +36,6 @@ def _write_handler(hass):
         for c in hass.services.async_register.call_args_list
         if c.args[1] == SERVICE_WRITE
     )
-
-
-# ===========================================================================
-# async_setup_services
-# ===========================================================================
-
-
-def test_registers_both_actions():
-    hass = MagicMock()
-    async_setup_services(hass)
-    registered = {c.args[1] for c in hass.services.async_register.call_args_list}
-    assert registered == {SERVICE_WRITE, SERVICE_RECALCULATE_EVU}
 
 
 # ===========================================================================
@@ -405,7 +392,7 @@ class TestWriteParameterServiceTargetSelection:
         with pytest.raises(ServiceValidationError) as exc_info:
             await handler(service)
 
-        assert exc_info.value.translation_key == "invalid_write_target"
+        assert exc_info.value.translation_key == "write_target_not_loaded"
         assert exc_info.value.translation_domain == DOMAIN
         entry_1.runtime_data.async_write.assert_not_awaited()
 

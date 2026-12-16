@@ -1696,6 +1696,9 @@
         "no_loaded_entry": {
             "message": "No Luxtronik heat pump is loaded — check that it is reachable, then try again"
         },
+        "write_target_not_loaded": {
+            "message": "The Luxtronik heat pump {target} is not loaded — check that it is reachable, then try again"
+        },
         "ambiguous_write_target": {
             "message": "Multiple Luxtronik heat pumps are configured ({count} loaded) — specify device_id or config_entry_id to select which one to write to"
         },

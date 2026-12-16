@@ -1696,6 +1696,9 @@
         "no_loaded_entry": {
             "message": "Nie załadowano żadnej pompy ciepła Luxtronik — sprawdź, czy jest osiągalna, i spróbuj ponownie"
         },
+        "write_target_not_loaded": {
+            "message": "Pompa ciepła Luxtronik {target} nie jest załadowana — sprawdź, czy jest osiągalna, i spróbuj ponownie"
+        },
         "ambiguous_write_target": {
             "message": "Skonfigurowano więcej niż jedną pompę ciepła Luxtronik ({count} załadowanych) — podaj device_id lub config_entry_id, aby wybrać cel zapisu"
         },

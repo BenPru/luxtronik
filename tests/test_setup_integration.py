@@ -459,6 +459,23 @@ async def test_actions_exist_while_heat_pump_unreachable_at_startup(
         )
     assert exc_info.value.translation_key == "no_loaded_entry"
 
+    # Naming the offline heat pump says it isn't loaded, not that the id is wrong.
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_WRITE,
+            {
+                ATTR_PARAMETER: "ID_Einst_BWS_akt",
+                ATTR_VALUE: 42,
+                "config_entry_id": entry.entry_id,
+            },
+            blocking=True,
+        )
+    assert exc_info.value.translation_key == "write_target_not_loaded"
+    assert exc_info.value.translation_placeholders == {
+        "target": f"config_entry_id={entry.entry_id}"
+    }
+
 
 async def test_unload_disconnects_client_and_keeps_actions(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch

@@ -90,9 +90,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
 async def _async_recalculate_evu(entity: Entity, call: ServiceCall) -> None:
     """Rebuild the EVU window of a Status sensor from its recorder history."""
-    description = getattr(entity, "entity_description", None)
-    recalculate = getattr(entity, "async_recalculate_evu", None)
-    if recalculate is None or getattr(description, "key", None) != SensorKey.STATUS:
+    # Imported here: at module level it is circular (sensor imports the
+    # package, whose __init__ imports this module).
+    from .sensor import LuxtronikStatusSensorEntity
+
+    if (
+        not isinstance(entity, LuxtronikStatusSensorEntity)
+        or entity.entity_description.key != SensorKey.STATUS
+    ):
         # A device or area target also reaches other enum sensors, such as
         # Smart Grid Status; only naming one of them explicitly is an error.
         if entity.entity_id in cv.ensure_list(call.data.get(ATTR_ENTITY_ID)):
@@ -100,7 +105,7 @@ async def _async_recalculate_evu(entity: Entity, call: ServiceCall) -> None:
                 translation_domain=DOMAIN, translation_key="evu_status_required"
             )
         return
-    await recalculate()
+    await entity.async_recalculate_evu()
 
 
 def _resolve_write_target(
@@ -173,9 +178,11 @@ def _resolve_write_target(
             if device_id
             else f"config_entry_id={config_entry_id}"
         )
+        # The id is right, the heat pump just isn't loaded (unreachable since
+        # startup, or the entry is disabled): say that, not "wrong target".
         raise ServiceValidationError(
             translation_domain=DOMAIN,
-            translation_key="invalid_write_target",
+            translation_key="write_target_not_loaded",
             translation_placeholders={"target": target},
         )
     return target_entry
