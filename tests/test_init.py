@@ -859,7 +859,6 @@ class TestHomeAssistantVersionGuard:
         ):
             assert await async_setup_entry(hass, entry) is True
 
-    @pytest.mark.asyncio
     def test_error_names_the_last_release_for_each_older_core(self):
         """2026.8 keeps 2026.10.06; 2026.7 and older keep 2026.08.29."""
         path = (

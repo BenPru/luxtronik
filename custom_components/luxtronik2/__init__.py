@@ -78,6 +78,21 @@ def _check_ha_version() -> None:
         )
 
 
+def _root_cause(err: BaseException) -> BaseException:
+    """The innermost cause of a chain of `raise ... from ...`.
+
+    The error that reaches setup is connect_and_get_coordinator's
+    LuxtronikConnectionError over a ConfigEntryNotReady: from the coordinator's
+    connect over the socket error, or from the first refresh over our own
+    translated UpdateFailed over the socket error. Only the innermost one is
+    the reason; the layers above it would put a second, always English,
+    message inside ours.
+    """
+    while err.__cause__ is not None:
+        err = err.__cause__
+    return err
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) -> bool:
     """Set up Luxtronik from a config entry."""
 
@@ -89,16 +104,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
         coordinator = await connect_and_get_coordinator(hass, entry)
     except Exception as err:
         # A setup retry, not a repair issue: Home Assistant shows the retry and
-        # this reason on the integration card, and it clears by itself. The
-        # client's socket error usually arrives as the cause of the
-        # coordinator's own ConfigEntryNotReady.
+        # this reason on the integration card, and it clears by itself.
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN,
             translation_key="cannot_connect",
             translation_placeholders={
                 "host": str(config.get(CONF_HOST, "unknown")),
                 "port": str(config.get(CONF_PORT, "")),
-                "error": str(err.__cause__ or err),
+                "error": str(_root_cause(err)),
             },
         ) from err
 

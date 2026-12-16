@@ -477,6 +477,46 @@ async def test_actions_exist_while_heat_pump_unreachable_at_startup(
     }
 
 
+@pytest.mark.parametrize(
+    ("fail", "error"),
+    [
+        ("connect", "simulated connection refused"),
+        # Connected, but the first poll fails: HA wraps our translated
+        # UpdateFailed in its own ConfigEntryNotReady.
+        ("read", "simulated read failure"),
+    ],
+)
+async def test_setup_retry_reason_names_the_socket_error(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, fail: str, error: str
+) -> None:
+    """The card shows the socket error, not a second message nested in ours."""
+    client = FakeLuxtronikClient(
+        host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
+    )
+    if fail == "connect":
+
+        def _refuse() -> None:
+            raise OSError("simulated connection refused")
+
+        client.connect = _refuse  # type: ignore[method-assign]
+    else:
+        client.fail_read = True
+    _patch_client(monkeypatch, client)
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.error_reason_translation_key == "cannot_connect"
+    assert entry.error_reason_translation_placeholders == {
+        "host": "192.168.1.100",
+        "port": str(DEFAULT_PORT),
+        "error": error,
+    }
+
+
 async def test_unload_disconnects_client_and_keeps_actions(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
