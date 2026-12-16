@@ -35,6 +35,9 @@ Big thanks to [all community members](https://github.com/BenPru/luxtronik/graphs
 - [3. Automations & Advanced Usage](#3-automations--advanced-usage)
   - [3.1 Common Automations](#31-common-automations) (incl. [3.1.1 Automating Cooling](#311-automating-cooling) and [3.1.2 Automating DHW](#312-automating-dhw)) · [3.2 Advanced Entities](#32-advanced-entities-configuration) · [3.3 Energy Use](#33-energy-use)
 - [4. Troubleshooting](#4-troubleshooting) — first steps when something doesn't work
+- [5. How Data Is Updated](#5-how-data-is-updated) — polling, writes, and what happens when the heat pump is offline
+- [6. Known Limitations](#6-known-limitations)
+- [7. Removing the Integration](#7-removing-the-integration)
 
 **Other documents in this repository:**
 
@@ -444,5 +447,34 @@ In case of connectivity or data issues, please perform the following steps first
 **Missing an entity mentioned in this README?** It may simply not be created for your unit — see the note at the top of [§2 Using Luxtronik](#2-using-luxtronik) about hardware- and firmware-gated entities, and consider checking for a firmware update.
 
 **Still stuck?** See **[REPORTING_ISSUES.md](REPORTING_ISSUES.md)** for how to file a bug report that includes everything needed to diagnose it (diagnostics download + debug logs) in one pass.
+
+## 5. How Data Is Updated
+
+The integration talks to the heat pump's controller directly, over your local network on TCP port 8889. Nothing goes through the internet; only the *Firmware* update entity looks up new firmware online (see below).
+
+- **Polling.** Every update interval the integration reads the controller's full set of parameters (settings), calculations (measurements and states) and visibility flags, and refreshes all entities from that one read. The interval is **1 minute** by default; you can change it to 10 seconds, 30 seconds or 5 minutes in the [integration options](ADVANCED_FEATURES.md#integration-options). Changes made on the controller itself, or by its own timers, show up in Home Assistant at the next poll.
+- **Writes.** When you change a setting from Home Assistant, the integration writes it, reads the value back until the controller confirms it (a few seconds at most), and reports an error if the controller rejected or changed the value. About 4 seconds later it reads once more, so whatever the change set off (a hot water run starting, say) shows up without waiting for the next regular poll.
+- **When the heat pump can't be reached,** all its entities become unavailable, and the integration keeps trying at every interval. They come back by themselves once a poll succeeds. If the heat pump is already unreachable when Home Assistant starts, Home Assistant retries the setup until it connects.
+- **Calculated sensors** follow the same poll. The exceptions are the *SCOP* and *COP 30 days* sensors, which are computed from Home Assistant's long-term statistics about a minute after startup and then once an hour ([SCOP and 30-day COP](ADVANCED_FEATURES.md#scop-and-30-day-cop)), and the *Firmware* update entity, which checks the manufacturer's portal once an hour ([Firmware Update Entity](ADVANCED_FEATURES.md#firmware-update-entity)).
+
+## 6. Known Limitations
+
+- **What the integration finds at startup is what you get.** Entities and devices are created when the integration starts. After fitting new hardware (a ventilation module, a second mixing circuit), or once a feature has run for the first time (the energy input or pool counters), **reload the integration** (Settings → Devices & Services → Luxtronik → ⋮ → Reload) to make its entities appear.
+- **Not every entity exists on every unit.** Entities that depend on hardware or firmware are only created where the controller supports them (see the note at the top of [§2](#2-using-luxtronik)). The controller's own visibility flags can't be relied on for this: they read 0 on units where the hardware is present.
+- **A circulation pump can't be detected.** The controller only reports how its circulation output is configured, not whether a pump is connected. If you have none, disable the *Circulation* device (under the DHW device).
+- **Energy input counters** are saved by the controller only every 2 hours, and V4.x controllers never fill them. Their sensors are only created once a counter reads above zero (see the note in [§2.3](#23-cooling)).
+- **Firmware V1.90.0 and V2.90.0 are read-only.** On these versions every write command crashes the controller, so the integration blocks all writes and raises a repair issue. Sensors keep working. Updating to V1.90.1 or V2.90.1 re-enables control automatically.
+- **Setting ranges are limited, not guaranteed safe.** See the [Warning](#️-warning) above.
+- **Values are as fresh as the last poll** — see [§5](#5-how-data-is-updated). The integration does not get a push when something changes on the controller.
+
+## 7. Removing the Integration
+
+Removing the integration deletes its devices and entities from Home Assistant. Nothing changes on the heat pump: every setting you wrote stays in the controller, and the heat pump keeps running on it.
+
+1. Go to **Settings → Devices & Services → Luxtronik**.
+2. Next to your heat pump's entry, open the **⋮** menu and select **Delete**. Repeat for each heat pump if you added more than one.
+3. To remove the files as well, open **HACS** (the **Marketplace** from Home Assistant 2026.11), find **Luxtronik**, open its **⋮** menu and select **Remove**, then **restart** Home Assistant.
+
+Automations, scripts and dashboard cards that used Luxtronik entities or actions stop working; edit or delete them. Recorded history stays in the database until Home Assistant's recorder purges it.
 
 *For detailed parameter reference, see the [Loxwiki Luxtronik Java Web Interface](https://loxwiki.atlassian.net/wiki/spaces/LOX/pages/1533935933/Java+Webinterface) or the [Bouni/python-luxtronik](https://github.com/Bouni/python-luxtronik/blob/master/luxtronik/parameters.py) repository.*

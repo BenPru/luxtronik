@@ -11,6 +11,36 @@ Beyond the initial setup, this integration has an **Options** flow: go to **Sett
 - **Update interval** — how often the integration polls the heat pump for new data.
 - **Set the room target in Home Assistant (RBE)** — only offered with a plain RBE room unit. See [Room target for a plain RBE](#room-target-for-a-plain-rbe).
 
+## Actions
+
+The integration adds two actions. You find them under **Developer Tools → Actions**, and in automations and scripts.
+
+| Action | What it does |
+|---|---|
+| `luxtronik2.write` | Writes one raw controller parameter. See [Writing a parameter directly](#writing-a-parameter-directly-luxtronik2write) below. |
+| `luxtronik2.recalculate_evu` | Rebuilds the EVU lockout windows of the Status sensor from its recorded history. It does not write to the heat pump. See [EVU / Grid-Lock Status](#evu--grid-lock-status); it is also offered as a **Device** action. |
+
+### Writing a parameter directly (`luxtronik2.write`)
+
+Use this for a setting the integration has no entity for. For everything else, use the entity: it knows the value's unit and range, and keeps you inside the limits this integration considers safe. This action does neither, so read the [Warning in the README](README.md#️-warning) first.
+
+```yaml
+action: luxtronik2.write
+data:
+  parameter: ID_Ba_Bw_akt
+  value: Automatic
+  device_id: <your heat pump device>
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `parameter` | yes | The parameter's name as the [python-luxtronik](https://github.com/Bouni/python-luxtronik/blob/master/luxtronik/parameters.py) library knows it, e.g. `ID_Ba_Bw_akt` (hot water mode) or `ID_Einst_WK_akt` (heating curve offset). Only settings can be written: names starting with `ID_Einst_`, `ID_Ba_`, `ID_Soll_`, `ID_Sollwert_`, `ID_SU_` or `ID_RBE_`, and a few the integration itself writes. Anything else is refused. |
+| `value` | yes | The value in the form the library uses: a number in the parameter's own unit (`-1.5` for a 0.5 K step offset, `45` for 45 °C), or the name of a choice for a selection parameter (`Automatic`, `Party`, `Off`, ...). |
+| `device_id` | only with more than one heat pump | Which heat pump to write to. Any device of that heat pump works, its sub-devices included. |
+| `config_entry_id` | no | Alternative to `device_id`: the heat pump's config entry. |
+
+The write is confirmed the same way as an entity change (see [How Data Is Updated](README.md#5-how-data-is-updated)): if the controller rejects or changes the value, the action fails with an error that says so. On firmware V1.90.0 and V2.90.0 all writes are blocked (see [Known Limitations](README.md#6-known-limitations)).
+
 ## DHW Manual Frequency (Matching Compressor Power to Solar Surplus)
 
 The **DHW Manual Frequency** Number entity (Config category, enabled by default, 0–120 Hz) forces the compressor to run at a fixed frequency while heating DHW, instead of letting the heat pump's own control logic choose it:
