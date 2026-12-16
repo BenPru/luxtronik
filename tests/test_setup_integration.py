@@ -518,25 +518,31 @@ async def test_setup_retry_reason_names_the_socket_error(
     }
 
 
+@pytest.mark.parametrize("fail", ["connect", "read"])
 async def test_setup_retry_leaves_the_logging_to_home_assistant(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    fail: str,
 ) -> None:
     """An unreachable heat pump is logged by Home Assistant's setup retry.
 
-    HA logs the retry once as a warning, then at debug level. The integration
-    adding its own error on every attempt filled the log while the heat pump
-    was off (quality scale rule log-when-unavailable).
+    HA logs each retry itself. The integration adding its own error on every
+    attempt filled the log while the heat pump was off (quality scale rule
+    log-when-unavailable). Both failure points: the connect is refused, or it
+    succeeds and the first read fails.
     """
     client = FakeLuxtronikClient(
         host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
     )
+    if fail == "connect":
 
-    def _refuse() -> None:
-        raise OSError("simulated connection refused")
+        def _refuse() -> None:
+            raise OSError("simulated connection refused")
 
-    client.connect = _refuse  # type: ignore[method-assign]
+        client.connect = _refuse  # type: ignore[method-assign]
+    else:
+        client.fail_read = True
     _patch_client(monkeypatch, client)
 
     entry = _make_entry()
