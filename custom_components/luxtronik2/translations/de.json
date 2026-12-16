@@ -1699,6 +1699,18 @@
         "write_target_not_loaded": {
             "message": "Die Luxtronik-Wärmepumpe {target} ist nicht geladen — bitte prüfen, ob sie erreichbar ist, und erneut versuchen"
         },
+        "cannot_connect": {
+            "message": "Keine Verbindung zur Luxtronik-Wärmepumpe unter {host}:{port}: {error}. Bitte prüfen, ob die Wärmepumpe eingeschaltet und mit dem Netzwerk verbunden ist; hat sich ihre Adresse geändert, im Integrationsmenü Neu konfigurieren verwenden"
+        },
+        "ha_version_too_old": {
+            "message": "Luxtronik benötigt Home Assistant {minimum} oder neuer; diese Version ist {current}. Bitte Home Assistant aktualisieren oder die letzte Version installieren, die diese Version unterstützt: 2026.10.06 für Home Assistant 2026.8, 2026.08.29 für 2026.7 und älter"
+        },
+        "heat_pump_unreachable": {
+            "message": "Die Luxtronik-Wärmepumpe ist nicht erreichbar: {error}"
+        },
+        "update_failed": {
+            "message": "Fehler beim Lesen der Daten der Luxtronik-Wärmepumpe: {error}"
+        },
         "ambiguous_write_target": {
             "message": "Es sind mehrere Luxtronik-Wärmepumpen konfiguriert ({count} geladen) — bitte device_id oder config_entry_id angeben, um das Ziel auszuwählen"
         },
@@ -1725,10 +1737,6 @@
         "readonly_firmware": {
             "title": "Luxtronik-Integration ist schreibgeschützt (fehlerhafte Firmware)",
             "description": "Die Wärmepumpe meldet die Firmware **{firmware}**. Die Firmware-Versionen V1.90.0 und V2.90.0 haben einen kritischen Fehler: Jeder Schreibbefehl auf Port 8889 bringt die gesamte Luxtronik-Steuerung zum Absturz ([Bericht]({forum_url})).\n\nZum Schutz der Wärmepumpe ist die Integration **schreibgeschützt**: Alle Schreibzugriffe (Schalter, Zahlen, Auswahlfelder, Klima, Warmwasser, Zeitpläne, Dienste) sind gesperrt. Sensoren funktionieren weiter.\n\nDie Firmware-Versionen V1.90.1 und V2.90.1 beheben diesen Fehler. Aktualisieren Sie die Steuerung auf das korrigierte Release ihrer eigenen Serie (V1.90.1 bei V1.x, V2.90.1 bei V2.x) und verwenden Sie nur ein Firmware-Image Ihrer eigenen Serie. Die Steuerung wird automatisch wieder freigegeben, sobald die Wärmepumpe eine nicht betroffene Firmware meldet."
-        },
-        "connection_failed": {
-            "title": "Verbindung zur Luxtronik-Wärmepumpe fehlgeschlagen",
-            "description": "Die Integration konnte keine Verbindung zur Luxtronik-Wärmepumpe unter **{host}:{port}** herstellen.\n\nFehler: `{error}`\n\nBitte überprüfen Sie, ob die Wärmepumpe eingeschaltet ist, die Netzwerkverbindung funktioniert und Host/Port korrekt sind. Sie können die Verbindungseinstellungen über die Option **Neu konfigurieren** im Integrationsmenü aktualisieren."
         }
     }
 }

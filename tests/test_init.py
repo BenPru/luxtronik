@@ -633,8 +633,13 @@ class TestAsyncSetupEntry:
         assert "Luxtronik @" in title
 
     @pytest.mark.asyncio
-    async def test_connection_failure_creates_repair_issue(self):
-        """Connection failure creates a repair issue and raises ConfigEntryNotReady."""
+    async def test_connection_failure_retries_without_a_repair_issue(self):
+        """An unreachable heat pump is a setup retry, not a repair issue.
+
+        Home Assistant already shows the retry and its reason on the
+        integration card, and it clears by itself: nothing for the user to fix
+        in Repairs.
+        """
         hass = MagicMock()
         entry = _mock_entry()
 
@@ -643,35 +648,21 @@ class TestAsyncSetupEntry:
                 "custom_components.luxtronik2.connect_and_get_coordinator",
                 side_effect=ConnectionRefusedError("refused"),
             ),
-            patch("custom_components.luxtronik2.ir.async_create_issue") as mock_create,
-            pytest.raises(ConfigEntryNotReady),
-        ):
-            await async_setup_entry(hass, entry)
-
-        mock_create.assert_called_once()
-        call_kwargs = mock_create.call_args[1]
-        assert call_kwargs["translation_key"] == "connection_failed"
-        assert call_kwargs["severity"].value == "error"
-        assert entry.data[CONF_HOST] in call_kwargs["translation_placeholders"]["host"]
-
-    @pytest.mark.asyncio
-    async def test_successful_setup_clears_connection_issue(self):
-        """Successful setup clears any previous connection failure issue."""
-        hass = MagicMock()
-        hass.config_entries.async_forward_entry_setups = AsyncMock()
-        entry = _mock_entry()
-        coord = _mock_coordinator(hass)
-
-        with (
             patch(
-                "custom_components.luxtronik2.connect_and_get_coordinator",
-                return_value=coord,
-            ),
-            patch("custom_components.luxtronik2.ir.async_delete_issue") as mock_delete,
+                "homeassistant.helpers.issue_registry.async_create_issue"
+            ) as mock_create,
+            pytest.raises(ConfigEntryNotReady) as exc_info,
         ):
             await async_setup_entry(hass, entry)
 
-        mock_delete.assert_any_call(hass, DOMAIN, f"connection_failed_{entry.entry_id}")
+        mock_create.assert_not_called()
+        assert exc_info.value.translation_domain == DOMAIN
+        assert exc_info.value.translation_key == "cannot_connect"
+        assert exc_info.value.translation_placeholders == {
+            "host": entry.data[CONF_HOST],
+            "port": str(entry.data[CONF_PORT]),
+            "error": "refused",
+        }
 
     @pytest.mark.asyncio
     async def test_preserves_existing_matching_title(self):
@@ -797,7 +788,15 @@ async def test_setup_runs_the_cleanup_table_then_the_dhw_device_check():
 
 
 _MIN_MAJOR, _MIN_MINOR = MIN_HA_VERSION
-_REQUIRES_PATTERN = rf"{_MIN_MAJOR}\.{_MIN_MINOR} or newer"
+
+
+def _assert_version_error(err: ConfigEntryError) -> None:
+    assert err.translation_domain == DOMAIN
+    assert err.translation_key == "ha_version_too_old"
+    assert err.translation_placeholders == {
+        "minimum": f"{_MIN_MAJOR}.{_MIN_MINOR}",
+        "current": f"{_MIN_MAJOR}.{_MIN_MINOR - 1}",
+    }
 
 
 class TestHomeAssistantVersionGuard:
@@ -822,10 +821,11 @@ class TestHomeAssistantVersionGuard:
                 "custom_components.luxtronik2.connect_and_get_coordinator",
                 new_callable=AsyncMock,
             ) as connect,
-            pytest.raises(ConfigEntryError, match=_REQUIRES_PATTERN),
+            pytest.raises(ConfigEntryError) as err,
         ):
             await async_setup_entry(hass, entry)
         connect.assert_not_called()
+        _assert_version_error(err.value)
 
     @pytest.mark.asyncio
     async def test_old_core_refuses_migration_before_touching_the_entry(self):
@@ -835,10 +835,11 @@ class TestHomeAssistantVersionGuard:
         with (
             patch("custom_components.luxtronik2.MAJOR_VERSION", _MIN_MAJOR),
             patch("custom_components.luxtronik2.MINOR_VERSION", _MIN_MINOR - 1),
-            pytest.raises(ConfigEntryError, match=_REQUIRES_PATTERN),
+            pytest.raises(ConfigEntryError) as err,
         ):
             await async_migrate_entry(hass, entry)
         hass.config_entries.async_update_entry.assert_not_called()
+        _assert_version_error(err.value)
 
     @pytest.mark.asyncio
     async def test_minimum_core_sets_up(self):
@@ -859,16 +860,21 @@ class TestHomeAssistantVersionGuard:
             assert await async_setup_entry(hass, entry) is True
 
     @pytest.mark.asyncio
-    async def test_error_names_the_last_release_for_each_older_core(self):
+    def test_error_names_the_last_release_for_each_older_core(self):
         """2026.8 keeps 2026.10.06; 2026.7 and older keep 2026.08.29."""
-        with (
-            patch("custom_components.luxtronik2.MAJOR_VERSION", 2026),
-            patch("custom_components.luxtronik2.MINOR_VERSION", 8),
-            pytest.raises(ConfigEntryError) as err,
-        ):
-            await async_setup_entry(MagicMock(), _mock_entry())
-        assert "2026.10.06" in str(err.value)
-        assert "2026.08.29" in str(err.value)
+        path = (
+            Path(__file__).resolve().parents[1]
+            / "custom_components"
+            / "luxtronik2"
+            / "translations"
+            / "en.json"
+        )
+        en = json.loads(path.read_text(encoding="utf-8"))
+        message = en["exceptions"]["ha_version_too_old"]["message"]
+        assert "{minimum}" in message
+        assert "{current}" in message
+        assert "2026.10.06" in message
+        assert "2026.08.29" in message
 
     @staticmethod
     def _load_schema_compat(probatio, voluptuous):

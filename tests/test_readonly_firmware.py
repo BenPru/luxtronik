@@ -310,3 +310,40 @@ async def test_invalid_firmware_is_warned_about_once(
         await entry.runtime_data.async_refresh()
 
     assert caplog.text.count("Invalid firmware version") == 1
+
+
+@pytest.mark.parametrize("supported", [True, False])
+async def test_issue_is_linked_to_its_entry_where_core_allows(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, supported: bool
+) -> None:
+    """Linked, Home Assistant hides the issue with a disabled entry and drops it
+    with a removed one. Cores before 2026.11 have no `config_entry_id`.
+    """
+    from unittest.mock import MagicMock
+
+    from custom_components.luxtronik2 import coordinator as coord_mod
+
+    create = MagicMock()
+    monkeypatch.setattr(coord_mod, "ISSUE_TAKES_CONFIG_ENTRY", supported)
+    monkeypatch.setattr(coord_mod.ir, "async_create_issue", create)
+
+    entry, _ = await _setup(hass, monkeypatch, "V1.90.0")
+
+    kwargs = create.call_args.kwargs
+    if supported:
+        assert kwargs["config_entry_id"] == entry.entry_id
+    else:
+        assert "config_entry_id" not in kwargs
+
+
+async def test_issue_records_its_entry_on_a_core_that_supports_it(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from custom_components.luxtronik2 import coordinator as coord_mod
+
+    if not coord_mod.ISSUE_TAKES_CONFIG_ENTRY:
+        pytest.skip("config_entry_id on issues arrived in Home Assistant 2026.11")
+    entry, _ = await _setup(hass, monkeypatch, "V1.90.0")
+    issue = _issue(hass, entry)
+    assert issue is not None
+    assert issue.config_entry_id == entry.entry_id  # pyright: ignore[reportAttributeAccessIssue]

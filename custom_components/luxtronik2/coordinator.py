@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
+import inspect
 import re
 from types import MappingProxyType
 from typing import Any, Final
@@ -91,6 +92,14 @@ from .model import LuxtronikCoordinatorData, LuxtronikEntityDescription
 # the fallback once the minimum HA version is 2026.12 or newer.
 UpdateFailedUnreachable: type[UpdateFailed] = getattr(
     update_coordinator, "UpdateFailedUnreachable", UpdateFailed
+)
+
+# HA 2026.11 added `config_entry_id` to repair issues: a linked issue is hidden
+# while its entry is disabled and removed with the entry. Older releases (min
+# supported: 2026.9) don't accept the argument. Drop the check once the
+# minimum HA version is 2026.11 or newer.
+ISSUE_TAKES_CONFIG_ENTRY: Final[bool] = (
+    "config_entry_id" in inspect.signature(ir.async_create_issue).parameters
 )
 
 
@@ -241,9 +250,15 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 # (a malformed reply, a bug) stays an error.
                 if isinstance(err, OSError):
                     raise UpdateFailedUnreachable(
-                        f"Cannot reach the heat pump: {err}"
+                        translation_domain=DOMAIN,
+                        translation_key="heat_pump_unreachable",
+                        translation_placeholders={"error": str(err)},
                     ) from err
-                raise UpdateFailed(f"Error fetching data: {err}") from err
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                    translation_placeholders={"error": str(err)},
+                ) from err
 
     def _update_dhw_transition_hold(self, data: LuxtronikCoordinatorData) -> None:
         """Decide whether this poll falls inside a DHW transition hold.
@@ -495,6 +510,11 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 "(issue #831): the integration is read-only, all writes are blocked",
                 firmware,
             )
+            link: dict[str, Any] = (
+                {"config_entry_id": self.config_entry.entry_id}
+                if ISSUE_TAKES_CONFIG_ENTRY
+                else {}
+            )
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
@@ -508,6 +528,7 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                     "firmware": firmware,
                     "forum_url": READONLY_FIRMWARE_FORUM_URL,
                 },
+                **link,
             )
         elif not blocked and self._readonly_issue_id is not None:
             LOGGER.info(
