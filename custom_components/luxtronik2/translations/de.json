@@ -1693,6 +1693,12 @@
         "parameter_not_writable": {
             "message": "Parameter {parameter} abgelehnt — nur Parameter mit Präfixen {prefixes} sind beschreibbar"
         },
+        "no_loaded_entry": {
+            "message": "Es ist keine Luxtronik-Wärmepumpe geladen — bitte prüfen, ob sie erreichbar ist, und erneut versuchen"
+        },
+        "write_target_not_loaded": {
+            "message": "Die Luxtronik-Wärmepumpe {target} ist nicht geladen — bitte prüfen, ob sie erreichbar ist, und erneut versuchen"
+        },
         "ambiguous_write_target": {
             "message": "Es sind mehrere Luxtronik-Wärmepumpen konfiguriert ({count} geladen) — bitte device_id oder config_entry_id angeben, um das Ziel auszuwählen"
         },

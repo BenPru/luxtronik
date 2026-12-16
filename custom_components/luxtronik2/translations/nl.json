@@ -1693,6 +1693,12 @@
         "parameter_not_writable": {
             "message": "Parameter {parameter} geweigerd — alleen parameters met prefixen {prefixes} zijn schrijfbaar"
         },
+        "no_loaded_entry": {
+            "message": "Er is geen Luxtronik-warmtepomp geladen — controleer of deze bereikbaar is en probeer het opnieuw"
+        },
+        "write_target_not_loaded": {
+            "message": "De Luxtronik-warmtepomp {target} is niet geladen — controleer of deze bereikbaar is en probeer het opnieuw"
+        },
         "ambiguous_write_target": {
             "message": "Er zijn meerdere Luxtronik-warmtepompen geconfigureerd ({count} geladen) — geef device_id of config_entry_id op om te bepalen welke moet worden beschreven"
         },

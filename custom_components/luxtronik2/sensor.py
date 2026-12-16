@@ -11,14 +11,12 @@ from typing import Any
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.history import state_changes_during_period
 from homeassistant.components.sensor import (
-    SensorDeviceClass,
     SensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_ENTITY_ID, Platform
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData
 from homeassistant.helpers.translation import async_get_cached_translations
@@ -40,7 +38,6 @@ from .const import (
     CONF_HA_SENSOR_PREFIX,
     DOMAIN,
     LOGGER,
-    SERVICE_RECALCULATE_EVU,
     DeviceKey,
     LuxCalculation as LC,
     LuxOperationMode,
@@ -75,23 +72,6 @@ from .sensor_entities_predefined import (
 PARALLEL_UPDATES = 0
 
 
-async def _async_recalculate_evu(
-    entity: LuxtronikSensorEntity, service_call: ServiceCall
-) -> None:
-    if (
-        not isinstance(entity, LuxtronikStatusSensorEntity)
-        or entity.entity_description.key != SensorKey.STATUS
-    ):
-        # A device or area target also reaches other enum sensors, such as
-        # Smart Grid Status; only naming one of them explicitly is an error.
-        if entity.entity_id in cv.ensure_list(service_call.data.get(ATTR_ENTITY_ID)):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="evu_status_required"
-            )
-        return
-    await entity.async_recalculate_evu()
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: LuxtronikConfigEntry,
@@ -100,16 +80,6 @@ async def async_setup_entry(
     """Set up Luxtronik sensors dynamically through Luxtronik discovery."""
 
     coordinator = entry.runtime_data
-
-    # Registered before any entity is created, so the service (and the device
-    # action calling it) exists even when the heat pump was unreachable at
-    # startup and no entity is added.
-    entity_platform.async_get_current_platform().async_register_entity_service(
-        SERVICE_RECALCULATE_EVU,
-        {},
-        _async_recalculate_evu,
-        entity_device_classes=[SensorDeviceClass.ENUM],
-    )
 
     async_add_entities(
         [
