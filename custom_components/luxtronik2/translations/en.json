@@ -1693,6 +1693,9 @@
         "parameter_not_writable": {
             "message": "Parameter {parameter} rejected — only parameters with prefixes {prefixes} are writable"
         },
+        "no_loaded_entry": {
+            "message": "No Luxtronik heat pump is loaded — check that it is reachable, then try again"
+        },
         "ambiguous_write_target": {
             "message": "Multiple Luxtronik heat pumps are configured ({count} loaded) — specify device_id or config_entry_id to select which one to write to"
         },

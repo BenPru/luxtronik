@@ -3,13 +3,10 @@
 # region Imports
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any, Final
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    ATTR_CONFIG_ENTRY_ID,
-    ATTR_DEVICE_ID,
     CONF_HOST,
     CONF_PORT,
     MAJOR_VERSION,
@@ -20,38 +17,43 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import (
     ConfigEntryError,
     ConfigEntryNotReady,
-    ServiceValidationError,
 )
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import (
+    config_validation as cv,
+    issue_registry as ir,
+)
 from homeassistant.helpers.entity_registry import async_get
+from homeassistant.helpers.typing import ConfigType
 
 from . import log_capture  # noqa: F401 - attaches the diagnostics log-capture handler
-from .common import normalize_write_value
 from .const import (
-    ATTR_PARAMETER,
-    ATTR_VALUE,
     CONF_HA_SENSOR_PREFIX,
     CONFIG_ENTRY_VERSION,
     DOMAIN,
     LOGGER,
     MIN_HA_VERSION,
     PLATFORMS,
-    SERVICE_WRITE,
-    SERVICE_WRITE_SCHEMA,
-    WRITABLE_PARAMETER_PREFIXES,
     SensorKey as SK,
 )
 from .coordinator import LuxtronikCoordinator, connect_and_get_coordinator
 from .devices import (
     async_delete_legacy_devices,
     async_remove_empty_dhw_device,
-    child_device_entry,
 )
 from .registry_cleanup import async_remove_stale_entities
+from .services import async_setup_services
 
 # endregion Imports
 
 type LuxtronikConfigEntry = ConfigEntry[LuxtronikCoordinator]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions once, whether or not an entry loads."""
+    async_setup_services(hass)
+    return True
 
 
 def _check_ha_version() -> None:
@@ -159,146 +161,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
         else:
             LOGGER.debug("Preserve user-set config entry title: %s", old_title)
 
-    setup_hass_services(hass, entry)
-
     LOGGER.debug("Luxtronik integration setup completed for %s", entry.entry_id)
 
     return True
-
-
-def setup_hass_services(hass: HomeAssistant, entry: LuxtronikConfigEntry):
-    """Register Home Assistant services (once)."""
-
-    if hass.services.has_service(DOMAIN, SERVICE_WRITE):
-        return
-
-    async def write_parameter(service):
-        """Write a parameter to the Luxtronik heatpump."""
-        parameter = service.data.get(ATTR_PARAMETER)
-        if not parameter or not isinstance(parameter, str):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="invalid_parameter_name",
-                translation_placeholders={"parameter": str(parameter)},
-            )
-
-        # int for identity datatypes (Unknown, ...), float kept for scaled ones
-        value = normalize_write_value(service.data.get(ATTR_VALUE))
-
-        # Only allow writing to known writable parameter prefixes
-        if not parameter.startswith(WRITABLE_PARAMETER_PREFIXES):
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="parameter_not_writable",
-                translation_placeholders={
-                    "parameter": parameter,
-                    "prefixes": ", ".join(WRITABLE_PARAMETER_PREFIXES),
-                },
-            )
-
-        target_entry = _resolve_write_target(hass, service.data)
-        if target_entry is None:  # pragma: no cover
-            LOGGER.error("No active Luxtronik coordinator found for service call")
-            return
-
-        coordinator = target_entry.runtime_data
-        await coordinator.async_write(parameter, value)
-
-    hass.services.async_register(
-        DOMAIN, SERVICE_WRITE, write_parameter, schema=SERVICE_WRITE_SCHEMA
-    )
-
-
-def _resolve_write_target(
-    hass: HomeAssistant, service_data: Mapping[str, Any]
-) -> LuxtronikConfigEntry | None:
-    """Resolve which loaded Luxtronik config entry a `write` service call targets.
-
-    An explicit `device_id` or `config_entry_id` in the service call data pins
-    the write to that specific heat pump; `device_id` takes precedence if both
-    are given. With no explicit target, falls back to the single loaded config
-    entry (pre-existing single-pump behavior) - but raises rather than
-    guessing when more than one entry is loaded, since silently picking one
-    would risk writing a parameter to the wrong physical heat pump.
-
-    Returns None only when no target was given and no entry is loaded at all.
-    """
-    device_id = service_data.get(ATTR_DEVICE_ID)
-    config_entry_id = service_data.get(ATTR_CONFIG_ENTRY_ID)
-
-    if device_id:
-        # A device has a single owning config entry since HA 2026.8; the helper
-        # also maps a pre-migration composite device id (still held by older
-        # automations) to our split of it. An unknown device comes back as
-        # (None, None), another integration's device as (device, None).
-        _, target_entry = dr.async_get_device_and_config_entry_for_domain(
-            hass, device_id, domain=DOMAIN
-        )
-        if target_entry is None:
-            # HA 2026.9 answers (None, None) for every child device (energy
-            # management); child lookup in the helper only came in 2026.10.
-            target_entry = child_device_entry(hass, device_id)
-        if target_entry is None:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="invalid_write_target",
-                translation_placeholders={"target": f"device_id={device_id}"},
-            )
-    elif config_entry_id:
-        target_entry = hass.config_entries.async_get_entry(config_entry_id)
-        if target_entry is None or target_entry.domain != DOMAIN:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="invalid_write_target",
-                translation_placeholders={
-                    "target": f"config_entry_id={config_entry_id}"
-                },
-            )
-    else:
-        loaded_entries = [
-            entry
-            for entry in hass.config_entries.async_entries(DOMAIN)
-            if entry.state is ConfigEntryState.LOADED and hasattr(entry, "runtime_data")
-        ]
-        if len(loaded_entries) > 1:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="ambiguous_write_target",
-                translation_placeholders={"count": str(len(loaded_entries))},
-            )
-        return loaded_entries[0] if loaded_entries else None
-
-    if (
-        target_entry is None
-        or target_entry.state is not ConfigEntryState.LOADED
-        or not hasattr(target_entry, "runtime_data")
-    ):
-        target = (
-            f"device_id={device_id}"
-            if device_id
-            else f"config_entry_id={config_entry_id}"
-        )
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="invalid_write_target",
-            translation_placeholders={"target": target},
-        )
-    return target_entry
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.async_shutdown()
-
-    # Unregister service when no entries remain
-    remaining = [
-        e
-        for e in hass.config_entries.async_entries(DOMAIN)
-        if e.entry_id != entry.entry_id
-    ]
-    if not remaining:
-        hass.services.async_remove(DOMAIN, SERVICE_WRITE)
 
     return unload_ok
 

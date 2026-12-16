@@ -1693,6 +1693,9 @@
         "parameter_not_writable": {
             "message": "Parametr {parameter} odmítnut — zapisovat lze pouze parametry s předponami {prefixes}"
         },
+        "no_loaded_entry": {
+            "message": "Není načteno žádné tepelné čerpadlo Luxtronik — ověřte, že je dostupné, a zkuste to znovu"
+        },
         "ambiguous_write_target": {
             "message": "Je nakonfigurováno více tepelných čerpadel Luxtronik ({count} načteno) — zadejte device_id nebo config_entry_id pro výběr cíle zápisu"
         },

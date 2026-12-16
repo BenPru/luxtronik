@@ -420,10 +420,50 @@ async def test_number_temperature_state_converts_to_imperial_unit(
     assert state.attributes["unit_of_measurement"] == UnitOfTemperature.FAHRENHEIT
 
 
-async def test_unload_disconnects_client_and_unregisters_service(
+async def test_actions_exist_while_heat_pump_unreachable_at_startup(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Unloading the only config entry disconnects the client and removes the service."""
+    """Both actions are registered by the integration, not by a loaded entry.
+
+    With the heat pump offline at startup the entry stays in setup retry; the
+    actions must still exist (so automations validate), and `write` says why
+    it can't run instead of failing silently.
+    """
+    from custom_components.luxtronik2.const import SERVICE_RECALCULATE_EVU
+
+    client = FakeLuxtronikClient(
+        host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
+    )
+
+    def _refuse() -> None:
+        raise OSError("simulated connection refused")
+
+    client.connect = _refuse  # type: ignore[method-assign]
+    _patch_client(monkeypatch, client)
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert hass.services.has_service(DOMAIN, SERVICE_WRITE)
+    assert hass.services.has_service(DOMAIN, SERVICE_RECALCULATE_EVU)
+
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_WRITE,
+            {ATTR_PARAMETER: "ID_Einst_BWS_akt", ATTR_VALUE: 42},
+            blocking=True,
+        )
+    assert exc_info.value.translation_key == "no_loaded_entry"
+
+
+async def test_unload_disconnects_client_and_keeps_actions(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Unloading the only config entry disconnects the client; the actions stay."""
     client = FakeLuxtronikClient(
         host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
     )
@@ -441,7 +481,7 @@ async def test_unload_disconnects_client_and_unregisters_service(
 
     assert entry.state is ConfigEntryState.NOT_LOADED
     assert client.disconnected is True
-    assert not hass.services.has_service(DOMAIN, SERVICE_WRITE)
+    assert hass.services.has_service(DOMAIN, SERVICE_WRITE)
 
 
 async def test_migration_from_v7_reaches_current_version(
