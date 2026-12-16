@@ -13,6 +13,7 @@ entity registry, platform setup, services - runs for real.
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -515,6 +516,43 @@ async def test_setup_retry_reason_names_the_socket_error(
         "port": str(DEFAULT_PORT),
         "error": error,
     }
+
+
+async def test_setup_retry_leaves_the_logging_to_home_assistant(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An unreachable heat pump is logged by Home Assistant's setup retry.
+
+    HA logs the retry once as a warning, then at debug level. The integration
+    adding its own error on every attempt filled the log while the heat pump
+    was off (quality scale rule log-when-unavailable).
+    """
+    client = FakeLuxtronikClient(
+        host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
+    )
+
+    def _refuse() -> None:
+        raise OSError("simulated connection refused")
+
+    client.connect = _refuse  # type: ignore[method-assign]
+    _patch_client(monkeypatch, client)
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    with caplog.at_level(logging.DEBUG, logger="custom_components.luxtronik2"):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    ours = [
+        r
+        for r in caplog.records
+        if r.name.startswith("custom_components.luxtronik2")
+        and r.levelno >= logging.WARNING
+    ]
+    assert ours == []
 
 
 async def test_unload_disconnects_client_and_keeps_actions(

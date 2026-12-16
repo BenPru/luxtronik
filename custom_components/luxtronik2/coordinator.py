@@ -729,7 +729,10 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         try:
             await hass.async_add_executor_job(client.connect)
         except Exception as err:
-            LOGGER.error("Luxtronik connection failed: %s", err)
+            # Debug, not error: setup retries this while the heat pump is off,
+            # and Home Assistant logs the retry itself (once as a warning);
+            # the config flow reports it as cannot_connect.
+            LOGGER.debug("Luxtronik connection failed: %s", err)
             raise ConfigEntryNotReady from err
 
         return LuxtronikCoordinator(
@@ -1078,5 +1081,6 @@ async def connect_and_get_coordinator(
 
         return coordinator
     except Exception as err:
-        LOGGER.error("Luxtronik connect to device %s:%s failed: %s", host, port, err)
+        # Debug for the same reason: every caller reports the failure.
+        LOGGER.debug("Luxtronik connect to device %s:%s failed: %s", host, port, err)
         raise LuxtronikConnectionError(host, port, err) from err
