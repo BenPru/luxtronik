@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -19,6 +20,7 @@ from conftest import make_coordinator_data
 from custom_components.luxtronik2.base import (
     LuxtronikEntity,
     active_descriptions,
+    entity_blocks,
     entity_exists,
 )
 from custom_components.luxtronik2.const import (
@@ -972,3 +974,112 @@ class TestActiveDescriptions:
             result = active_descriptions(coord, [first, missing, last])
         assert result == [first, last]
         assert str(LC.C0185_EVU2) in caplog.text
+
+
+# ===========================================================================
+# Stale data blocks (#906)
+# ===========================================================================
+
+
+def _sensor(luxtronik_key=LP.UNSET, **fields) -> LuxtronikSensorDescription:
+    return LuxtronikSensorDescription(
+        key=SensorKey.STATUS, luxtronik_key=luxtronik_key, **fields
+    )
+
+
+class TestEntityBlocks:
+    """Which data blocks an entity reads, from what its description declares."""
+
+    def test_own_parameter(self):
+        assert entity_blocks(_sensor(LP.P0003_MODE_HEATING)) == {"parameters"}
+
+    def test_own_calculation(self):
+        assert entity_blocks(_sensor(LC.C0011_FLOW_OUT_TEMPERATURE)) == {
+            "calculations"
+        }
+
+    def test_luxtronik_key_fields_count(self):
+        desc = LuxtronikClimateDescription(
+            key=SensorKey.STATUS,
+            luxtronik_key=LP.P0003_MODE_HEATING,
+            luxtronik_key_current_temperature=LC.C0227_ROOM_THERMOSTAT_TEMPERATURE,
+        )
+        assert entity_blocks(desc) == {"parameters", "calculations"}
+
+    def test_required_registers_count(self):
+        desc = _sensor(
+            required_registers=(
+                PresenceRequirement(keys=(LC.C0011_FLOW_OUT_TEMPERATURE,)),
+            )
+        )
+        assert entity_blocks(desc) == {"calculations"}
+
+    def test_extra_attributes_do_not_count(self):
+        desc = _sensor(
+            LP.P0003_MODE_HEATING,
+            extra_attributes=(
+                LuxtronikEntityAttributeDescription(
+                    key=SA.STATUS_TEXT, luxtronik_key=LC.C0080_STATUS
+                ),
+            ),
+        )
+        assert entity_blocks(desc) == {"parameters"}
+
+    def test_a_string_field_is_not_a_register(self):
+        """Climate's current temperature can be a room sensor's entity id."""
+        desc = LuxtronikClimateDescription(
+            key=SensorKey.STATUS,
+            luxtronik_key=LP.P0003_MODE_HEATING,
+            luxtronik_key_current_temperature="sensor.living_room",
+        )
+        assert entity_blocks(desc) == {"parameters"}
+
+    @pytest.mark.parametrize("unset", [LP.UNSET, LC.UNSET])
+    def test_no_declared_register_reads_both(self, unset):
+        assert entity_blocks(_sensor(unset)) == {"parameters", "calculations"}
+
+
+class TestStaleBlockAvailability:
+    """An entity is unavailable while a block it reads is stale."""
+
+    @staticmethod
+    def _entity(description, stale: frozenset[str]) -> LuxtronikEntity:
+        data = replace(make_coordinator_data(), stale_blocks=stale)
+        coord = _mock_coordinator(data)
+        coord.last_update_success = True
+        return LuxtronikEntity(coord, description, DeviceKey.heatpump)
+
+    def test_unavailable_while_its_block_is_stale(self):
+        stale = frozenset({"calculations"})
+        assert not self._entity(_sensor(LC.C0011_FLOW_OUT_TEMPERATURE), stale).available
+        assert self._entity(_sensor(LP.P0003_MODE_HEATING), stale).available
+
+    def test_available_without_stale_blocks(self):
+        entity = self._entity(_sensor(LC.C0011_FLOW_OUT_TEMPERATURE), frozenset())
+        assert entity.available
+
+    def test_stale_visibilities_change_nothing(self):
+        stale = frozenset({"visibilities"})
+        assert self._entity(_sensor(LP.UNSET), stale).available
+
+    def test_failed_poll_stays_unavailable(self):
+        entity = self._entity(_sensor(LP.P0003_MODE_HEATING), frozenset())
+        entity.coordinator.last_update_success = False
+        assert not entity.available
+
+    def test_no_data_yet_follows_the_coordinator(self):
+        entity = self._entity(_sensor(LP.P0003_MODE_HEATING), frozenset())
+        entity.coordinator.data = None
+        assert entity.available
+
+    def test_blocks_follow_a_key_swapped_in_after_init(self):
+        """Climate swaps its current temperature key in after __init__."""
+        stale = frozenset({"calculations"})
+        entity = self._entity(_sensor(LP.P0003_MODE_HEATING), stale)
+        assert entity.available
+
+        entity.entity_description = replace(
+            entity.entity_description, luxtronik_key=LC.C0011_FLOW_OUT_TEMPERATURE
+        )
+
+        assert not entity.available

@@ -87,6 +87,8 @@ class FakeLuxtronikClient:
         self.connected = False
         self.disconnected = False
         self.fail_read = False
+        # The real client's per-poll record of unparsed blocks (#906).
+        self.stale_blocks: set[str] = set()
 
     def connect(self) -> None:
         self.connected = True

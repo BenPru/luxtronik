@@ -23,6 +23,8 @@ from homeassistant.util import dt as dt_util
 
 from .common import get_sensor_data, key_exists
 from .const import (
+    CONF_CALCULATIONS,
+    CONF_PARAMETERS,
     LOGGER,
     DeviceKey,
     LuxCalculation as LC,
@@ -112,6 +114,32 @@ def active_descriptions[D: LuxtronikEntityDescription](
     return present
 
 
+def entity_blocks(description: LuxtronikEntityDescription) -> frozenset[str]:
+    """The data blocks an entity reads, from the registers it declares.
+
+    Its own `luxtronik_key`, the `luxtronik_key_*` fields and
+    `required_registers`; registers in `extra_attributes` don't count, so a
+    setting stays available while only its attributes are stale. A
+    description that declares no register (derived sensors) reads in code,
+    so it counts as reading both. Decides availability while a block is
+    stale (#906).
+    """
+    keys: list[Any] = [description.luxtronik_key]
+    keys += [
+        getattr(description, field)
+        for field in description.__dataclass_fields__
+        if field.startswith("luxtronik_key_")
+    ]
+    for requirement in description.required_registers or ():
+        keys += requirement.keys
+    blocks = {
+        CONF_PARAMETERS if isinstance(key, LP) else CONF_CALCULATIONS
+        for key in keys
+        if isinstance(key, (LP, LC)) and key.value != _UNSET
+    }
+    return frozenset(blocks or (CONF_PARAMETERS, CONF_CALCULATIONS))
+
+
 class LuxtronikEntity[DescriptionT: LuxtronikEntityDescription](  # type: ignore  # pyright: ignore[reportIncompatibleVariableOverride]
     CoordinatorEntity[LuxtronikCoordinator],
     RestoreEntity,
@@ -161,6 +189,22 @@ class LuxtronikEntity[DescriptionT: LuxtronikEntityDescription](  # type: ignore
         self._set_luxtronik_key_attributes()
 
         self._attr_state = self._get_value(description.luxtronik_key)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while a data block the entity reads is stale.
+
+        A stale block holds the last good values, and showing those as
+        current is what the quality scale rule entity-unavailable forbids
+        (#906). From the live description: climate swaps a key in after
+        `__init__`.
+        """
+        if not super().available:
+            return False
+        data = self.coordinator.data
+        if data is None:
+            return True
+        return not entity_blocks(self.entity_description) & data.stale_blocks
 
     def _set_luxtronik_key_attributes(self) -> None:
         """Name the registers this entity reads in its attributes.
