@@ -245,8 +245,9 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                 # Every network failure is an OSError: refused, reset, timed
                 # out, and the client's own "socket is not connected" guards.
                 # A zeroed calculations block only gets here on the first poll
-                # ("No calculations read ... yet"); later ones are retried and
-                # absorbed by the client, which logs them itself. Anything else
+                # ("No calculations read ... yet") or when the reconnect after
+                # it fails; later ones are retried and absorbed by the client,
+                # which logs them itself. Anything else
                 # (a malformed reply, a bug) stays an error.
                 if isinstance(err, OSError):
                     raise UpdateFailedUnreachable(

@@ -536,17 +536,18 @@ class Luxtronik:
             # index of the reparsed block.
             data = []
             self._short_reads = 0
+            # Outside the retry's try: a reconnect that fails means the heat
+            # pump is gone (power cut, network loss), not a glitch on a live
+            # connection. Raised to the coordinator, which reports the outage
+            # once and makes the entities unavailable - instead of retrying a
+            # dead host, logging each attempt, and keeping the last values.
+            # Debug, because a reconnect that works is a recovered blip.
+            if self._socket is None or _is_socket_closed(self._socket):
+                LOGGER.debug("Socket is not connected. Reconnecting...")
+                self.connect()
+            if self._socket is None:
+                raise OSError("Socket not connected after connect()")
             try:
-                # check if connection still exists before reading
-                if self._socket is None or _is_socket_closed(self._socket):
-                    LOGGER.warning(
-                        "Socket is not connected. Attempting to reconnect..."
-                    )
-                    self.connect()
-
-                if self._socket is None:
-                    raise OSError("Socket not connected after connect()")
-
                 self._socket.sendall(struct.pack(">ii", command, 0))
                 cmd = self._read_int()
                 LOGGER.debug("Command %s (%s)", cmd, label)

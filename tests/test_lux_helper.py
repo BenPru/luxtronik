@@ -1421,6 +1421,56 @@ class TestLuxtronikReadData:
         parser.parse.assert_called_once_with([99])
         mock_sleep.assert_called_once_with(1)
 
+    @patch("custom_components.luxtronik2.lux_helper.time.sleep")
+    @patch("custom_components.luxtronik2.lux_helper.socket.socket")
+    def test_read_data_raises_when_the_heat_pump_is_gone(
+        self, mock_socket_class, mock_sleep, caplog
+    ):
+        """A read that times out and can't reconnect is an outage, not a blip.
+
+        The heat pump vanished without closing the connection (power cut,
+        network loss): the read times out, and the reconnect fails. Retrying
+        that only stalls the poll and logs every attempt; keeping the last
+        values would hide the outage for a poll. Raise, so the coordinator
+        reports it once and the entities go unavailable.
+        """
+        import logging
+
+        from custom_components.luxtronik2.lux_helper import (
+            LUXTRONIK_PARAMETERS_READ,
+            LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
+        )
+
+        # A valid fd, so the socket looks open and the read is really tried:
+        # with -1 it would count as closed and reconnect before reading.
+        dead = MagicMock()
+        dead.fileno.return_value = 5
+        dead.recv.side_effect = TimeoutError("timed out")
+        unreachable = MagicMock()
+        unreachable.connect.side_effect = TimeoutError("timed out")
+        mock_socket_class.return_value = unreachable
+
+        client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
+        client._socket = dead
+        parser = MagicMock()
+
+        with (
+            caplog.at_level(logging.DEBUG, logger="custom_components.luxtronik2"),
+            pytest.raises(OSError),
+        ):
+            client._read_data(
+                LUXTRONIK_PARAMETERS_READ,
+                LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
+                parser,
+                "parameters",
+            )
+
+        parser.parse.assert_not_called()
+        dead.sendall.assert_called_once()  # the read was tried and timed out
+        mock_sleep.assert_called_once_with(1)  # one retry
+        unreachable.connect.assert_called_once()  # no retries against a dead host
+        assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_read_data_unexpected_error_disconnects(self, mock_socket_class):
         """Unexpected errors disconnect and return."""
