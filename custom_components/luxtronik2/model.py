@@ -103,6 +103,12 @@ class LuxtronikCoordinatorData:
     # Tells passive cooling apart from an idle heat pump (#404, #826).
     cooling_counter_running: bool = False
 
+    # The blocks this poll got no usable data for, by label ("parameters",
+    # "calculations", "visibilities"); their values are the last good ones.
+    # Put here each poll from the client; the entities that read a stale
+    # block are unavailable for that poll (#906).
+    stale_blocks: frozenset[str] = frozenset()
+
 
 @dataclass
 class LuxtronikEntityAttributeDescription:
