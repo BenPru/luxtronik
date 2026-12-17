@@ -994,9 +994,7 @@ class TestEntityBlocks:
         assert entity_blocks(_sensor(LP.P0003_MODE_HEATING)) == {"parameters"}
 
     def test_own_calculation(self):
-        assert entity_blocks(_sensor(LC.C0011_FLOW_OUT_TEMPERATURE)) == {
-            "calculations"
-        }
+        assert entity_blocks(_sensor(LC.C0011_FLOW_OUT_TEMPERATURE)) == {"calculations"}
 
     def test_luxtronik_key_fields_count(self):
         desc = LuxtronikClimateDescription(
