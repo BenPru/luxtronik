@@ -2029,3 +2029,20 @@ class TestRefrigerantCircuitSensors:
         speed = next(d for d in SENSORS if d.key == SensorKey.COMPRESSOR_SPEED_TARGET)
         assert speed.native_unit_of_measurement == "rpm"
         assert speed.native_precision == 0
+
+
+def test_stale_calculations_keep_the_evu_window():
+    """A glitch is not an end of the EVU window it may fall in (#906).
+
+    Feeding the tracker "no state" would drop a window in progress; only a
+    real outage does that.
+    """
+    entity = _make_status_sensor()
+    entity.coordinator.last_update_success = True
+    entity._evu_tracker = MagicMock()
+    entity._evu_tracker.get_attributes.return_value = {}
+    entity.coordinator.data.stale_blocks = frozenset({"calculations"})
+
+    entity._handle_coordinator_update()
+
+    entity._evu_tracker.update.assert_not_called()

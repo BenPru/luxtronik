@@ -419,24 +419,6 @@ async def test_stale_calculations_make_only_their_entities_unavailable(
     assert hass.states.get(smart_grid).state != STATE_UNAVAILABLE
 
 
-async def test_stale_parameters_on_the_first_poll_do_not_fail_setup(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Only the calculations are needed to set up; settings wait for their block."""
-    client = FakeLuxtronikClient(
-        host="192.168.1.100", port=DEFAULT_PORT, socket_timeout=10, max_data_length=1024
-    )
-    client.stale_blocks = {"parameters"}
-
-    entry = await _setup_with(hass, monkeypatch, client)
-
-    assert entry.state is ConfigEntryState.LOADED
-    setting = f"number.{DOMAIN}_{SensorKey.DHW_TARGET_TEMPERATURE}"
-    assert hass.states.get(setting).state == STATE_UNAVAILABLE
-    measurement = f"sensor.{DOMAIN}_{SensorKey.FLOW_IN_TEMPERATURE}"
-    assert hass.states.get(measurement).state != STATE_UNAVAILABLE
-
-
 async def test_number_set_native_value_writes_converted_raw_value(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:

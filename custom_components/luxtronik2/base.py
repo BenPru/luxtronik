@@ -132,10 +132,15 @@ def entity_blocks(description: LuxtronikEntityDescription) -> frozenset[str]:
     ]
     for requirement in description.required_registers or ():
         keys += requirement.keys
+    # By the "group.name" value, not the enum class: the day selector names
+    # its parameters in an enum of its own, and climate's current
+    # temperature can be a room sensor's entity id ("sensor.x").
     blocks = {
-        CONF_PARAMETERS if isinstance(key, LP) else CONF_CALCULATIONS
+        block
         for key in keys
-        if isinstance(key, (LP, LC)) and key.value != _UNSET
+        if isinstance(key, str)
+        for block in (CONF_PARAMETERS, CONF_CALCULATIONS)
+        if key.startswith(f"{block}.")
     }
     return frozenset(blocks or (CONF_PARAMETERS, CONF_CALCULATIONS))
 
@@ -199,12 +204,20 @@ class LuxtronikEntity[DescriptionT: LuxtronikEntityDescription](  # type: ignore
         (#906). From the live description: climate swaps a key in after
         `__init__`.
         """
-        if not super().available:
-            return False
+        return super().available and not self._reads_stale_block()
+
+    def _data_blocks(self) -> frozenset[str]:
+        """The data blocks this entity reads; see `entity_blocks`.
+
+        An entity whose description can't say it overrides this: one that
+        holds no controller data, or reads one block in code.
+        """
+        return entity_blocks(self.entity_description)
+
+    def _reads_stale_block(self) -> bool:
+        """Does this poll hold only last good values for a block it reads?"""
         data = self.coordinator.data
-        if data is None:
-            return True
-        return not entity_blocks(self.entity_description) & data.stale_blocks
+        return data is not None and bool(self._data_blocks() & data.stale_blocks)
 
     def _set_luxtronik_key_attributes(self) -> None:
         """Name the registers this entity reads in its attributes.

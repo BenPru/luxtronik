@@ -1032,6 +1032,13 @@ class TestEntityBlocks:
         )
         assert entity_blocks(desc) == {"parameters"}
 
+    def test_a_parameter_named_by_another_enum(self):
+        """The day selector names its registers in an enum of its own."""
+        from custom_components.luxtronik2.const import LuxDaySelectorParameter
+
+        desc = _sensor(LuxDaySelectorParameter.MONDAY)  # pyright: ignore[reportArgumentType]
+        assert entity_blocks(desc) == {"parameters"}
+
     @pytest.mark.parametrize("unset", [LP.UNSET, LC.UNSET])
     def test_no_declared_register_reads_both(self, unset):
         assert entity_blocks(_sensor(unset)) == {"parameters", "calculations"}

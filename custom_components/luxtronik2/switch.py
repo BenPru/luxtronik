@@ -127,6 +127,14 @@ class LuxtronikEvu2ManualSwitch(LuxtronikSwitchEntity):
     state, before any platform is set up - see async_restore_evu2_manual.
     """
 
+    def _data_blocks(self) -> frozenset[str]:
+        """None: it holds the user's setting, no controller data (#906).
+
+        Unavailable, it would drop an automation's toggle, and HA could store
+        "unavailable" as its last state, which the restore ignores.
+        """
+        return frozenset()
+
     @callback
     def _handle_coordinator_update(
         self, data: LuxtronikCoordinatorData | None = None

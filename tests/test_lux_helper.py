@@ -1337,6 +1337,7 @@ class TestLuxtronikReadData:
 
         parser.parse.assert_called_once_with([100, 200])
         assert client.stale_blocks == set()
+        assert client._parameters_parsed
 
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_read_data_calculations_has_stat_field(self, mock_socket_class):
@@ -1758,14 +1759,32 @@ class TestLuxtronikReadData:
         client._socket = mock_sock
         client._last_good_stat = 0  # the mock parses nothing itself
 
+        client._parameters_parsed = True
+
         with patch.object(client, "_read_data") as mock_read_data:
             client._read()
             assert mock_read_data.call_count == 3
+
+    def test_read_without_parameters_yet_raises(self):
+        """Setup must not decide entities and devices from empty settings.
+
+        Like the calculations: with no last good values, a stale parameters
+        block on the first poll is a failed poll, so setup retries.
+        """
+        client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
+        client._last_good_stat = 0
+
+        with (
+            patch.object(client, "_read_data"),
+            pytest.raises(OSError, match="No parameters read"),
+        ):
+            client._read()
 
     def test_read_resets_stale_blocks_each_poll(self):
         """A block that was stale last poll is fresh once this poll reads it."""
         client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
         client._last_good_stat = 0  # the mock parses nothing itself
+        client._parameters_parsed = True
         client.stale_blocks = {"calculations"}
 
         with patch.object(client, "_read_data"):

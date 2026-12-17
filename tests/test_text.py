@@ -390,6 +390,23 @@ class TestLuxtronikTimerScheduleText:
         assert entity.entity_id == f"text.{DOMAIN}_{description.key}"
         assert entity._attr_unique_id == entity.entity_id
 
+    def test_only_a_stale_parameters_block_makes_it_unavailable(self):
+        """A schedule is a setting: a measurements glitch leaves it writable."""
+        description = next(
+            d for d in TIMER_SCHEDULE_ENTITIES if d.key == SK.TIMER_DHW_SCHEDULE_WEEK
+        )
+        entity, coord, _ = self._make_entity(
+            parameters={description.mode_selector_name: description.active_mode}
+        )
+        coord.last_update_success = True
+        assert entity.available
+
+        coord.data.stale_blocks = frozenset({"calculations"})
+        assert entity.available
+
+        coord.data.stale_blocks = frozenset({"parameters"})
+        assert not entity.available
+
     def test_native_max_matches_row_count(self):
         entity, _, description = self._make_entity()
         assert entity._attr_native_max == len(description.row_names) * 12 - 1

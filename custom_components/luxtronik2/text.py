@@ -25,6 +25,7 @@ from .base import LuxtronikEntity
 from .common import entity_unique_id, get_sensor_data, key_exists
 from .const import (
     CONF_HA_SENSOR_PREFIX,
+    CONF_PARAMETERS,
     CONF_SUPPORTS_TIME_24_00,
     DOMAIN,
     LOGGER,
@@ -472,6 +473,10 @@ class LuxtronikTimerScheduleText(
         # Last over-budget value warned about; never reset on purpose, so a
         # value that comes back after a good poll is not reported twice.
         self._reported_over_long: str | None = None
+
+    def _data_blocks(self) -> frozenset[str]:
+        """Parameters only: a schedule is a setting, read in code (#906)."""
+        return frozenset({CONF_PARAMETERS})
 
     @property
     def available(self) -> bool:
