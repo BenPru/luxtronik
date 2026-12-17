@@ -289,6 +289,10 @@ class Luxtronik:
         self.calculations = Calculations()
         self.parameters = Parameters(safe=safe)
         self.visibilities = Visibilities()
+        # The blocks the last read() left unparsed, by label. Their values
+        # are the last good ones, so the coordinator makes the entities that
+        # read them unavailable for the poll (#906). Only read() resets it.
+        self.stale_blocks: set[str] = set()
 
     def __del__(self):
         """Luxtronik helper descructor.
@@ -369,6 +373,7 @@ class Luxtronik:
             raise
 
     def _read(self):
+        self.stale_blocks.clear()
         self._read_data(
             LUXTRONIK_PARAMETERS_READ,
             LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
@@ -566,12 +571,14 @@ class Luxtronik:
                         length,
                         self._max_data_length,
                     )
+                    self.stale_blocks.add(label)
                     return
                 elif length <= 0 and command == LUXTRONIK_VISIBILITIES_READ:
                     LOGGER.warning(
                         "Invalid length for %s (%s), forcing disconnect", label, length
                     )
                     self._disconnect()
+                    self.stale_blocks.add(label)
                     return
 
                 LOGGER.debug("Length %s (%s)", length, label)
@@ -648,12 +655,15 @@ class Luxtronik:
                     )
                     time.sleep(delay)
                 else:
-                    LOGGER.error(
+                    # Debug: the block is now stale, and the coordinator logs
+                    # that once when it happens and once when it's back.
+                    LOGGER.debug(
                         "All %d attempts to read %s failed. Last error: %s",
                         retries + 1,
                         label,
                         err,
                     )
+                    self.stale_blocks.add(label)
                     return
 
             except Exception as err:
@@ -661,4 +671,5 @@ class Luxtronik:
                     "Unexpected error during read of %s: %s", label, err, exc_info=True
                 )
                 self._disconnect()
+                self.stale_blocks.add(label)
                 return
