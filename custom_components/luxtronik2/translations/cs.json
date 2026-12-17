@@ -1699,6 +1699,18 @@
         "write_target_not_loaded": {
             "message": "Tepelné čerpadlo Luxtronik {target} není načteno — ověřte, že je dostupné, a zkuste to znovu"
         },
+        "cannot_connect": {
+            "message": "Nelze se připojit k tepelnému čerpadlu Luxtronik na adrese {host}:{port}: {error}. Zkontrolujte, že je tepelné čerpadlo zapnuté a připojené k síti; pokud se jeho adresa změnila, použijte Překonfigurovat v nabídce integrace"
+        },
+        "ha_version_too_old": {
+            "message": "Luxtronik vyžaduje Home Assistant {minimum} nebo novější; tato verze je {current}. Aktualizujte Home Assistant, nebo nainstalujte poslední vydání podporující vaši verzi: 2026.10.06 pro Home Assistant 2026.8, 2026.08.29 pro 2026.7 a starší"
+        },
+        "heat_pump_unreachable": {
+            "message": "Tepelné čerpadlo Luxtronik není dostupné: {error}"
+        },
+        "update_failed": {
+            "message": "Chyba při čtení dat z tepelného čerpadla Luxtronik: {error}"
+        },
         "ambiguous_write_target": {
             "message": "Je nakonfigurováno více tepelných čerpadel Luxtronik ({count} načteno) — zadejte device_id nebo config_entry_id pro výběr cíle zápisu"
         },
@@ -1725,10 +1737,6 @@
         "readonly_firmware": {
             "title": "Integrace Luxtronik je pouze pro čtení (vadný firmware)",
             "description": "Tepelné čerpadlo hlásí firmware **{firmware}**. Verze firmwaru V1.90.0 a V2.90.0 mají kritickou chybu: každý příkaz zápisu na portu 8889 zhavaruje celé řízení Luxtronik ([hlášení]({forum_url})).\n\nPro ochranu tepelného čerpadla je integrace **pouze pro čtení**: všechny zápisy (přepínače, čísla, výběry, klima, ohřev vody, časové plány, služby) jsou blokovány. Senzory fungují dál.\n\nVerze firmwaru V1.90.1 a V2.90.1 tuto chybu opravují. Aktualizujte řídicí jednotku na opravené vydání její vlastní řady (V1.90.1 u V1.x, V2.90.1 u V2.x) a používejte pouze obraz firmwaru vlastní řady. Ovládání se automaticky znovu povolí, jakmile tepelné čerpadlo nahlásí firmware, kterého se chyba netýká."
-        },
-        "connection_failed": {
-            "title": "Nelze se připojit k tepelnému čerpadlu Luxtronik",
-            "description": "Integrace se nemohla připojit k tepelnému čerpadlu Luxtronik na adrese **{host}:{port}**.\n\nChyba: `{error}`\n\nZkontrolujte prosím, že je tepelné čerpadlo zapnuté, síťové připojení funguje a host/port jsou správné. Nastavení připojení můžete aktualizovat pomocí volby **Překonfigurovat** v nabídce integrace."
         }
     }
 }

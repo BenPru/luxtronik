@@ -376,9 +376,12 @@ class TestAsyncUpdateDataDirect:
         )
         with (
             patch.object(coord_mod, "UpdateFailedUnreachable", _Unreachable),
-            pytest.raises(_Unreachable),
+            pytest.raises(_Unreachable) as exc_info,
         ):
             await coord._async_update_data()
+        assert exc_info.value.translation_domain == DOMAIN
+        assert exc_info.value.translation_key == "heat_pump_unreachable"
+        assert exc_info.value.translation_placeholders == {"error": "refused"}
 
     @pytest.mark.asyncio
     async def test_other_read_error_stays_update_failed(self):
@@ -392,6 +395,9 @@ class TestAsyncUpdateDataDirect:
         ):
             await coord._async_update_data()
         assert not isinstance(exc_info.value, _Unreachable)
+        assert exc_info.value.translation_domain == DOMAIN
+        assert exc_info.value.translation_key == "update_failed"
+        assert exc_info.value.translation_placeholders == {"error": "bad"}
 
     def test_update_failed_unreachable_falls_back_before_ha_2026_12(self):
         # HA 2026.12 added the class; older releases get plain UpdateFailed.

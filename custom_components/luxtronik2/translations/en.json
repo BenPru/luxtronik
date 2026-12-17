@@ -1699,6 +1699,18 @@
         "write_target_not_loaded": {
             "message": "The Luxtronik heat pump {target} is not loaded — check that it is reachable, then try again"
         },
+        "cannot_connect": {
+            "message": "Cannot connect to the Luxtronik heat pump at {host}:{port}: {error}. Check that the heat pump is powered on and connected to the network; if its address changed, use Reconfigure in the integration menu"
+        },
+        "ha_version_too_old": {
+            "message": "Luxtronik requires Home Assistant {minimum} or newer; this core is {current}. Update Home Assistant, or install the last release supporting your core: 2026.10.06 for Home Assistant 2026.8, 2026.08.29 for 2026.7 and older"
+        },
+        "heat_pump_unreachable": {
+            "message": "Cannot reach the Luxtronik heat pump: {error}"
+        },
+        "update_failed": {
+            "message": "Error reading data from the Luxtronik heat pump: {error}"
+        },
         "ambiguous_write_target": {
             "message": "Multiple Luxtronik heat pumps are configured ({count} loaded) — specify device_id or config_entry_id to select which one to write to"
         },
@@ -1725,10 +1737,6 @@
         "readonly_firmware": {
             "title": "Luxtronik integration is read-only (faulty firmware)",
             "description": "The heat pump reports firmware **{firmware}**. Firmware versions V1.90.0 and V2.90.0 have a critical bug: every write command on port 8889 crashes the whole Luxtronik controller ([report]({forum_url})).\n\nTo protect the heat pump, the integration is **read-only**: all switches, numbers, selects, climate, water heater, timer and service writes are blocked. Sensors keep working.\n\nFirmware V1.90.1 and V2.90.1 fix this bug. Update the controller to the fixed release of its own series (V1.90.1 on V1.x, V2.90.1 on V2.x) and only use a firmware image of your own series. Control is re-enabled automatically once the heat pump reports an unaffected firmware."
-        },
-        "connection_failed": {
-            "title": "Cannot connect to Luxtronik heat pump",
-            "description": "The integration could not connect to the Luxtronik heat pump at **{host}:{port}**.\n\nError: `{error}`\n\nPlease check that the heat pump is powered on, the network connection is working, and the host/port are correct. You can update the connection settings via the **Reconfigure** option in the integration menu."
         }
     }
 }

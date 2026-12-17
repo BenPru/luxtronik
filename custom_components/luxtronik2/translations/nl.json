@@ -1699,6 +1699,18 @@
         "write_target_not_loaded": {
             "message": "De Luxtronik-warmtepomp {target} is niet geladen — controleer of deze bereikbaar is en probeer het opnieuw"
         },
+        "cannot_connect": {
+            "message": "Kan geen verbinding maken met de Luxtronik-warmtepomp op {host}:{port}: {error}. Controleer of de warmtepomp is ingeschakeld en met het netwerk is verbonden; is het adres gewijzigd, gebruik dan Opnieuw configureren in het integratiemenu"
+        },
+        "ha_version_too_old": {
+            "message": "Luxtronik vereist Home Assistant {minimum} of nieuwer; deze versie is {current}. Werk Home Assistant bij, of installeer de laatste release die deze versie ondersteunt: 2026.10.06 voor Home Assistant 2026.8, 2026.08.29 voor 2026.7 en ouder"
+        },
+        "heat_pump_unreachable": {
+            "message": "De Luxtronik-warmtepomp is niet bereikbaar: {error}"
+        },
+        "update_failed": {
+            "message": "Fout bij het lezen van gegevens van de Luxtronik-warmtepomp: {error}"
+        },
         "ambiguous_write_target": {
             "message": "Er zijn meerdere Luxtronik-warmtepompen geconfigureerd ({count} geladen) — geef device_id of config_entry_id op om te bepalen welke moet worden beschreven"
         },
@@ -1725,10 +1737,6 @@
         "readonly_firmware": {
             "title": "Luxtronik-integratie is alleen-lezen (foutieve firmware)",
             "description": "De warmtepomp meldt firmware **{firmware}**. Firmwareversies V1.90.0 en V2.90.0 hebben een kritieke fout: elke schrijfopdracht op poort 8889 laat de hele Luxtronik-regeling crashen ([melding]({forum_url})).\n\nOm de warmtepomp te beschermen is de integratie **alleen-lezen**: alle schrijfacties (schakelaars, getallen, selecties, klimaat, warm water, tijdschema's, services) zijn geblokkeerd. Sensoren blijven werken.\n\nFirmwareversies V1.90.1 en V2.90.1 verhelpen deze fout. Werk de regelaar bij naar de gecorrigeerde release van de eigen serie (V1.90.1 op V1.x, V2.90.1 op V2.x) en gebruik alleen een firmware-image van uw eigen serie. De bediening wordt automatisch weer ingeschakeld zodra de warmtepomp een niet-getroffen firmware meldt."
-        },
-        "connection_failed": {
-            "title": "Kan geen verbinding maken met Luxtronik-warmtepomp",
-            "description": "De integratie kon geen verbinding maken met de Luxtronik-warmtepomp op **{host}:{port}**.\n\nFout: `{error}`\n\nControleer of de warmtepomp is ingeschakeld, de netwerkverbinding werkt en de host/poort correct zijn. U kunt de verbindingsinstellingen bijwerken via de optie **Opnieuw configureren** in het integratiemenu."
         }
     }
 }

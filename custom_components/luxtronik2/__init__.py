@@ -18,10 +18,7 @@ from homeassistant.exceptions import (
     ConfigEntryError,
     ConfigEntryNotReady,
 )
-from homeassistant.helpers import (
-    config_validation as cv,
-    issue_registry as ir,
-)
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_registry import async_get
 from homeassistant.helpers.typing import ConfigType
 
@@ -69,13 +66,31 @@ def _check_ha_version() -> None:
     can still load (a `CONFIG_ENTRY_VERSION` bump is a one-way door).
     """
     if (MAJOR_VERSION, MINOR_VERSION) < MIN_HA_VERSION:
+        # The releases for older cores are named in the message itself, in
+        # every translation; update them there when MIN_HA_VERSION moves.
         raise ConfigEntryError(
-            "Luxtronik requires Home Assistant "
-            f"{MIN_HA_VERSION[0]}.{MIN_HA_VERSION[1]} or newer; this core is "
-            f"{MAJOR_VERSION}.{MINOR_VERSION}. Update Home Assistant, or install "
-            "the last release supporting your core: 2026.10.06 for Home Assistant "
-            "2026.8, 2026.08.29 for 2026.7 and older"
+            translation_domain=DOMAIN,
+            translation_key="ha_version_too_old",
+            translation_placeholders={
+                "minimum": f"{MIN_HA_VERSION[0]}.{MIN_HA_VERSION[1]}",
+                "current": f"{MAJOR_VERSION}.{MINOR_VERSION}",
+            },
         )
+
+
+def _root_cause(err: BaseException) -> BaseException:
+    """The innermost cause of a chain of `raise ... from ...`.
+
+    The error that reaches setup is connect_and_get_coordinator's
+    LuxtronikConnectionError over a ConfigEntryNotReady: from the coordinator's
+    connect over the socket error, or from the first refresh over our own
+    translated UpdateFailed over the socket error. Only the innermost one is
+    the reason; the layers above it would put a second, always English,
+    message inside ours.
+    """
+    while err.__cause__ is not None:
+        err = err.__cause__
+    return err
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) -> bool:
@@ -88,25 +103,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: LuxtronikConfigEntry) ->
     try:
         coordinator = await connect_and_get_coordinator(hass, entry)
     except Exception as err:
-        LOGGER.error("Luxtronik connection failed: %s", err)
-        ir.async_create_issue(
-            hass,
-            DOMAIN,
-            f"connection_failed_{entry.entry_id}",
-            is_fixable=False,
-            is_persistent=False,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key="connection_failed",
+        # A setup retry, not a repair issue: Home Assistant shows the retry and
+        # this reason on the integration card, and it clears by itself.
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="cannot_connect",
             translation_placeholders={
                 "host": str(config.get(CONF_HOST, "unknown")),
                 "port": str(config.get(CONF_PORT, "")),
-                "error": str(err),
+                "error": str(_root_cause(err)),
             },
-        )
-        raise ConfigEntryNotReady from err
-
-    # Clear any previous connection failure issue
-    ir.async_delete_issue(hass, DOMAIN, f"connection_failed_{entry.entry_id}")
+        ) from err
 
     # Resolve unique_id lazily for entries an earlier release migrated from
     # version 1 without a live device (see I10) - runs once, on the first

@@ -1699,6 +1699,18 @@
         "write_target_not_loaded": {
             "message": "Pompa ciepła Luxtronik {target} nie jest załadowana — sprawdź, czy jest osiągalna, i spróbuj ponownie"
         },
+        "cannot_connect": {
+            "message": "Nie można połączyć się z pompą ciepła Luxtronik pod adresem {host}:{port}: {error}. Sprawdź, czy pompa ciepła jest włączona i podłączona do sieci; jeśli zmienił się jej adres, użyj opcji Rekonfiguruj w menu integracji"
+        },
+        "ha_version_too_old": {
+            "message": "Luxtronik wymaga Home Assistant {minimum} lub nowszego; ta wersja to {current}. Zaktualizuj Home Assistant albo zainstaluj ostatnie wydanie obsługujące twoją wersję: 2026.10.06 dla Home Assistant 2026.8, 2026.08.29 dla 2026.7 i starszych"
+        },
+        "heat_pump_unreachable": {
+            "message": "Pompa ciepła Luxtronik jest nieosiągalna: {error}"
+        },
+        "update_failed": {
+            "message": "Błąd odczytu danych z pompy ciepła Luxtronik: {error}"
+        },
         "ambiguous_write_target": {
             "message": "Skonfigurowano więcej niż jedną pompę ciepła Luxtronik ({count} załadowanych) — podaj device_id lub config_entry_id, aby wybrać cel zapisu"
         },
@@ -1725,10 +1737,6 @@
         "readonly_firmware": {
             "title": "Integracja Luxtronik jest tylko do odczytu (wadliwy firmware)",
             "description": "Pompa ciepła zgłasza firmware **{firmware}**. Wersje firmware V1.90.0 i V2.90.0 mają krytyczny błąd: każde polecenie zapisu na porcie 8889 powoduje awarię całego sterownika Luxtronik ([zgłoszenie]({forum_url})).\n\nDla ochrony pompy ciepła integracja działa **tylko do odczytu**: wszystkie zapisy (przełączniki, liczby, listy wyboru, klimat, ciepła woda, harmonogramy, usługi) są zablokowane. Czujniki nadal działają.\n\nWersje firmware V1.90.1 i V2.90.1 usuwają ten błąd. Zaktualizuj sterownik do poprawionego wydania tej samej serii (V1.90.1 dla V1.x, V2.90.1 dla V2.x) i używaj wyłącznie obrazu firmware własnej serii. Sterowanie zostanie automatycznie przywrócone, gdy pompa ciepła zgłosi firmware, którego błąd nie dotyczy."
-        },
-        "connection_failed": {
-            "title": "Nie można połączyć się z pompą ciepła Luxtronik",
-            "description": "Integracja nie mogła połączyć się z pompą ciepła Luxtronik pod adresem **{host}:{port}**.\n\nBłąd: `{error}`\n\nSprawdź, czy pompa ciepła jest włączona, połączenie sieciowe działa, a host/port są poprawne. Możesz zaktualizować ustawienia połączenia za pomocą opcji **Rekonfiguruj** w menu integracji."
         }
     }
 }
