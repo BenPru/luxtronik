@@ -178,6 +178,8 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
         self._cooling_counter: int | None = None
         self._cooling_counter_read_at: datetime | None = None
         self._cooling_counter_running = False
+        # The stale blocks already reported; see _report_stale_blocks.
+        self._stale_blocks: frozenset[str] = frozenset()
         # Latch for the ventilation module; see gating.has_ventilation.
         self.ventilation_detected = False
         # The raised read-only repair issue, if any; see _update_readonly_issue.
@@ -226,7 +228,9 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                     parameters=self.client.parameters,
                     calculations=self.client.calculations,
                     visibilities=self.client.visibilities,
+                    stale_blocks=frozenset(self.client.stale_blocks),
                 )
+                self._report_stale_blocks(data.stale_blocks)
                 self._update_dhw_transition_hold(data)
                 self._update_cooling_counter(data)
                 self._detect_time_24_00_support(data)
@@ -260,6 +264,25 @@ class LuxtronikCoordinator(DataUpdateCoordinator[LuxtronikCoordinatorData]):
                     translation_key="update_failed",
                     translation_placeholders={"error": str(err)},
                 ) from err
+
+    def _report_stale_blocks(self, stale: frozenset[str]) -> None:
+        """Log once when a block goes stale and once when it is back.
+
+        Info, as the quality scale rule log-when-unavailable asks: the
+        entities that read the block show the outage as unavailable. Not for
+        visibilities, which no entity reads. A failed poll in between leaves
+        the record alone, so the next good poll logs the return only once.
+        """
+        for block in (CONF_PARAMETERS, CONF_CALCULATIONS):
+            if block in stale and block not in self._stale_blocks:
+                LOGGER.info(
+                    "The heat pump sent no usable %s block; "
+                    "the entities that read it are unavailable until it does",
+                    block,
+                )
+            elif block in self._stale_blocks and block not in stale:
+                LOGGER.info("The heat pump sends a usable %s block again", block)
+        self._stale_blocks = stale
 
     def _update_dhw_transition_hold(self, data: LuxtronikCoordinatorData) -> None:
         """Decide whether this poll falls inside a DHW transition hold.

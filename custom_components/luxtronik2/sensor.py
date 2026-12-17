@@ -381,11 +381,14 @@ class LuxtronikStatusSensorEntity(LuxtronikSensorEntity):
         # For normal status sensors, use the parent's update logic
         super()._handle_coordinator_update(data)
 
-        self._evu_tracker.update(
-            str(self._attr_native_value)
-            if self.available and self._attr_native_value is not None
-            else None
-        )
+        # A stale block is a glitch, not the end of an EVU window: the
+        # tracker would drop a window in progress on "no state" (#906).
+        if not self._reads_stale_block():
+            self._evu_tracker.update(
+                str(self._attr_native_value)
+                if self.available and self._attr_native_value is not None
+                else None
+            )
 
         attr = self._attr_extra_state_attributes
         attr[SA.STATUS_RAW] = self._attr_native_value
@@ -648,6 +651,10 @@ class LuxtronikScopSensorEntity(LuxtronikSensorEntity):
         await super().async_added_to_hass()
         self.async_on_remove(self._tracker.async_add_listener(self._handle_scop_update))
         self._handle_scop_update()
+
+    def _data_blocks(self) -> frozenset[str]:
+        """None: the figure comes from long-term statistics (#906)."""
+        return frozenset()
 
     @callback
     def _handle_coordinator_update(

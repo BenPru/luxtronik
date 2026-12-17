@@ -1014,6 +1014,30 @@ class TestZeroedCalculationsBlock:
 
         assert client.calculations.get(10).value == 22.5
         assert client.calculations.get(63).value == 91300187
+        assert client.stale_blocks == {"calculations"}
+
+    def test_all_attempts_failing_is_left_to_the_coordinator(
+        self, mock_socket_class, mock_sleep, caplog
+    ):
+        """The block goes stale and the coordinator logs that once (#906).
+
+        Logging every failed poll at error level as well is what the quality
+        scale rule log-when-unavailable asks to avoid.
+        """
+        client = self._client(
+            mock_socket_class,
+            _calculations_response(),
+            _calculations_response(0, 0, 0),
+            _calculations_response(0, 0, 0),
+        )
+        _read_calculations(client, retries=0)
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.luxtronik2"):
+            _read_calculations(client, retries=1)
+
+        assert client.stale_blocks == {"calculations"}
+        failed = [r for r in caplog.records if "attempts to read" in r.getMessage()]
+        assert [r.levelno for r in failed] == [logging.DEBUG]
 
     @staticmethod
     def _discard_message(caplog) -> str:
@@ -1277,6 +1301,7 @@ class TestLuxtronikReadData:
         )
 
         parser.parse.assert_not_called()
+        assert client.stale_blocks == {"test"}
 
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_read_data_success_parameters(self, mock_socket_class):
@@ -1311,6 +1336,8 @@ class TestLuxtronikReadData:
         )
 
         parser.parse.assert_called_once_with([100, 200])
+        assert client.stale_blocks == set()
+        assert client._parameters_parsed
 
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_read_data_calculations_has_stat_field(self, mock_socket_class):
@@ -1376,6 +1403,7 @@ class TestLuxtronikReadData:
 
         parser.parse.assert_not_called()
         assert client._socket is None  # disconnected
+        assert client.stale_blocks == {"vis"}
 
     @patch("custom_components.luxtronik2.lux_helper.time.sleep")
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
@@ -1420,6 +1448,7 @@ class TestLuxtronikReadData:
 
         parser.parse.assert_called_once_with([99])
         mock_sleep.assert_called_once_with(1)
+        assert client.stale_blocks == set()  # a retry that works is fresh data
 
     @patch("custom_components.luxtronik2.lux_helper.time.sleep")
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
@@ -1497,6 +1526,7 @@ class TestLuxtronikReadData:
         )
 
         parser.parse.assert_not_called()
+        assert client.stale_blocks == {"params"}
 
     def test_read_exact_without_socket_raises(self):
         """Reading without a connection is an error, not a silent empty read."""
@@ -1729,6 +1759,47 @@ class TestLuxtronikReadData:
         client._socket = mock_sock
         client._last_good_stat = 0  # the mock parses nothing itself
 
+        client._parameters_parsed = True
+
         with patch.object(client, "_read_data") as mock_read_data:
             client._read()
             assert mock_read_data.call_count == 3
+
+    def test_read_without_parameters_yet_raises(self):
+        """Setup must not decide entities and devices from empty settings.
+
+        Like the calculations: with no last good values, a stale parameters
+        block on the first poll is a failed poll, so setup retries.
+        """
+        client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
+        client._last_good_stat = 0
+
+        with (
+            patch.object(client, "_read_data"),
+            pytest.raises(OSError, match="No parameters read"),
+        ):
+            client._read()
+
+    def test_read_resets_stale_blocks_each_poll(self):
+        """A block that was stale last poll is fresh once this poll reads it."""
+        client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
+        client._last_good_stat = 0  # the mock parses nothing itself
+        client._parameters_parsed = True
+        client.stale_blocks = {"calculations"}
+
+        with patch.object(client, "_read_data"):
+            client._read()
+
+        assert client.stale_blocks == set()
+
+    def test_read_data_does_not_reset_stale_blocks(self):
+        """Only a whole read starts afresh: one block's read adds to the set."""
+        client = Luxtronik("192.168.1.100", DEFAULT_PORT, 10.0, DEFAULT_MAX_DATA_LENGTH)
+        client.stale_blocks = {"calculations"}
+        client._socket = MagicMock()
+        client._socket.fileno.return_value = 5
+        client._socket.recv.side_effect = ValueError("unexpected")
+
+        client._read_data(3003, 4, MagicMock(), "parameters", 0)
+
+        assert client.stale_blocks == {"calculations", "parameters"}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -1884,3 +1885,96 @@ class TestCoolingCounter:
         with patch.object(coord, "_update_cooling_counter") as tracker:
             data = await coord._async_update_data()
         tracker.assert_called_once_with(data)
+
+
+# ===========================================================================
+# Stale data blocks (#906)
+# ===========================================================================
+
+
+class TestStaleBlocks:
+    """A block the client left unparsed makes its entities unavailable.
+
+    The coordinator passes the client's stale blocks on with the poll and
+    logs each one once when it goes stale and once when it is back (quality
+    scale rule log-when-unavailable).
+    """
+
+    @staticmethod
+    def _coordinator():
+        coord = _stub_refresh(make_coordinator())
+        coord.client.parameters = {"p1": 1}
+        coord.client.calculations = {"c1": 2}
+        coord.client.visibilities = {"v1": 3}
+        coord.client.stale_blocks = set()
+        coord.hass.async_add_executor_job = AsyncMock()
+        return coord
+
+    @staticmethod
+    def _records(caplog, block: str) -> list[tuple[int, str]]:
+        return [
+            (r.levelno, r.getMessage())
+            for r in caplog.records
+            if r.name == "custom_components.luxtronik2"
+            and f"{block} block" in r.getMessage()
+        ]
+
+    @pytest.mark.asyncio
+    async def test_poll_carries_the_stale_blocks(self):
+        coord = self._coordinator()
+        coord.client.stale_blocks = {"calculations"}
+
+        data = await coord._async_update_data()
+
+        assert data.stale_blocks == frozenset({"calculations"})
+
+    @pytest.mark.asyncio
+    async def test_clean_poll_has_no_stale_blocks(self):
+        coord = self._coordinator()
+
+        data = await coord._async_update_data()
+
+        assert data.stale_blocks == frozenset()
+
+    @pytest.mark.asyncio
+    async def test_stale_block_is_logged_once_and_its_return_once(self, caplog):
+        coord = self._coordinator()
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.luxtronik2"):
+            for stale in ({"calculations"}, {"calculations"}, set()):
+                coord.client.stale_blocks = stale
+                await coord._async_update_data()
+
+        records = self._records(caplog, "calculations")
+        assert [level for level, _ in records] == [logging.INFO, logging.INFO]
+        assert "unavailable" in records[0][1]
+        assert "again" in records[1][1]
+
+    @pytest.mark.asyncio
+    async def test_stale_visibilities_are_not_reported(self, caplog):
+        coord = self._coordinator()
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.luxtronik2"):
+            for stale in ({"visibilities"}, set()):
+                coord.client.stale_blocks = stale
+                await coord._async_update_data()
+
+        assert self._records(caplog, "visibilities") == []
+
+    @pytest.mark.asyncio
+    async def test_failed_poll_between_stale_and_clean_logs_one_return(self, caplog):
+        coord = self._coordinator()
+        coord.hass.async_add_executor_job = AsyncMock(
+            side_effect=[None, OSError("refused"), None]
+        )
+
+        with caplog.at_level(logging.DEBUG, logger="custom_components.luxtronik2"):
+            coord.client.stale_blocks = {"calculations"}
+            await coord._async_update_data()
+            with pytest.raises(UpdateFailed):
+                await coord._async_update_data()
+            coord.client.stale_blocks = set()
+            await coord._async_update_data()
+
+        records = self._records(caplog, "calculations")
+        assert [level for level, _ in records] == [logging.INFO, logging.INFO]

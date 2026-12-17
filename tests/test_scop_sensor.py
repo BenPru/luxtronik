@@ -245,3 +245,12 @@ class TestScopSetup:
         add = await self._run({"recorder"}, active=False)
         assert _scop_entities(add) == []
         tracker_cls.return_value.async_start.assert_not_called()
+
+
+def test_stale_data_blocks_do_not_touch_scop():
+    """Its figure comes from long-term statistics, not from the poll (#906)."""
+    entity, _ = _entity(tracker=_tracker({(ScopCircuit.total, 365): _RESULT}))
+    entity._handle_scop_update()
+    entity.coordinator.last_update_success = True
+    entity.coordinator.data.stale_blocks = frozenset({"parameters", "calculations"})
+    assert entity.available

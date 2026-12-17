@@ -200,6 +200,14 @@ class TestLuxtronikEvu2ManualSwitch:
         entity, _ = self._make()
         assert entity.entity_id == f"switch.{DOMAIN}_{SK.EVU2_MANUAL}"
 
+    def test_stays_available_while_a_data_block_is_stale(self):
+        """It holds no controller data: unavailable, it would drop an
+        automation's toggle and could be stored as "unavailable" (#906)."""
+        entity, coord = self._make()
+        coord.last_update_success = True
+        coord.data.stale_blocks = frozenset({"parameters", "calculations"})
+        assert entity.available
+
     def test_state_follows_the_coordinator_setting(self):
         entity, coord = self._make(evu2_manual=True)
         entity._handle_coordinator_update()

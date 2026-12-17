@@ -285,10 +285,16 @@ class Luxtronik:
         self._short_reads = 0
         # For the zeroed block warning; see _read_data.
         self._last_good_stat: int | None = None
+        # Whether a parameters block was ever parsed; see _read.
+        self._parameters_parsed = False
         self._last_write_at: float | None = None
         self.calculations = Calculations()
         self.parameters = Parameters(safe=safe)
         self.visibilities = Visibilities()
+        # The blocks the last read() left unparsed, by label. Their values
+        # are the last good ones, so the coordinator makes the entities that
+        # read them unavailable for the poll (#906). Only read() resets it.
+        self.stale_blocks: set[str] = set()
 
     def __del__(self):
         """Luxtronik helper descructor.
@@ -369,12 +375,18 @@ class Luxtronik:
             raise
 
     def _read(self):
+        self.stale_blocks.clear()
         self._read_data(
             LUXTRONIK_PARAMETERS_READ,
             LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
             self.parameters,
             "parameters",
         )
+        # As for the calculations below: with no last good settings, setup
+        # would decide entities and devices from empty registers (gates,
+        # mixing circuit types, cooling) and prune what looks unconfigured.
+        if not self._parameters_parsed:
+            raise OSError("No parameters read from the heat pump yet")
         self._read_data(
             LUXTRONIK_CALCULATIONS_READ,
             LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
@@ -566,12 +578,14 @@ class Luxtronik:
                         length,
                         self._max_data_length,
                     )
+                    self.stale_blocks.add(label)
                     return
                 elif length <= 0 and command == LUXTRONIK_VISIBILITIES_READ:
                     LOGGER.warning(
                         "Invalid length for %s (%s), forcing disconnect", label, length
                     )
                     self._disconnect()
+                    self.stale_blocks.add(label)
                     return
 
                 LOGGER.debug("Length %s (%s)", length, label)
@@ -628,6 +642,8 @@ class Luxtronik:
                 parser.parse(data)
                 if command == LUXTRONIK_CALCULATIONS_READ:
                     self._last_good_stat = stat
+                elif command == LUXTRONIK_PARAMETERS_READ:
+                    self._parameters_parsed = True
                 return  # Success, exit after first successful attempt
 
             except (TimeoutError, ConnectionResetError, OSError) as err:
@@ -648,12 +664,15 @@ class Luxtronik:
                     )
                     time.sleep(delay)
                 else:
-                    LOGGER.error(
+                    # Debug: the block is now stale, and the coordinator logs
+                    # that once when it happens and once when it's back.
+                    LOGGER.debug(
                         "All %d attempts to read %s failed. Last error: %s",
                         retries + 1,
                         label,
                         err,
                     )
+                    self.stale_blocks.add(label)
                     return
 
             except Exception as err:
@@ -661,4 +680,5 @@ class Luxtronik:
                     "Unexpected error during read of %s: %s", label, err, exc_info=True
                 )
                 self._disconnect()
+                self.stale_blocks.add(label)
                 return

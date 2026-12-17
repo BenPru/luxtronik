@@ -22,6 +22,7 @@ from homeassistant.const import (
     ATTR_DEVICE_ID,
     CONF_HOST,
     CONF_PORT,
+    STATE_UNAVAILABLE,
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
@@ -87,6 +88,8 @@ class FakeLuxtronikClient:
         self.connected = False
         self.disconnected = False
         self.fail_read = False
+        # The real client's per-poll record of unparsed blocks (#906).
+        self.stale_blocks: set[str] = set()
 
     def connect(self) -> None:
         self.connected = True
@@ -356,6 +359,64 @@ async def test_failed_refresh_makes_entities_unavailable(
     await hass.async_block_till_done()
 
     assert hass.states.get(entity_id).state == "unavailable"
+
+
+async def _setup_with(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, client: FakeLuxtronikClient
+) -> MockConfigEntry:
+    _patch_client(monkeypatch, client)
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def _smart_grid_client() -> FakeLuxtronikClient:
+    """Smart Grid on, so its status sensor (reads both blocks) exists."""
+    return FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+        parameters={**DEFAULT_PARAMETERS, "ID_Einst_SmartGrid": "plus_minus"},
+        calculations={**DEFAULT_CALCULATIONS, "ID_WEB_EVUin": True},
+    )
+
+
+async def test_stale_calculations_make_only_their_entities_unavailable(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A poll without usable calculations shows as a gap, not as old values (#906).
+
+    The settings, read fine, stay available and writable. The Smart Grid
+    status sensor, which reads both blocks in its own update path, follows.
+    """
+    client = _smart_grid_client()
+    entry = await _setup_with(hass, monkeypatch, client)
+    measurement = f"sensor.{DOMAIN}_{SensorKey.FLOW_IN_TEMPERATURE}"
+    setting = f"number.{DOMAIN}_{SensorKey.DHW_TARGET_TEMPERATURE}"
+    smart_grid = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"sensor.{DOMAIN}_{SensorKey.SMART_GRID_STATUS}"
+    )
+    assert smart_grid is not None
+    for entity_id in (measurement, setting, smart_grid):
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+
+    client.stale_blocks = {"calculations"}
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(measurement).state == STATE_UNAVAILABLE
+    assert hass.states.get(smart_grid).state == STATE_UNAVAILABLE
+    assert hass.states.get(setting).state != STATE_UNAVAILABLE
+
+    client.stale_blocks = set()
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(measurement).state == "30.0"
+    assert hass.states.get(smart_grid).state != STATE_UNAVAILABLE
 
 
 async def test_number_set_native_value_writes_converted_raw_value(
