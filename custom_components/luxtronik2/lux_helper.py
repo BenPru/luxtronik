@@ -545,10 +545,9 @@ class Luxtronik:
             if self._socket is None or _is_socket_closed(self._socket):
                 LOGGER.debug("Socket is not connected. Reconnecting...")
                 self.connect()
+            if self._socket is None:
+                raise OSError("Socket not connected after connect()")
             try:
-                if self._socket is None:
-                    raise OSError("Socket not connected after connect()")
-
                 self._socket.sendall(struct.pack(">ii", command, 0))
                 cmd = self._read_int()
                 LOGGER.debug("Command %s (%s)", cmd, label)

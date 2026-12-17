@@ -1441,8 +1441,10 @@ class TestLuxtronikReadData:
             LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
         )
 
+        # A valid fd, so the socket looks open and the read is really tried:
+        # with -1 it would count as closed and reconnect before reading.
         dead = MagicMock()
-        dead.fileno.return_value = -1
+        dead.fileno.return_value = 5
         dead.recv.side_effect = TimeoutError("timed out")
         unreachable = MagicMock()
         unreachable.connect.side_effect = TimeoutError("timed out")
@@ -1464,6 +1466,8 @@ class TestLuxtronikReadData:
             )
 
         parser.parse.assert_not_called()
+        dead.sendall.assert_called_once()  # the read was tried and timed out
+        mock_sleep.assert_called_once_with(1)  # one retry
         unreachable.connect.assert_called_once()  # no retries against a dead host
         assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
