@@ -782,7 +782,10 @@ class LuxtronikSourceFlowEstimateSensorEntity(LuxtronikSensorEntity):
 
     @staticmethod
     def _estimate(data: LuxtronikCoordinatorData) -> int | None:
-        if not get_sensor_data(data, LC.C0044_COMPRESSOR):
+        if not (
+            get_sensor_data(data, LC.C0044_COMPRESSOR)
+            or get_sensor_data(data, LC.C0045_COMPRESSOR2)
+        ):
             return None
         readings = [
             get_sensor_data(data, key)
@@ -793,7 +796,10 @@ class LuxtronikSourceFlowEstimateSensorEntity(LuxtronikSensorEntity):
                 LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE,
             )
         ]
-        if any(not isinstance(value, float | int) for value in readings):
+        if any(
+            not isinstance(value, float | int) or value == LUX_NO_VALUE
+            for value in readings
+        ):
             return None
         heat_output, power, source_in, source_out = readings
         source_heat = heat_output - power

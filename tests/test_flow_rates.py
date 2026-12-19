@@ -137,6 +137,11 @@ class TestSourceFlowEstimate:
         """(6824 - 1016) W / (3.9 K * 1.1 Wh/(l K)) = 1354 l/h."""
         assert self._estimate() == 1350
 
+    def test_estimate_with_only_compressor_2_running(self):
+        """A twin unit alternates its compressors (#836)."""
+        changes = {"ID_WEB_VD1out": False, "ID_WEB_VD2out": True}
+        assert self._estimate(**changes) == 1350
+
     @pytest.mark.parametrize(
         "changes",
         [
@@ -145,6 +150,7 @@ class TestSourceFlowEstimate:
             pytest.param({"ID_WEB_Temperatur_TWA": 9.3}, id="active_cooling"),
             pytest.param({"Heat_Output": 900}, id="no_heat_from_the_source"),
             pytest.param({"Heat_Output": None}, id="heat_output_missing"),
+            pytest.param({"Heat_Output": LUX_NO_VALUE}, id="no_heat_output"),
             pytest.param({"Unknown_Calculation_268": LUX_NO_VALUE}, id="no_power"),
         ],
     )

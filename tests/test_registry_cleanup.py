@@ -24,10 +24,12 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    LUX_NO_VALUE,
     DeviceKey,
     SensorKey as SK,
 )
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
+from custom_components.luxtronik2.lux_overrides import PARSED_COUNT_ATTR
 from custom_components.luxtronik2.registry_cleanup import (
     AIR_SOURCE_FLOW_RATE,
     CHARGING_PUMP_CIRCULATION_SENSOR,
@@ -1327,4 +1329,35 @@ def test_source_flow_rate_goes_on_air_units_only(parameters, removed):
     expected = {_SOURCE_FLOW_UNIQUE_ID} if removed else set()
     assert (
         _removed_by(coord, AIR_SOURCE_FLOW_RATE, {_SOURCE_FLOW_UNIQUE_ID}) == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("parsed_count", "removed"),
+    [
+        pytest.param(2, True, id="firmware_before_3_92"),
+        # C0272 is returned without a value: the estimate uses the same entry.
+        pytest.param(3, False, id="estimated"),
+    ],
+)
+def test_source_flow_rate_goes_where_the_block_ends_before_it(
+    monkeypatch, parsed_count, removed
+):
+    # FakeSensorGroup indexes by insertion order, so C0272 is index 2 here.
+    monkeypatch.setattr(
+        "custom_components.luxtronik2.common.UPSTREAM_MAX_DEFINED_INDEX",
+        {"parameters": 1, "calculations": 1, "visibilities": 1},
+    )
+    coord = _rule_coordinator(
+        parameters={"ID_Einst_Medium_Waermequelle": 0},
+        calculations={
+            "ID_WEB_SoftStand": "V3.92.1",
+            "ID_WEB_VD1out": True,
+            "Durchfluss_WQ": LUX_NO_VALUE,
+        },
+    )
+    setattr(coord.data.calculations, PARSED_COUNT_ATTR, parsed_count)
+    expected = {_SOURCE_FLOW_UNIQUE_ID} if removed else set()
+    assert (
+        _removed_by(coord, UNSUPPORTED_ENTITIES, {_SOURCE_FLOW_UNIQUE_ID}) == expected
     )
