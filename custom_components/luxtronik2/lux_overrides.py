@@ -498,6 +498,9 @@ calculations_to_add_update = {
     249: Unknown("LIN_Temperatur_TFL1", False),
     250: Unknown("LIN_Temperatur_TFL2", False),
     258: MajorMinorVersion("RBE_Version", False),
+    # Unnamed upstream. V3.92.3 fills it from the value its input menu labels
+    # "Durchfluss WQ" (heat source flow, l/h); INT_MAX without a sensor (#954).
+    272: Unknown("Durchfluss_WQ", False),
 }
 
 

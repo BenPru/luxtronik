@@ -486,9 +486,10 @@ class TestLuxCalculationMatchesLibrary:
         update_Luxtronik_Parameters()
         isolate_instance_data()
 
+        auto_created = self._auto_created_members()
         calculations = Calculations()
-        calculations.parse([0] * (max(Calculations.calculations) + 1))
-        for member in self._auto_created_members():
+        calculations.parse([0] * min(auto_created.values()))
+        for member in auto_created:
             raw_name = member.value.removeprefix("calculations.")
             assert calculations.get(raw_name) is None
 

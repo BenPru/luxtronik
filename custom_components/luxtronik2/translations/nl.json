@@ -1048,6 +1048,9 @@
             "heat_source_flow_rate": {
                 "name": "Meter warmtebrondebiet"
             },
+            "heat_source_flow_rate_estimated": {
+                "name": "Meter warmtebrondebiet (geschat)"
+            },
             "heat_energy_input": {
                 "name": "Energieverbruikte verwarming"
             },

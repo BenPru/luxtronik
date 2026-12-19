@@ -42,6 +42,7 @@
       "heat_amount_counter": { "default": "mdi:lightning-bolt-circle" },
       "heat_amount_flow_rate": { "default": "mdi:water-sync" },
       "heat_source_flow_rate": { "default": "mdi:water-sync" },
+      "heat_source_flow_rate_estimated": { "default": "mdi:water-sync" },
       "hot_gas_temperature": { "default": "mdi:thermometer" },
       "suction_compressor_temperature": { "default": "mdi:thermometer" },
       "suction_evaporator_temperature": { "default": "mdi:thermometer" },
