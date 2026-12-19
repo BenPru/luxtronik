@@ -1062,6 +1062,9 @@
             "heat_source_flow_rate": {
                 "name": "Zähler Wärmequelle Durchfluss"
             },
+            "heat_source_flow_rate_estimated": {
+                "name": "Zähler Wärmequelle Durchfluss (geschätzt)"
+            },
             "heat_energy_input": {
                 "name": "Eingesetzte Energie Heizung"
             },

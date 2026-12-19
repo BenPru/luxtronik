@@ -552,6 +552,29 @@ SOUGHT_ENTITIES_ENABLED = CleanupRule(
 )
 
 
+def _air_source_flow_rate(ctx: CleanupContext) -> Iterator[Removal]:
+    if ctx.coordinator.gate_condition_fails(LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"):
+        yield Removal(
+            Platform.SENSOR,
+            SK.HEAT_SOURCE_FLOW_RATE,
+            "Removed %s - it showed the heating flow, and an air-source heat "
+            "pump has no heat source flow",
+        )
+
+
+# Until 2026.12.15 every unit got this sensor, reading the heating flow under
+# the wrong name. Air-source units get no replacement, so the entry would
+# linger as "no longer provided". Firmware without C0272 is covered by
+# UNSUPPORTED_ENTITIES.
+AIR_SOURCE_FLOW_RATE = CleanupRule(
+    name="air_source_flow_rate",
+    issue="#954",
+    added_in="2026.12.20",
+    lifetime=Lifetime.ONE_OFF,
+    candidates=_air_source_flow_rate,
+)
+
+
 CLEANUP_RULES: tuple[CleanupRule, ...] = (
     LEGACY_SMART_GRID_SWITCH,
     WITHDRAWN_VENTILATION_SCHEDULES,
@@ -564,6 +587,7 @@ CLEANUP_RULES: tuple[CleanupRule, ...] = (
     REPLACED_COMPRESSOR_FREQUENCY,
     NEWLY_GATED_ENTITIES,
     SOUGHT_ENTITIES_ENABLED,
+    AIR_SOURCE_FLOW_RATE,
 )
 
 

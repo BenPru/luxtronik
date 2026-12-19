@@ -1065,6 +1065,9 @@
             "heat_source_flow_rate": {
                 "name": "Průtok zdroje vytápění"
             },
+            "heat_source_flow_rate_estimated": {
+                "name": "Průtok zdroje vytápění (odhad)"
+            },
             "heat_energy_input": {
                 "name": "Spotřebovaná energie pro topení"
             },

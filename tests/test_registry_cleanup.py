@@ -29,6 +29,7 @@ from custom_components.luxtronik2.const import (
 )
 from custom_components.luxtronik2.coordinator import LuxtronikCoordinator
 from custom_components.luxtronik2.registry_cleanup import (
+    AIR_SOURCE_FLOW_RATE,
     CHARGING_PUMP_CIRCULATION_SENSOR,
     CLEANUP_RULES,
     DISABLED_ENTITY_GROUPS,
@@ -1304,3 +1305,26 @@ class TestRetirement:
     def test_flag_warns_for_an_old_migration_step(self):
         with pytest.warns(RetirementDue, match="Migration step to version 8"):
             _flag_due((), {8: "2020.01.01"}, _manifest_version())
+
+
+# ===========================================================================
+# AIR_SOURCE_FLOW_RATE
+# ===========================================================================
+
+_SOURCE_FLOW_UNIQUE_ID = "sensor.luxtronik2_heat_source_flow_rate"
+
+
+@pytest.mark.parametrize(
+    ("parameters", "removed"),
+    [
+        pytest.param({"ID_Einst_Medium_Waermequelle": 2}, True, id="air"),
+        pytest.param({"ID_Einst_Medium_Waermequelle": 0}, False, id="brine"),
+        pytest.param({}, False, id="medium_not_returned"),
+    ],
+)
+def test_source_flow_rate_goes_on_air_units_only(parameters, removed):
+    coord = _rule_coordinator(parameters=parameters)
+    expected = {_SOURCE_FLOW_UNIQUE_ID} if removed else set()
+    assert (
+        _removed_by(coord, AIR_SOURCE_FLOW_RATE, {_SOURCE_FLOW_UNIQUE_ID}) == expected
+    )

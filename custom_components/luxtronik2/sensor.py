@@ -38,6 +38,7 @@ from .const import (
     CONF_HA_SENSOR_PREFIX,
     DOMAIN,
     LOGGER,
+    LUX_NO_VALUE,
     DeviceKey,
     LuxCalculation as LC,
     LuxOperationMode,
@@ -63,6 +64,7 @@ from .sensor_entities_predefined import (
     SENSORS_INDEX,
     SENSORS_ROOM_THERMOSTAT_TYPE,
     SENSORS_SCOP,
+    SENSORS_SOURCE_FLOW_ESTIMATE,
     SENSORS_STATUS,
     SENSORS_SUM,
 )
@@ -70,6 +72,15 @@ from .sensor_entities_predefined import (
 # endregion Imports
 
 PARALLEL_UPDATES = 0
+
+# Heat a litre of source fluid carries per kelvin, in Wh. Between the common
+# glycol mixes (about 1.05) and plain water (1.16); the controller does not
+# report which one is in the circuit.
+_SOURCE_FLUID_WH_PER_LITRE_KELVIN = 1.1
+# Below this spread a sensor error of a few tenths dominates the estimate.
+_SOURCE_MIN_SPREAD_KELVIN = 1.0
+# Rounded to this many l/h, so the estimate does not look like a measurement.
+_SOURCE_FLOW_STEP = 50
 
 
 async def async_setup_entry(
@@ -134,6 +145,17 @@ async def async_setup_entry(
                 hass, entry, coordinator, description, description.device_key
             )
             for description in active_descriptions(coordinator, SENSORS_SUM)
+        ]
+    )
+
+    async_add_entities(
+        [
+            LuxtronikSourceFlowEstimateSensorEntity(
+                hass, entry, coordinator, description, description.device_key
+            )
+            for description in active_descriptions(
+                coordinator, SENSORS_SOURCE_FLOW_ESTIMATE
+            )
         ]
     )
 
@@ -233,7 +255,7 @@ class LuxtronikSensorEntity(LuxtronikEntity[LuxtronikSensorDescription], SensorE
 
         value = get_sensor_data(data, self.entity_description.luxtronik_key)
 
-        if value is None:
+        if value is None or value == LUX_NO_VALUE:
             self._attr_native_value = None
         elif self.entity_description.key == SensorKey.ERROR_REASON:
             self._attr_native_value = value
@@ -736,3 +758,47 @@ class LuxtronikSumSensorEntity(LuxtronikSensorEntity):
             self._attr_native_value = total
 
         self.async_write_ha_state()
+
+
+class LuxtronikSourceFlowEstimateSensorEntity(LuxtronikSensorEntity):
+    """Heat source flow on a unit that does not measure it (#954).
+
+    The heat taken from the source is the heat output minus the electrical
+    input; divided by the spread of the source circuit it gives the flow.
+    Only holds while the compressor moves heat from the source to the house,
+    so it reads unknown when idle and during passive or active cooling.
+    """
+
+    @callback
+    def _handle_coordinator_update(
+        self, data: LuxtronikCoordinatorData | None = None
+    ) -> None:
+        """Handle updated data from the coordinator."""
+        data = self.coordinator.data if data is None else data
+        if data is None:
+            return
+        self._attr_native_value = self._estimate(data)
+        self.async_write_ha_state()
+
+    @staticmethod
+    def _estimate(data: LuxtronikCoordinatorData) -> int | None:
+        if not get_sensor_data(data, LC.C0044_COMPRESSOR):
+            return None
+        readings = [
+            get_sensor_data(data, key)
+            for key in (
+                LC.C0257_CURRENT_HEAT_OUTPUT,
+                LC.C0268_CURRENT_POWER_CONSUMPTION,
+                LC.C0019_HEAT_SOURCE_INPUT_TEMPERATURE,
+                LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE,
+            )
+        ]
+        if any(not isinstance(value, float | int) for value in readings):
+            return None
+        heat_output, power, source_in, source_out = readings
+        source_heat = heat_output - power
+        spread = source_in - source_out
+        if source_heat <= 0 or spread < _SOURCE_MIN_SPREAD_KELVIN:
+            return None
+        flow = source_heat / (spread * _SOURCE_FLUID_WH_PER_LITRE_KELVIN)
+        return round(flow / _SOURCE_FLOW_STEP) * _SOURCE_FLOW_STEP

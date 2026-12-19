@@ -116,6 +116,9 @@ CONF_SUPPORTS_TIME_24_00: Final = "supports_time_24_00"
 # TIMER_SCHEDULES.md and issue #787.
 LUX_SCHEDULE_TIME_24_00: Final = "24:00"
 
+# What the firmware puts in a calculation it has no reading for (INT_MAX).
+LUX_NO_VALUE: Final = 0x7FFFFFFF
+
 DEFAULT_HOST: Final = ""
 DEFAULT_PORT: Final = 8889
 DEFAULT_TIMEOUT: Final = 60.0
@@ -898,7 +901,9 @@ class LuxCalculation(StrEnum):
     C0156_ANALOG_OUT1 = "calculations.ID_WEB_AnalogOut1"
     C0157_ANALOG_OUT2 = "calculations.ID_WEB_AnalogOut2"
     C0158_TIMER_HOT_GAS = "calculations.ID_WEB_Time_Heissgas"
-    C0173_HEAT_SOURCE_FLOW_RATE = "calculations.ID_WEB_Durchfluss_WQ"
+    C0173_HEATING_FLOW_RATE = "calculations.ID_WEB_Durchfluss_WQ"
+    # The heating flow, despite upstream's name: the firmware fills C0155,
+    # C0173 and C0254 from one variable (#954). The source flow is C0272.
     C0159_VENTILATION_SUPPLY_AIR_TEMPERATURE = (
         "calculations.ID_WEB_Temp_Lueftung_Zuluft"
     )
@@ -962,6 +967,8 @@ class LuxCalculation(StrEnum):
     C0257_CURRENT_HEAT_OUTPUT = "calculations.Heat_Output"
     C0258_RBE_VERSION = "calculations.RBE_Version"
     C0268_CURRENT_POWER_CONSUMPTION = "calculations.Unknown_Calculation_268"
+    C0272_HEAT_SOURCE_FLOW_RATE = "calculations.Durchfluss_WQ"
+    # Unnamed upstream; lux_overrides applies the controller's own label.
 
 
 # endregion Lux calculations

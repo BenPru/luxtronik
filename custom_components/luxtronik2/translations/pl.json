@@ -1048,6 +1048,9 @@
             "heat_source_flow_rate": {
                 "name": "Natężenie przepływu źródła ciepła grzewczego"
             },
+            "heat_source_flow_rate_estimated": {
+                "name": "Natężenie przepływu źródła ciepła grzewczego (szacowane)"
+            },
             "heat_energy_input": {
                 "name": "Ogrzewanie wejściowe energii"
             },

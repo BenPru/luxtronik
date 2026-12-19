@@ -22,6 +22,7 @@ from packaging.version import Version
 
 from .const import (
     AIR_INVERTER_MODELS,
+    LUX_NO_VALUE,
     MK_CONFIGURED_TYPES,
     SECOND_TO_HOUR_FACTOR,
     DeviceKey,
@@ -323,9 +324,24 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         native_precision=1,
     ),
+    # The firmware copies the heating flow into both C0155 and C0173 (#954).
+    # Older series 3 firmware (V3.79, V3.86.1) leaves C0155 at 0, so C0173 is
+    # the one to read. Series 1 keeps C0155: a Buderus on B1.52 returns no
+    # C0173. So does an unreadable version (series 0).
+    descr(
+        key=SensorKey.HEAT_AMOUNT_FLOW_RATE,
+        luxtronik_key=LC.C0173_HEATING_FLOW_RATE,
+        firmware_series=(2, 3, 4),
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        native_unit_of_measurement=UnitOfVolumeFlowRateExt.LITER_PER_HOUR,
+        native_precision=1,
+    ),
     descr(
         key=SensorKey.HEAT_AMOUNT_FLOW_RATE,
         luxtronik_key=LC.C0155_HEAT_AMOUNT_FLOW_RATE,
+        firmware_series=(0, 1),
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -334,7 +350,10 @@ SENSORS: list[descr] = [
     ),
     descr(
         key=SensorKey.HEAT_SOURCE_FLOW_RATE,
-        luxtronik_key=LC.C0173_HEAT_SOURCE_FLOW_RATE,
+        # Measured, on the newer brine models only. Other brine units get
+        # SENSORS_SOURCE_FLOW_ESTIMATE under the same key.
+        luxtronik_key=LC.C0272_HEAT_SOURCE_FLOW_RATE,
+        exists_when=((LC.C0272_HEAT_SOURCE_FLOW_RATE, f"!= {LUX_NO_VALUE}"),),
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -1369,6 +1388,41 @@ SENSORS: list[descr] = [
     ),
     # endregion Pool
 ]
+
+# region Heat source flow, estimated
+# For brine and water units without a flow sensor in the source circuit. It
+# shares its key, so its entity id, with the measured sensor in SENSORS: the
+# C0272 gates exclude each other, and dashboards find either one. The name
+# says which of the two it is. Firmware before V3.92 has no C0272 and gets
+# neither (#954).
+SENSORS_SOURCE_FLOW_ESTIMATE: list[descr] = [
+    descr(
+        key=SensorKey.HEAT_SOURCE_FLOW_RATE,
+        translation_key_name="heat_source_flow_rate_estimated",
+        exists_when=(
+            (LC.C0272_HEAT_SOURCE_FLOW_RATE, f"== {LUX_NO_VALUE}"),
+            (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
+            (LC.C0019_HEAT_SOURCE_INPUT_TEMPERATURE, "!= -50.0"),
+            (LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE, "!= -50.0"),
+        ),
+        required_registers=(
+            PresenceRequirement(
+                (
+                    LC.C0019_HEAT_SOURCE_INPUT_TEMPERATURE,
+                    LC.C0020_HEAT_SOURCE_OUTPUT_TEMPERATURE,
+                    LC.C0257_CURRENT_HEAT_OUTPUT,
+                    LC.C0268_CURRENT_POWER_CONSUMPTION,
+                )
+            ),
+        ),
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        native_unit_of_measurement=UnitOfVolumeFlowRateExt.LITER_PER_HOUR,
+        native_precision=0,
+    ),
+]
+# endregion Heat source flow, estimated
 
 # region COP (instantaneous, no external meter)
 # Both sides of the ratio, DEFINED. Declared, not derived from numerator_key /
