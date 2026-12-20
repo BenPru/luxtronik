@@ -30,9 +30,6 @@
             "additional_heat_generator": {
                 "name": "Přídavný zdroj tepla"
             },
-            "additional_heat_generator2": {
-                "name": "Přídavný zdroj tepla 2"
-            },
             "disturbance_output": {
                 "name": "Stav systému"
             },
@@ -278,12 +275,6 @@
             },
             "extra_dhw_duration": {
                 "name": "Extra Warmwasser Dauer"
-            },
-            "heating_threshold_temperature": {
-                "name": "Heizgrenze Temperatur"
-            },
-            "pump_optimization_time": {
-                "name": "Doba trvání optimalizace čerpadla"
             },
             "smart_grid_heating_reduction": {
                 "name": "Smart Grid snížení vytápění"
@@ -862,9 +853,6 @@
                     "pressure_compensation": "Vyrovnávání tlaku"
                 }
             },
-            "heat_source_output": {
-                "name": "Výstup vytápění"
-            },
             "heat_source_input_temperature": {
                 "name": "Teplota vstupu vytápění"
             },
@@ -989,9 +977,6 @@
             },
             "flow_in_temperature_target": {
                 "name": "Požadovaná teplota vstupu"
-            },
-            "domestic_water": {
-                "name": "TUV"
             },
             "dhw_temperature": {
                 "name": "Teplota TUV"

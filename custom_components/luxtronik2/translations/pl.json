@@ -27,9 +27,6 @@
             "additional_heat_generator": {
                 "name": "Dodatkowy generator ciepła"
             },
-            "additional_heat_generator2": {
-                "name": "Dodatkowy generator ciepła 2"
-            },
             "disturbance_output": {
                 "name": "Stan systemu"
             },
@@ -272,12 +269,6 @@
             },
             "extra_dhw_duration": {
                 "name": "Extra czas CW"
-            },
-            "heating_threshold_temperature": {
-                "name": "Temperatura progu grzewczego"
-            },
-            "pump_optimization_time": {
-                "name": "Czas optimizacji pompy"
             },
             "heat_source_input_temperature_min": {
                 "name": "Minimalna temperatura wejścia źródła ciepła"
@@ -862,9 +853,6 @@
                     "pressure_compensation": "Wyrównanie ciśnień"
                 }
             },
-            "heat_source_output": {
-                "name": "Do źródła ciepła"
-            },
             "heat_source_input_temperature": {
                 "name": "Wejście źródła ciepła"
             },
@@ -972,9 +960,6 @@
             },
             "flow_in_temperature_target": {
                 "name": "Docelowa temperatura na wejściu"
-            },
-            "domestic_water": {
-                "name": "Ciepła woda"
             },
             "dhw_temperature": {
                 "name": "Temperatura ciepłej wody"

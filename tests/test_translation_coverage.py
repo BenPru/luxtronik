@@ -128,3 +128,12 @@ def test_icons_match_translation_keys_and_services() -> None:
         if "service" not in icons.get("services", {}).get(service, {})
     ]
     assert not problems, "\n" + "\n".join(problems)
+
+
+def test_translation_key_name_replaces_the_key() -> None:
+    """A literal translation_key_name is the key the entity translates under, so the
+    description's own key must not be demanded as a translation (it would force
+    an unused entry into every language file)."""
+    keys = check_translation_coverage.get_entity_keys("number_entities_predefined.py")
+    assert "pump_optimization" in keys
+    assert "pump_optimization_time" not in keys
