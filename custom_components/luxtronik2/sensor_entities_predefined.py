@@ -321,7 +321,8 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.HEAT_AMOUNT_COUNTER,
         luxtronik_key=LC.C0154_HEAT_AMOUNT_COUNTER,
-        # The one counter the user can zero: the controller's "since" line
+        # One of the two counters the user can zero (P1018 is its twin copy):
+        # the controller's "since" line
         # resets it and stamps the date (HMD2 manual 83055600, "Wärmemenge
         # abrufen"). TOTAL_INCREASING books that reset as a new meter cycle;
         # the lifetime counters are TOTAL, where a drop is counted as a drop

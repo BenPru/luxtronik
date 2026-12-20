@@ -12,8 +12,9 @@ window sidesteps both. Design: docs/superpowers/specs/
 Hourly rows, not daily: the hourly statistics table is never purged, and
 hours need no alignment to the local-midnight day buckets.
 
-A counter that dips to 0 and recovers makes HA book its whole lifetime value
-as that hour's change (#856). Such an hour - change above half the counter's
+A counter that dips to 0 and recovers booked its whole lifetime value as
+that hour's change while it was TOTAL_INCREASING (#856, still in older
+statistics); as TOTAL it shows a negative hour and a matching positive one. Such an hour - change above half the counter's
 state, or negative - is dropped for every counter, so heat and electricity
 stay paired. The rule was validated on the luxtronik-heatpump-card SPF tile
 (Gifford47/luxtronik-heatpump-card#2): it flagged exactly the firmware
