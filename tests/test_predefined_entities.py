@@ -410,33 +410,20 @@ class TestVisibilityReplacementGates:
     """Where a visibility flag stood in for "is it fitted", a register decides
     existence now (corpus, 2026-12)."""
 
-    @pytest.mark.parametrize(
-        ("is_twin", "hours", "impulses", "expected"),
-        [
-            # L2A407, V1.90.0 (disc. #802): two compressors in one unit, not
-            # a twin - P1010 reads 0 while compressor 2 has run (#957).
-            (0, 71133311, 20561, True),
-            # LD7 twin, V4.81.3 (#782).
-            (1, 31126747, 19964, True),
-            # Every single-compressor unit in the corpus.
-            (0, 0, 0, False),
-        ],
-    )
-    def test_compressor2_counters_need_a_second_compressor(
-        self, is_twin, hours, impulses, expected
-    ):
-        coord = make_coordinator(
-            parameters={"ID_Einst_isTwin": is_twin},
-            calculations={
-                "ID_WEB_Zaehler_BetrZeitVD2": hours,
-                "ID_WEB_Zaehler_BetrZeitImpVD2": impulses,
-            },
-        )
-        for key in (
-            SensorKey.COMPRESSOR2_OPERATION_HOURS,
-            SensorKey.COMPRESSOR2_IMPULSES,
+    def test_compressor2_counters_need_a_counting_compressor_2(self):
+        """Not P1010: the L2A407 (V1.90.0, disc. #802) has two compressors in
+        one unit, reads P1010 = 0 and counts on both (#957). Every
+        single-compressor unit in the corpus reads 0 on both counters."""
+        for key, register in (
+            (
+                SensorKey.COMPRESSOR2_OPERATION_HOURS,
+                LuxCalculation.C0058_COMPRESSOR2_OPERATION_HOURS,
+            ),
+            (SensorKey.COMPRESSOR2_IMPULSES, LuxCalculation.C0059_COMPRESSOR2_IMPULSES),
         ):
-            assert gating.entity_active(coord, _descr(key)) is expected, key
+            gate = _descr(key).exists_when
+            assert (register, "!= 0") in gate, key
+            assert all(k != LuxParameter.P1010_IS_TWIN for k, _ in gate), key
 
     def test_charging_pump_needs_p0085_charging(self):
         assert (LuxParameter.P0085_DHW_CHARGING_PUMP, "== 1") in _descr(

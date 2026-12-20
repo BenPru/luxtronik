@@ -290,8 +290,9 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_IMPULSES,
         luxtronik_key=LC.C0059_COMPRESSOR2_IMPULSES,
-        # Not P1010: a single unit with two compressors (L2A407) is no twin
-        # but counts here (#957). A single compressor never leaves 0.
+        # Its own counter, not P1010: a single unit with two compressors
+        # (L2A407) is no twin but counts here (#957); a single compressor
+        # never leaves 0. The hours below are gated the same way.
         exists_when=((LC.C0059_COMPRESSOR2_IMPULSES, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
