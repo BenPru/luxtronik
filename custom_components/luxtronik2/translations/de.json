@@ -30,9 +30,6 @@
             "additional_heat_generator": {
                 "name": "Zusätzlicher Wärmeerzeuger"
             },
-            "additional_heat_generator2": {
-                "name": "Zusätzlicher Wärmeerzeuger 2"
-            },
             "disturbance_output": {
                 "name": "Systemzustand"
             },
@@ -278,12 +275,6 @@
             },
             "extra_dhw_duration": {
                 "name": "Extra Warmwasser Dauer"
-            },
-            "heating_threshold_temperature": {
-                "name": "Heizgrenze Temperatur"
-            },
-            "pump_optimization_time": {
-                "name": "Pumpenoptimierung Laufzeit"
             },
             "smart_grid_heating_reduction": {
                 "name": "Smart Grid Absenkung Heizen"
@@ -862,9 +853,6 @@
                     "pressure_compensation": "Druckausgleich"
                 }
             },
-            "heat_source_output": {
-                "name": "Wärmequelle Ausgang"
-            },
             "heat_source_input_temperature": {
                 "name": "Wärmequelle Eingang"
             },
@@ -986,9 +974,6 @@
             },
             "flow_in_temperature_target": {
                 "name": "Vorlauf Soll Temperatur"
-            },
-            "domestic_water": {
-                "name": "Brauchwasser"
             },
             "dhw_temperature": {
                 "name": "Brauchwasser"

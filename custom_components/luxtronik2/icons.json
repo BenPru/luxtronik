@@ -104,13 +104,29 @@
       "solar_buffer_temperature": { "default": "mdi:propane-tank-outline" },
       "operation_hours_solar": { "default": "mdi:timer-sand" },
       "operation_hours_cooling": { "default": "mdi:timer-sand" },
-      "cooling_energy_input": { "default": "mdi:lightning-bolt" }
+      "cooling_energy_input": { "default": "mdi:lightning-bolt" },
+      "ventilation_supply_fan": { "default": "mdi:fan" },
+      "ventilation_exhaust_fan": { "default": "mdi:fan" },
+      "heating_pump_pwm": { "default": "mdi:pump" },
+      "pump_pwm": { "default": "mdi:pump" },
+      "circulation_pump_pwm": { "default": "mdi:pump" },
+      "room_thermostat_type": { "default": "mdi:home-thermometer" },
+      "last_defrost": { "default": "mdi:snowflake-melt" },
+      "defrost_demand": { "default": "mdi:snowflake-melt" },
+      "scop": { "default": "mdi:chart-line" },
+      "scop_heating": { "default": "mdi:chart-line" },
+      "scop_dhw": { "default": "mdi:chart-line" },
+      "cop_30d": { "default": "mdi:chart-line" },
+      "cop_30d_heating": { "default": "mdi:chart-line" },
+      "cop_30d_dhw": { "default": "mdi:chart-line" }
     },
     "number": {
       "release_second_heat_generator": { "default": "mdi:lock-minus" },
       "release_time_second_heat_generator": { "default": "mdi:lock-clock" },
-      "efficiency_pump_nominal": { "default": "mdi:leaf-circle" },
-      "efficiency_pump_minimal": { "default": "mdi:leaf-circle-outline" },
+      "efficiency_pump_nominal_voltage": { "default": "mdi:leaf-circle" },
+      "efficiency_pump_nominal_percentage": { "default": "mdi:leaf-circle" },
+      "efficiency_pump_minimal_voltage": { "default": "mdi:leaf-circle-outline" },
+      "efficiency_pump_minimal_percentage": { "default": "mdi:leaf-circle-outline" },
       "heat_source_input_temperature_min": { "default": "mdi:download-lock" },
       "electrical_power_limitation_value": { "default": "mdi:download" },
       "thermal_power_limitation_heating": { "default": "mdi:radiator" },
@@ -182,8 +198,8 @@
       "pump_vent_zup": { "default": "mdi:pump" },
       "pump_vent_active": { "default": "mdi:pump" },
       "domestic_water": {
+        "default": "mdi:water-pump",
         "state": {
-          "default": "mdi:water-pump",
           "on": "mdi:water-pump",
           "off": "mdi:water-pump-off"
         }
@@ -253,20 +269,20 @@
           "on": "mdi:snowflake-check",
           "off": "mdi:snowflake-off"
         }
-      }
+      },
+      "defrost_end_flow_okay": { "default": "mdi:water-check" },
+      "motor_protection": { "default": "mdi:engine" }
     },
     "climate": {
-      "heating": {
+      "heating_controller": {
         "default": "mdi:radiator",
         "state": {
-          "on": "mdi:radiator",
           "off": "mdi:radiator-off"
         }
       },
-      "cooling": { 
+      "cooling_controller": {
         "default": "mdi:snowflake",
         "state": {
-          "on": "mdi:snowflake",
           "off": "mdi:snowflake-off"
         }
       }
@@ -276,7 +292,9 @@
         "default": "mdi:water-pump",
         "state": {
           "off": "mdi:water-pump-off",
-          "heat_pump": "mdi:water-pump"
+          "heat_pump": "mdi:water-pump",
+          "electric": "mdi:flash",
+          "performance": "mdi:rocket-launch"
         }
       }
     },
@@ -288,10 +306,152 @@
         "state": {
           "off": "mdi:water-boiler-off",
           "automatic": "mdi:water-boiler-auto",
-          "party": "mdi:power-plug",
-          "holiday": "mdi:bag-suitcase"
+          "second_heatsource": "mdi:fire",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
         }
-      }
+      },
+      "heating_mode": {
+        "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "automatic": "mdi:thermostat-auto",
+          "second_heatsource": "mdi:fire",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
+        }
+      },
+      "heating_mode_mk1": {
+        "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "automatic": "mdi:thermostat-auto",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
+        }
+      },
+      "heating_mode_mk2": {
+        "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "automatic": "mdi:thermostat-auto",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
+        }
+      },
+      "heating_mode_mk3": {
+        "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off",
+          "automatic": "mdi:thermostat-auto",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
+        }
+      },
+      "heating_control_circuit_mode": {
+        "default": "mdi:chart-bell-curve",
+        "state": {
+          "heating_curve_control": "mdi:chart-bell-curve",
+          "fixed_temperature": "mdi:thermometer",
+          "analog_in": "mdi:import"
+        }
+      },
+      "ventilation_mode": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off",
+          "automatic": "mdi:fan-auto",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
+        }
+      },
+      "pv_mode_selector": {
+        "default": "mdi:solar-power",
+        "state": {
+          "automatic": "mdi:solar-power",
+          "pv_off": "mdi:solar-power-variant-outline",
+          "pool_off": "mdi:pool",
+          "pool_party": "mdi:party-popper",
+          "pool_holidays": "mdi:bag-suitcase"
+        }
+      },
+      "timer_dhw_program": { "default": "mdi:calendar-sync" },
+      "timer_heating_program": { "default": "mdi:calendar-sync" },
+      "timer_ventilation_program": { "default": "mdi:calendar-sync" },
+      "timer_circulation_program": { "default": "mdi:calendar-sync" },
+      "timer_silent_mode_program": { "default": "mdi:calendar-sync" }
+    },
+    "date": {
+      "away_heating_startdate": { "default": "mdi:calendar-start" },
+      "away_heating_enddate": { "default": "mdi:calendar-end" },
+      "away_dhw_startdate": { "default": "mdi:calendar-start" },
+      "away_dhw_enddate": { "default": "mdi:calendar-end" }
+    },
+    "text": {
+      "timer_circulation_schedule_friday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_monday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_saturday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_sunday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_thursday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_tuesday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_wednesday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_week": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_weekday": { "default": "mdi:calendar-clock" },
+      "timer_circulation_schedule_weekend": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_friday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_monday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_saturday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_sunday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_thursday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_tuesday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_wednesday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_week": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_weekday": { "default": "mdi:calendar-clock" },
+      "timer_dhw_schedule_weekend": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_friday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_monday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_saturday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_sunday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_thursday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_tuesday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_wednesday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_week": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_weekday": { "default": "mdi:calendar-clock" },
+      "timer_heating_schedule_weekend": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_friday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_monday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_saturday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_sunday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_thursday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_tuesday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_wednesday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_week": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_weekday": { "default": "mdi:calendar-clock" },
+      "timer_silent_mode_schedule_weekend": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_friday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_monday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_saturday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_sunday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_thursday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_tuesday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_wednesday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_week": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_weekday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_day_schedule_weekend": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_friday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_monday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_saturday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_sunday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_thursday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_tuesday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_wednesday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_week": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_weekday": { "default": "mdi:calendar-clock" },
+      "timer_ventilation_night_schedule_weekend": { "default": "mdi:calendar-clock" }
     }
+  },
+  "services": {
+    "write": { "service": "mdi:pencil" },
+    "recalculate_evu": { "service": "mdi:calculator" }
   }
 }

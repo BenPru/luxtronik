@@ -772,7 +772,6 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         key=SensorKey.COOLING_OUTDOOR_TEMP_THRESHOLD,
         luxtronik_key=LP.P0110_COOLING_OUTDOOR_TEMP_THRESHOLD,
         device_key=DeviceKey.cooling,
-        icon="mdi:sun-thermometer",
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         native_min_value=18.0,

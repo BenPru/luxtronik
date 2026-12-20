@@ -30,9 +30,6 @@
             "additional_heat_generator": {
                 "name": "Additional heat generator"
             },
-            "additional_heat_generator2": {
-                "name": "Additional heat generator 2"
-            },
             "disturbance_output": {
                 "name": "Systemhealth"
             },
@@ -278,12 +275,6 @@
             },
             "extra_dhw_duration": {
                 "name": "Extra DHW duration"
-            },
-            "heating_threshold_temperature": {
-                "name": "Heating threshold temperature"
-            },
-            "pump_optimization_time": {
-                "name": "Pump optimization time"
             },
             "smart_grid_heating_reduction": {
                 "name": "Smart Grid heating reduction"
@@ -862,9 +853,6 @@
                     "pressure_compensation": "Pressure compensation"
                 }
             },
-            "heat_source_output": {
-                "name": "To heat source"
-            },
             "heat_source_input_temperature": {
                 "name": "Heat source input"
             },
@@ -989,9 +977,6 @@
             },
             "flow_in_temperature_target": {
                 "name": "Flow in target temperature"
-            },
-            "domestic_water": {
-                "name": "Domestic hot water"
             },
             "dhw_temperature": {
                 "name": "Domestic hot water"

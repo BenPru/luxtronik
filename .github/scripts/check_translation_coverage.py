@@ -86,11 +86,17 @@ def get_entity_keys(filename: str) -> list[str]:
 
     class Visitor(ast.NodeVisitor):
         def visit_Call(self, node):
-            for kw in node.keywords:
-                if kw.arg == "key":
-                    v = kw.value
-                    if isinstance(v, ast.Attribute) and isinstance(v.value, ast.Name):
-                        refs.append(v.attr)
+            keywords = {kw.arg: kw.value for kw in node.keywords}
+            # A literal translation_key_name replaces the key as the entity's
+            # translation key (LuxtronikEntity.__init__), so the key's own
+            # value needs no translation then.
+            name = keywords.get("translation_key_name")
+            if isinstance(name, ast.Constant) and isinstance(name.value, str):
+                refs.append(name.value)
+            else:
+                v = keywords.get("key")
+                if isinstance(v, ast.Attribute) and isinstance(v.value, ast.Name):
+                    refs.append(v.attr)
             self.generic_visit(node)
 
     Visitor().visit(tree)
