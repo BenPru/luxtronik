@@ -52,7 +52,7 @@ jobs:
 
       - name: Add coverage PR comment
         if: steps.find-pr.outputs.pr_number
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           number: ${{ steps.find-pr.outputs.pr_number }}
           recreate: true
