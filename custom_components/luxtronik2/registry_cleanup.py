@@ -465,6 +465,8 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # longer provided". Only a returned "no" counts (`gate_condition_fails`).
 # The heating and DHW energy input joined after 2026.12.11: a lifetime
 # counter still at 0.0 is one the controller never fills (V4, series 1).
+# The compressor 2 counters are gated that way since #957; their P1010 gate
+# of 2026.12.11 removed them on units with two compressors that are no twin.
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2_OPERATION_HOURS,
     SK.COMPRESSOR2_IMPULSES,

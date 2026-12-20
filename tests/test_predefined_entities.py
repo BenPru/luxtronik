@@ -410,12 +410,20 @@ class TestVisibilityReplacementGates:
     """Where a visibility flag stood in for "is it fitted", a register decides
     existence now (corpus, 2026-12)."""
 
-    def test_compressor2_counters_need_a_twin(self):
-        for key in (
-            SensorKey.COMPRESSOR2_OPERATION_HOURS,
-            SensorKey.COMPRESSOR2_IMPULSES,
+    def test_compressor2_counters_need_a_counting_compressor_2(self):
+        """Not P1010: the L2A407 (V1.90.0, disc. #802) has two compressors in
+        one unit, reads P1010 = 0 and counts on both (#957). Every
+        single-compressor unit in the corpus reads 0 on both counters."""
+        for key, register in (
+            (
+                SensorKey.COMPRESSOR2_OPERATION_HOURS,
+                LuxCalculation.C0058_COMPRESSOR2_OPERATION_HOURS,
+            ),
+            (SensorKey.COMPRESSOR2_IMPULSES, LuxCalculation.C0059_COMPRESSOR2_IMPULSES),
         ):
-            assert (LuxParameter.P1010_IS_TWIN, "!= 0") in _descr(key).exists_when
+            gate = _descr(key).exists_when
+            assert (register, "!= 0") in gate, key
+            assert all(k != LuxParameter.P1010_IS_TWIN for k, _ in gate), key
 
     def test_charging_pump_needs_p0085_charging(self):
         assert (LuxParameter.P0085_DHW_CHARGING_PUMP, "== 1") in _descr(
