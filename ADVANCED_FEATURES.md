@@ -285,6 +285,9 @@ Older posts in #310 do the same with `luxtronik2.write` on the raw `ID_Einst_SuZ
 
 ### Alternatives outside this integration
 
+- **Luxtronik SHI (Modbus).** The community integration [Luxtronik SHI (Modbus)](https://github.com/Bankaifan/ha-luxtronik-shi) offers buttons to start and end a circulation run (firmware V3.92.0 or later; not accepted while the DHW mode is *Off* or *Holidays*). A run uses the run and pause times set on the controller, and ending it doesn't stop the pump while the controller's own schedule asks for circulation. Running it side by side with this integration hasn't been tested. If you try it, use SHI only for the circulation buttons and disable its other writing entities (#867).<br>
+  **Note:** The Luxtronik SHI (Modbus) integration is not maintained or supported by us. Please ask any questions about it directly to [its author](https://github.com/Bankaifan/ha-luxtronik-shi/issues/new/choose).
+
 - **Modbus (SHI interface).** Recent firmware also offers a Modbus TCP interface, and two owners on V3.92.1 report that holding register `10070` switches the circulation pump directly, using Home Assistant's own [Modbus integration](https://www.home-assistant.io/integrations/modbus/). Without `verify:` the pump was reported to stop again after about 10 minutes. This integration does not use the Modbus interface; that may change once the underlying [python-luxtronik](https://github.com/Bouni/python-luxtronik) library supports it.
 
   ```yaml
