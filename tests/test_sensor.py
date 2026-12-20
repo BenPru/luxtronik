@@ -60,6 +60,7 @@ from custom_components.luxtronik2.sensor import (
 from custom_components.luxtronik2.sensor_entities_predefined import (
     SENSORS,
     SENSORS_ROOM_THERMOSTAT_TYPE,
+    SENSORS_SUM,
 )
 
 _ENTRY_DATA = {
@@ -1447,7 +1448,10 @@ class TestCompressor2HeatAmounts:
     def test_energy_dashboard_ready(self):
         for key in self.TWIN_KEYS:
             description = next(d for d in SENSORS if d.key == key)
-            assert description.state_class == SensorStateClass.TOTAL_INCREASING
+            assert description.state_class in (
+                SensorStateClass.TOTAL,
+                SensorStateClass.TOTAL_INCREASING,
+            )
             assert description.device_class == SensorDeviceClass.ENERGY
             assert description.native_unit_of_measurement == "kWh"
 
@@ -2046,3 +2050,24 @@ def test_stale_calculations_keep_the_evu_window():
     entity._handle_coordinator_update()
 
     entity._evu_tracker.update.assert_not_called()
+
+
+def test_only_resettable_counters_are_total_increasing():
+    """Lifetime counters are TOTAL, so a drop counts as a drop and a brief
+    false reading cancels out; TOTAL_INCREASING would book a large drop as a
+    new meter and re-add the whole value (#862). Only the "since" totals,
+    which the user can zero on the controller, keep TOTAL_INCREASING.
+    """
+    increasing = {
+        d.key
+        for d in [*SENSORS, *SENSORS_SUM]
+        if d.state_class == SensorStateClass.TOTAL_INCREASING
+    }
+    assert increasing == {
+        SensorKey.HEAT_AMOUNT_COUNTER,
+        SensorKey.HEAT_AMOUNT_COUNTER_COMPRESSOR_2,
+    }
+    totals = [
+        d for d in [*SENSORS, *SENSORS_SUM] if d.state_class == SensorStateClass.TOTAL
+    ]
+    assert len(totals) == 25

@@ -273,7 +273,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR1_IMPULSES,
         luxtronik_key=LC.C0057_COMPRESSOR1_IMPULSES,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
         entity_registry_enabled_default=False,
@@ -281,7 +281,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR1_OPERATION_HOURS,
         luxtronik_key=LC.C0056_COMPRESSOR1_OPERATION_HOURS,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -294,7 +294,7 @@ SENSORS: list[descr] = [
         # (L2A407) is no twin but counts here (#957); a single compressor
         # never leaves 0. The hours below are gated the same way.
         exists_when=((LC.C0059_COMPRESSOR2_IMPULSES, "!= 0"),),
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
         entity_registry_enabled_default=False,
@@ -303,7 +303,7 @@ SENSORS: list[descr] = [
         key=SensorKey.COMPRESSOR2_OPERATION_HOURS,
         luxtronik_key=LC.C0058_COMPRESSOR2_OPERATION_HOURS,
         exists_when=((LC.C0058_COMPRESSOR2_OPERATION_HOURS, "!= 0"),),
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -312,7 +312,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.OPERATION_HOURS,
         luxtronik_key=LC.C0063_OPERATION_HOURS,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -321,6 +321,12 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.HEAT_AMOUNT_COUNTER,
         luxtronik_key=LC.C0154_HEAT_AMOUNT_COUNTER,
+        # The one counter the user can zero: the controller's "since" line
+        # resets it and stamps the date (HMD2 manual 83055600, "Wärmemenge
+        # abrufen"). TOTAL_INCREASING books that reset as a new meter cycle;
+        # the lifetime counters are TOTAL, where a drop is counted as a drop
+        # and a brief false reading cancels out instead of re-adding the
+        # whole meter to the statistics (#862).
         state_class=SensorStateClass.TOTAL_INCREASING,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -429,7 +435,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.ADDITIONAL_HEAT_GENERATOR_OPERATION_HOURS,
         luxtronik_key=LC.C0060_ADDITIONAL_HEAT_GENERATOR_OPERATION_HOURS,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -438,7 +444,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.ADDITIONAL_HEAT_GENERATOR2_OPERATION_HOURS,
         luxtronik_key=LC.C0061_ADDITIONAL_HEAT_GENERATOR2_OPERATION_HOURS,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -447,7 +453,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.ADDITIONAL_HEAT_GENERATOR_ENERGY_P1059,
         luxtronik_key=LP.P1059_ADDITIONAL_HEAT_GENERATOR_AMOUNT_COUNTER,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -460,7 +466,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.ADDITIONAL_HEAT_GENERATOR_ENERGY_P1140,
         luxtronik_key=LP.P1140_SECOND_HEAT_GENERATOR_AMOUNT_COUNTER,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1068,7 +1074,7 @@ SENSORS: list[descr] = [
         key=SensorKey.OPERATION_HOURS_HEATING,
         luxtronik_key=LC.C0064_OPERATION_HOURS_HEATING,
         device_key=DeviceKey.heating,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -1078,7 +1084,7 @@ SENSORS: list[descr] = [
         key=SensorKey.HEAT_AMOUNT_HEATING,
         luxtronik_key=LC.C0151_HEAT_AMOUNT_HEATING,
         device_key=DeviceKey.heating,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1088,7 +1094,7 @@ SENSORS: list[descr] = [
         key=SensorKey.HEAT_ENERGY_INPUT,
         luxtronik_key=LP.P1136_HEAT_ENERGY_INPUT,
         device_key=DeviceKey.heating,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1173,7 +1179,7 @@ SENSORS: list[descr] = [
         luxtronik_key=LC.C0065_OPERATION_HOURS_DHW,
         device_key=DeviceKey.domestic_water,
         entity_category=EntityCategory.DIAGNOSTIC,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
@@ -1182,7 +1188,7 @@ SENSORS: list[descr] = [
         key=SensorKey.DHW_HEAT_AMOUNT,
         luxtronik_key=LC.C0152_DHW_HEAT_AMOUNT,
         device_key=DeviceKey.domestic_water,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1192,7 +1198,7 @@ SENSORS: list[descr] = [
         key=SensorKey.DHW_ENERGY_INPUT,
         luxtronik_key=LP.P1137_DHW_ENERGY_INPUT,
         device_key=DeviceKey.domestic_water,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1221,7 +1227,7 @@ SENSORS: list[descr] = [
         key=SensorKey.OPERATION_HOURS_SOLAR,
         luxtronik_key=LP.P0882_SOLAR_OPERATION_HOURS,
         device_key=DeviceKey.solar,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -1233,7 +1239,7 @@ SENSORS: list[descr] = [
         key=SensorKey.OPERATION_HOURS_COOLING,
         luxtronik_key=LC.C0066_OPERATION_HOURS_COOLING,
         device_key=DeviceKey.cooling,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
         factor=SECOND_TO_HOUR_FACTOR,
@@ -1243,7 +1249,7 @@ SENSORS: list[descr] = [
         key=SensorKey.COOLING_ENERGY_INPUT,
         luxtronik_key=LP.P1139_COOLING_ENERGY_INPUT,
         device_key=DeviceKey.cooling,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1261,7 +1267,7 @@ SENSORS: list[descr] = [
         key=SensorKey.COOLING_HEAT_AMOUNT,
         luxtronik_key=LP.P1135_COOLING_HEAT_AMOUNT,
         device_key=DeviceKey.cooling,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1305,7 +1311,7 @@ SENSORS: list[descr] = [
         key=SensorKey.POOL_HEAT_AMOUNT,
         luxtronik_key=LC.C0153_POOL_HEAT_AMOUNT,
         device_key=DeviceKey.heatpump,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1326,7 +1332,7 @@ SENSORS: list[descr] = [
         key=SensorKey.HEAT_AMOUNT_HEATING_COMPRESSOR_2,
         luxtronik_key=LP.P1015_HEAT_AMOUNT_HEATING_2,
         device_key=DeviceKey.heating,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1337,7 +1343,7 @@ SENSORS: list[descr] = [
         key=SensorKey.DHW_HEAT_AMOUNT_COMPRESSOR_2,
         luxtronik_key=LP.P1016_DHW_HEAT_AMOUNT_2,
         device_key=DeviceKey.domestic_water,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1348,7 +1354,7 @@ SENSORS: list[descr] = [
         key=SensorKey.POOL_HEAT_AMOUNT_COMPRESSOR_2,
         luxtronik_key=LP.P1017_POOL_HEAT_AMOUNT_2,
         device_key=DeviceKey.heatpump,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1361,6 +1367,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.HEAT_AMOUNT_COUNTER_COMPRESSOR_2,
         luxtronik_key=LP.P1018_HEAT_AMOUNT_COUNTER_2,
+        # Resettable like calculation 154: see the note there.
         state_class=SensorStateClass.TOTAL_INCREASING,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -1374,7 +1381,7 @@ SENSORS: list[descr] = [
         # There is no pool device, so this sits on the heat pump itself
         # alongside the other whole-unit counters.
         device_key=DeviceKey.heatpump,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -1561,7 +1568,7 @@ SENSORS_SUM: list[sum_descr] = [
                 _AUX_HEATER_ENERGY_SUMMANDS, RegisterPresence.RETURNED, any_of=True
             ),
         ),
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=SensorStateClass.TOTAL,
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         # Deliberately not EntityCategory.DIAGNOSTIC: diagnostic entities
