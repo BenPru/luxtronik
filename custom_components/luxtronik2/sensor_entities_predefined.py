@@ -939,7 +939,6 @@ SENSORS: list[descr] = [
         key=SensorKey.LAST_DEFROST,
         luxtronik_key=LP.P1119_LAST_DEFROST_TIMESTAMP,
         device_class=SensorDeviceClass.TIMESTAMP,
-        icon="mdi:snowflake-melt",
         # The gate is the None check in `entity_active`: the datatype decodes a raw
         # 0 (never defrosted, brine unit, pre-V3 firmware) to None, the same as a
         # register the controller did not return. The formula's only job is
@@ -957,7 +956,6 @@ SENSORS: list[descr] = [
         luxtronik_key=LC.C0141_TIMER_DEFROST,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
-        icon="mdi:snowflake-melt",
         countdown_percent_of=10800,
         native_precision=0,
         extra_attributes=(
@@ -1453,7 +1451,6 @@ SENSORS_COP: list[cop_descr] = [
         denominator_key=LC.C0268_CURRENT_POWER_CONSUMPTION,
         required_registers=_COP_REGISTERS,
         required_status=LuxOperationMode.heating,
-        icon="mdi:speedometer",
         suggested_display_precision=2,
     ),
     cop_descr(
@@ -1464,7 +1461,6 @@ SENSORS_COP: list[cop_descr] = [
         denominator_key=LC.C0268_CURRENT_POWER_CONSUMPTION,
         required_registers=_COP_REGISTERS,
         required_status=LuxOperationMode.domestic_water,
-        icon="mdi:speedometer",
         suggested_display_precision=2,
     ),
 ]
@@ -1494,7 +1490,6 @@ SENSORS_SCOP: list[scop_descr] = [
         window_days=window_days,
         exists_when=gate,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:chart-line",
         suggested_display_precision=2,
     )
     for key, window_days, circuit, device_key, luxtronik_key, gate in (

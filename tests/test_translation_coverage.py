@@ -86,3 +86,45 @@ def test_device_names_are_translated_at_top_level() -> None:
     """
     problems = check_translation_coverage.find_device_translation_problems()
     assert not problems, "\n" + "\n".join(problems)
+
+
+def test_icons_match_translation_keys_and_services() -> None:
+    """Every icons.json entity entry must name a translation key that exists, carry
+    a `default` icon at the entity level, and every service needs an icon.
+
+    Regression guard: HA looks icons up by translation key, so an entry left
+    behind by a rename (climate `heating` vs `heating_controller`, the split
+    efficiency pump numbers) or with `default` nested under `state` silently
+    shows a generic icon instead of failing.
+    """
+    import json
+
+    import yaml
+
+    entity_dir = check_translation_coverage.ENTITY_DIR
+    icons = json.loads((entity_dir / "icons.json").read_text(encoding="utf-8"))
+    entities = json.loads(
+        (check_translation_coverage.TRANS_DIR / "en.json").read_text(encoding="utf-8")
+    )["entity"]
+    problems = [
+        f"icons.json entity.{platform}.{key}: {problem}"
+        for platform, entries in icons["entity"].items()
+        for key, entry in entries.items()
+        for problem in (
+            *(
+                ()
+                if key in entities.get(platform, {})
+                else ("no such translation key",)
+            ),
+            *(() if "default" in entry else ("no default icon",)),
+        )
+    ]
+    services = yaml.safe_load(
+        (entity_dir / "services.yaml").read_text(encoding="utf-8")
+    )
+    problems += [
+        f"icons.json services.{service}: missing"
+        for service in services
+        if "service" not in icons.get("services", {}).get(service, {})
+    ]
+    assert not problems, "\n" + "\n".join(problems)
