@@ -735,9 +735,11 @@ class LuxParameter(StrEnum):
     P1030_SMART_GRID_SWITCH = "parameters.ID_Einst_SmartGrid"
     P1033_PUMP_HEAT_CONTROL = "parameters.ID_Einst_P155_PumpHeatCtrl"
     P1045_DHW_FREQUENCY_CONTROL = "parameters.ID_Einst_P155_DHW_Freq"
-    # Twin (master/slave) units: P1010 flags the second compressor, and
-    # 1015-1018 are its copy of the 854/878/879/852 counters. Every single
-    # unit returns the block too, reading 0, hence the gate on P1010. #815
+    # P1010 flags a twin (master/slave) installation, not a second
+    # compressor: a single unit with two compressors reads 0 (#957).
+    # 1015-1018 are the twin's copy of the 854/878/879/852 counters. Every
+    # single unit returns the block too, reading 0, hence the gate on P1010.
+    # #815
     P1010_IS_TWIN = "parameters.ID_Einst_isTwin"
     P1015_HEAT_AMOUNT_HEATING_2 = "parameters.ID_Waermemenge_Hz_2"
     P1016_DHW_HEAT_AMOUNT_2 = "parameters.ID_Waermemenge_BW_2"
