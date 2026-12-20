@@ -622,14 +622,26 @@ class TestNewlyGatedEntities:
     where it reads no, their registry entries go (2026.12)."""
 
     def test_removes_compressor2_on_a_single_compressor_unit(self):
-        coord = _rule_coordinator(parameters={"ID_Einst_isTwin": 0})
+        coord = _rule_coordinator(
+            calculations={
+                "ID_WEB_Zaehler_BetrZeitVD2": 0,
+                "ID_WEB_Zaehler_BetrZeitImpVD2": 0,
+            }
+        )
         assert (
             _removed_by(coord, NEWLY_GATED_ENTITIES, _COMPRESSOR2_UNIQUE_IDS)
             == _COMPRESSOR2_UNIQUE_IDS
         )
 
-    def test_keeps_compressor2_on_a_twin(self):
-        coord = _rule_coordinator(parameters={"ID_Einst_isTwin": 1})
+    def test_keeps_compressor2_on_a_two_compressor_unit_that_is_no_twin(self):
+        """The L2A407 reads P1010 = 0 with compressor 2 counting (#957)."""
+        coord = _rule_coordinator(
+            parameters={"ID_Einst_isTwin": 0},
+            calculations={
+                "ID_WEB_Zaehler_BetrZeitVD2": 71133311,
+                "ID_WEB_Zaehler_BetrZeitImpVD2": 20561,
+            },
+        )
         assert (
             _removed_by(coord, NEWLY_GATED_ENTITIES, _COMPRESSOR2_UNIQUE_IDS) == set()
         )

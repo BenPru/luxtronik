@@ -290,7 +290,9 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_IMPULSES,
         luxtronik_key=LC.C0059_COMPRESSOR2_IMPULSES,
-        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
+        # Not P1010: a single unit with two compressors (L2A407) is no twin
+        # but counts here (#957). A single compressor never leaves 0.
+        exists_when=((LC.C0059_COMPRESSOR2_IMPULSES, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="\u2211",
@@ -299,7 +301,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.COMPRESSOR2_OPERATION_HOURS,
         luxtronik_key=LC.C0058_COMPRESSOR2_OPERATION_HOURS,
-        exists_when=((LP.P1010_IS_TWIN, "!= 0"),),
+        exists_when=((LC.C0058_COMPRESSOR2_OPERATION_HOURS, "!= 0"),),
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement=UnitOfTime.HOURS,
@@ -1316,8 +1318,9 @@ SENSORS: list[descr] = [
     # count compressor 1 only - on the #782 LD7 they equal 854/878/852 / 100
     # exactly, and the controller shows each compressor on its own page - so
     # these are not part of the figures above. Every single unit returns
-    # 1015-1018 reading 0, so they exist only where P1010 says twin. Two
-    # decimals, as for the other 0.01 kWh counters (1135-1139). #815
+    # 1015-1018 reading 0, the two-compressor L2A407 too (#957), so they
+    # exist only where P1010 says twin. Two decimals, as for the other
+    # 0.01 kWh counters (1135-1139). #815
     descr(
         key=SensorKey.HEAT_AMOUNT_HEATING_COMPRESSOR_2,
         luxtronik_key=LP.P1015_HEAT_AMOUNT_HEATING_2,
