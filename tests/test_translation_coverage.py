@@ -90,12 +90,14 @@ def test_device_names_are_translated_at_top_level() -> None:
 
 def test_icons_match_translation_keys_and_services() -> None:
     """Every icons.json entity entry must name a translation key that exists, carry
-    a `default` icon at the entity level, and every service needs an icon.
+    a `default` icon at the entity level, and only use state keys the translation
+    defines (where it defines any); every service needs an icon.
 
-    Regression guard: HA looks icons up by translation key, so an entry left
-    behind by a rename (climate `heating` vs `heating_controller`, the split
-    efficiency pump numbers) or with `default` nested under `state` silently
-    shows a generic icon instead of failing.
+    Regression guard: HA looks icons up by translation key and state, so an
+    entry left behind by a rename (climate `heating` vs `heating_controller`,
+    the split efficiency pump numbers), a misspelt state (dhw_mode `holiday` vs
+    `holidays`) or `default` nested under `state` silently shows a generic icon
+    instead of failing.
     """
     import json
 
@@ -106,19 +108,26 @@ def test_icons_match_translation_keys_and_services() -> None:
     entities = json.loads(
         (check_translation_coverage.TRANS_DIR / "en.json").read_text(encoding="utf-8")
     )["entity"]
-    problems = [
-        f"icons.json entity.{platform}.{key}: {problem}"
-        for platform, entries in icons["entity"].items()
-        for key, entry in entries.items()
-        for problem in (
-            *(
-                ()
-                if key in entities.get(platform, {})
-                else ("no such translation key",)
-            ),
-            *(() if "default" in entry else ("no default icon",)),
-        )
-    ]
+    problems: list[str] = []
+    for platform, entries in icons["entity"].items():
+        for key, entry in entries.items():
+            where = f"icons.json entity.{platform}.{key}"
+            translation = entities.get(platform, {}).get(key)
+            if translation is None:
+                problems.append(f"{where}: no such translation key")
+                continue
+            if "default" not in entry:
+                problems.append(f"{where}: no default icon")
+            # Without a translated state block the states are HA's own
+            # (on/off, climate and water heater modes), so there is no list.
+            # HA's own unknown/unavailable can take an icon on any entity.
+            states = translation.get("state")
+            if states is not None:
+                problems.extend(
+                    f"{where}.state.{state}: no such translated state"
+                    for state in entry.get("state", {})
+                    if state not in states and state not in {"unknown", "unavailable"}
+                )
     services = yaml.safe_load(
         (entity_dir / "services.yaml").read_text(encoding="utf-8")
     )

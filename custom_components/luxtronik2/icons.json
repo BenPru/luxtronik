@@ -292,7 +292,9 @@
         "default": "mdi:water-pump",
         "state": {
           "off": "mdi:water-pump-off",
-          "heat_pump": "mdi:water-pump"
+          "heat_pump": "mdi:water-pump",
+          "electric": "mdi:flash",
+          "performance": "mdi:rocket-launch"
         }
       }
     },
@@ -304,8 +306,9 @@
         "state": {
           "off": "mdi:water-boiler-off",
           "automatic": "mdi:water-boiler-auto",
-          "party": "mdi:power-plug",
-          "holiday": "mdi:bag-suitcase"
+          "second_heatsource": "mdi:fire",
+          "party": "mdi:party-popper",
+          "holidays": "mdi:bag-suitcase"
         }
       },
       "heating_mode": {
