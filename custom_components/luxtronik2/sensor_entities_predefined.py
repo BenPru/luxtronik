@@ -865,10 +865,6 @@ SENSORS: list[descr] = [
         entity_registry_enabled_default=False,
     ),
     # The two pump PWM signals (#510), both typed Percent2 (a pass-through).
-    # No visibility flag and no firmware gate. Both are missing only from a
-    # V1.73 unit whose calculation block ends at 182 (#765); for C0183 the
-    # heat-source gate below keeps that unit out, as a declared gate also
-    # needs the entity's own register returned.
     # C0183 comes from one of two boards (firmware collectCurrentValues): the
     # HZIO board, in tenths of a percent, or - overwriting it - the MAX-IO
     # board, in percent, which then also fills C0241. On series 3 the air
@@ -898,6 +894,7 @@ SENSORS: list[descr] = [
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
         translation_key_name="heating_pump_pwm",
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=(
             (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
             (LC.C0078_MODEL_CODE, f"in {HPGEN2_BRINE_MODELS}"),
