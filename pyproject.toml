@@ -39,4 +39,6 @@ ignore-words-list = "hass"
 testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
-addopts = ["-p", "no:homeassistant"]
+# The root conftest loads the pytest-homeassistant plugin itself, after its Windows
+# shims. respx must not load before Home Assistant installs its httpx alias.
+addopts = ["-p", "no:pytest_homeassistant", "-p", "no:respx"]

@@ -17,6 +17,9 @@ updates:
     # Home Assistant core pins probatio too; the test floor tracks the oldest
     # supported core, so it moves when the minimum HA version moves (#841).
     - dependency-name: "probatio"
-    # pytest-homeassistant-custom-component pins pytest-asyncio exactly, so the
-    # version follows that pin; a floor above it makes CI uninstallable (#887).
+    # pytest-homeassistant pins pytest-asyncio exactly, so the version
+    # follows that pin; a floor above it makes CI uninstallable (#887).
     - dependency-name: "pytest-asyncio"
+    # The beta in its lower bound opts CI in to Home Assistant betas; raising it to
+    # a stable version would silently opt out again.
+    - dependency-name: "pytest-homeassistant"
