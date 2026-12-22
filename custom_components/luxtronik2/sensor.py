@@ -649,7 +649,9 @@ class LuxtronikScopSensorEntity(LuxtronikSensorEntity):
     energy counters' hourly long-term statistics once an hour - the
     coordinator poll carries nothing for it, so a poll only re-writes the
     state. The attributes say how much history the figure actually rests
-    on, because a young install's "1 year" covers far less.
+    on, because a young install's "1 year" covers far less, and name any
+    counter it needs that is disabled (the figure stays unknown until it is
+    enabled again).
     """
 
     entity_description: LuxtronikScopSensorDescription  # type: ignore  # pyright: ignore[reportIncompatibleVariableOverride]
@@ -690,7 +692,12 @@ class LuxtronikScopSensorEntity(LuxtronikSensorEntity):
         """Take this entity's circuit and window from the tracker."""
         descr = self.entity_description
         result = self._tracker.results.get((descr.circuit, descr.window_days))
-        if result is None:
+        attr = self._attr_extra_state_attributes
+        if disabled := self._tracker.disabled_counters(descr.circuit):
+            attr[SA.DISABLED_COUNTERS] = disabled
+        else:
+            attr.pop(SA.DISABLED_COUNTERS, None)
+        if result is None or disabled:
             self._attr_native_value = None
         else:
             self._attr_native_value = result.value
