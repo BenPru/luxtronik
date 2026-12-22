@@ -1531,7 +1531,7 @@
             "name": "Wentylacja"
         },
         "energy_management": {
-            "name": "Energia"
+            "name": "Zarządzanie energią"
         },
         "mixing_circuit_1": {
             "name": "MK1"
@@ -1543,7 +1543,7 @@
             "name": "MK3"
         },
         "circulation_pump": {
-            "name": "Cyrkulacja"
+            "name": "Cyrkulacja ciepłej wody"
         },
         "solar": {
             "name": "Solar"

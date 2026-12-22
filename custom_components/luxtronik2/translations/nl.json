@@ -1531,7 +1531,7 @@
             "name": "Vent"
         },
         "energy_management": {
-            "name": "Energie"
+            "name": "Energiebeheer"
         },
         "mixing_circuit_1": {
             "name": "MK1"
@@ -1543,7 +1543,7 @@
             "name": "MK3"
         },
         "circulation_pump": {
-            "name": "Circulatie"
+            "name": "Warmwatercirculatie"
         },
         "solar": {
             "name": "Zon"

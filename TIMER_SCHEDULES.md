@@ -134,7 +134,7 @@ A night window may cross midnight: `22:00-05:00` is an ordinary entry on the moo
 
 ## Circulation Pump Timer Schedule (Release Times)
 
-**On the Circulation device** (a child of the DHW device, so it shares its area), and only if the controller drives its circulation output as a circulation pump: the setting *Warmwasser 2* (parameter 85) must be **ZIP**. On **BLP** that output charges the hot water tank instead, the controller hides its own *Zirkulation* menu, and these entities do not exist either.
+**On the Hot water circulation device** (a child of the DHW device, so it shares its area), and only if the controller drives its circulation output as a circulation pump: the setting *Warmwasser 2* (parameter 85) must be **ZIP**. On **BLP** that output charges the hot water tank instead, the controller hides its own *Zirkulation* menu, and these entities do not exist either.
 
 Up to **5 windows per day**, and each window is a **release window**: the pump may run inside it and stays off outside every window. The controller manual describes the windows as "the times in which the circulation pump should run" (*Betriebsanleitung Heizungs- und Wärmepumpenregler 2.0/2.1*, document 83055200oDE, section "Zirkulation"), and owners on V2.88, V3.89 and V3.92 firmware confirmed it in [#310](https://github.com/BenPru/luxtronik/issues/310).
 

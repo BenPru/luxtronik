@@ -225,7 +225,7 @@ A visible side effect: for up to 5 minutes after *any* domestic-water cycle ends
 
 ## Circulation Pump Control
 
-The controller has no "circulation pump on" command; it runs the circulation pump (ZIP) from its own **timer schedule**, cycling it on and off inside each programmed window. The integration exposes that schedule and the cycle times on the DHW device, so on-demand or presence-based circulation is a matter of rewriting the schedule from an automation. The entities, and what each value means, are described in [Timer Schedules: Circulation Pump](TIMER_SCHEDULES.md#circulation-pump-timer-schedule-release-times). The **Circulation pump** binary sensor shows whether the pump is actually running.
+The controller has no "circulation pump on" command; it runs the circulation pump (ZIP) from its own **timer schedule**, cycling it on and off inside each programmed window. The integration exposes that schedule and the cycle times on the *Hot water circulation* device (under the DHW device), so on-demand or presence-based circulation is a matter of rewriting the schedule from an automation. The entities, and what each value means, are described in [Timer Schedules: Circulation Pump](TIMER_SCHEDULES.md#circulation-pump-timer-schedule-release-times). The **Pump** binary sensor on that device shows whether the pump is actually running.
 
 They only exist while the controller's *Warmwasser 2* setting is **ZIP**. If yours is set to BLP, the output charges the hot water tank and there is no circulation function to control.
 

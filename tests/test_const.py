@@ -102,7 +102,7 @@ class TestDeviceKey:
                 assert device[f"mixing_circuit_{n}"]["name"] == f"{prefix}{n}", lang
 
     def test_energy_management_device_name_in_every_language(self):
-        """Short labels, like the other device names (HP / Heat / DHW)."""
+        """Named for what it holds: grid-side controls and inputs, not meters (#880)."""
         folder = (
             Path(__file__).resolve().parent.parent
             / "custom_components"
@@ -110,18 +110,18 @@ class TestDeviceKey:
             / "translations"
         )
         expected = {
-            "en": "Energy",
-            "de": "Energie",
-            "nl": "Energie",
-            "cs": "Energie",
-            "pl": "Energia",
+            "en": "Energy management",
+            "de": "Energiemanagement",
+            "nl": "Energiebeheer",
+            "cs": "Správa energie",
+            "pl": "Zarządzanie energią",
         }
         for lang, name in expected.items():
             translations = json.loads((folder / f"{lang}.json").read_text("utf-8"))
             assert translations["device"]["energy_management"]["name"] == name, lang
 
     def test_circulation_and_solar_device_names_in_every_language(self):
-        """Short labels, like the other device names (HP / Heat / DHW)."""
+        """Circulation names the hot water pump (ZIP), not the heating one (HUP; #880)."""
         folder = (
             Path(__file__).resolve().parent.parent
             / "custom_components"
@@ -129,11 +129,11 @@ class TestDeviceKey:
             / "translations"
         )
         expected = {
-            "en": ("Circulation", "Solar"),
-            "de": ("Zirkulation", "Solar"),
-            "nl": ("Circulatie", "Zon"),
-            "cs": ("Cirkulace", "Solár"),
-            "pl": ("Cyrkulacja", "Solar"),
+            "en": ("Hot water circulation", "Solar"),
+            "de": ("Warmwasserzirkulation", "Solar"),
+            "nl": ("Warmwatercirculatie", "Zon"),
+            "cs": ("Cirkulace teplé vody", "Solár"),
+            "pl": ("Cyrkulacja ciepłej wody", "Solar"),
         }
         for lang, (circulation, solar) in expected.items():
             device = json.loads((folder / f"{lang}.json").read_text("utf-8"))["device"]
