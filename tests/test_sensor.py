@@ -1480,8 +1480,8 @@ class TestPumpPwmSensors:
     air unit, 309 on an LP5V whose display showed 30.9 %, #910) and the newer
     brine models (608 on an SP6V whose display showed 61.2 %, #965). So
     `pump_pwm` is three descriptions with exclusive gates, in the order
-    of `_KINDS`. Air units of series 1, 2 and 4
-    read 0 and get none.
+    of `_KINDS`. Series 4 computes it the
+    same way; series 1 and 2 never write it and get none.
     """
 
     _KINDS = ("air", "newer_brine", "max_io")

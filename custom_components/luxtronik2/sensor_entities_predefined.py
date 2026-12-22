@@ -188,9 +188,12 @@ _FAN_VOLT_MODELS = "77,LD9V"
 # neither (both 0 while running).
 _TFL1_MODELS = "77,87,88,89,90,LD9V,LP5V,LP8V,LP11V,LP16V"
 _TFL2_MODELS = "87,88,89,90,LP5V,LP8V,LP11V,LP16V"
-# C0239-C0243 are filled by the MAX-IO board only (firmware V3.89.3
-# collectCurrentValues). Air units and the newer brine models run on the HZIO
-# board and read 0 on all five, also with the pumps running (#965).
+# C0239-C0243 are filled by the MAX-IO board only (firmware V3.89.3 and
+# V4.81.3). Air units and the newer brine models run on the HZIO board and read
+# 0 on all five, also with the pumps running (#965). The board itself is not
+# readable, so this rules out the units known to lack it. Goes with
+# FIRMWARE_SERIES_3_AND_4: series 1 and 2 (V1.88.3, V2.88.3) never write these
+# registers, nor C0183.
 _MAX_IO_BOARD: tuple[EntityActiveCondition, ...] = (
     (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
     (LC.C0078_MODEL_CODE, f"not_in {HPGEN2_BRINE_MODELS}"),
@@ -843,6 +846,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA_TARGET,
         luxtronik_key=LC.C0239_PUMP_FLOW_DELTA_TARGET,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -852,6 +856,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA,
         luxtronik_key=LC.C0240_PUMP_FLOW_DELTA,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -870,8 +875,8 @@ SENSORS: list[descr] = [
     # while its display showed 30.9 %, #910) and so do the newer brine models
     # (an SP6V read 608 against 61.2 % on its display, #965); the other brine
     # units stay within 0-100 alongside C0241. So `pump_pwm` is three
-    # descriptions with exclusive gates. Series 1, 2 and 4 air units read 0
-    # with the pump running and get none.
+    # descriptions with exclusive gates. Series 4 computes it the same way
+    # (V4.81.3); series 1 and 2 never write it and get none.
     # The pump differs too: the MAX-IO value is the brine pump's (next to the
     # VBO spread), the HZIO one the heating pump's ("Heizungspumpe" on the
     # LP5V's display, "Steuerung HUP" on the SP6V's), so the HZIO
@@ -881,7 +886,7 @@ SENSORS: list[descr] = [
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
         translation_key_name="heating_pump_pwm",
-        firmware_series=(3,),
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
@@ -904,14 +909,14 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
     ),
     # The heating pump's signal on a MAX-IO unit, enabled like its HZIO
-    # counterpart above. Series 1 (V1.88.3) and the current series 2 firmware
-    # (V2.90.1) have no code for that board, so it would only read 0 there.
+    # counterpart above.
     descr(
         key=SensorKey.CIRCULATION_PUMP_PWM,
         luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
@@ -923,6 +928,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA_TARGET,
         luxtronik_key=LC.C0242_CIRCULATION_PUMP_DELTA_TARGET,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
@@ -932,6 +938,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA,
         luxtronik_key=LC.C0243_CIRCULATION_PUMP_DELTA,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,

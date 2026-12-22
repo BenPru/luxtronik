@@ -725,14 +725,17 @@ class TestEntityActive:
             pytest.param("V3.92.3", 1, "MSW4-16", [None], id="ground_water"),
             pytest.param("V1.90.0", 2, "WZS", [], id="series_1_air"),
             pytest.param("V2.89.0", 2, "LD5", [], id="series_2_air"),
-            pytest.param("V4.81.3", 2, "LD7", [], id="series_4_air"),
+            pytest.param("V4.81.3", 2, "LD7", ["heating_pump_pwm"], id="series_4_air"),
+            pytest.param("V1.90.0", 0, "SWC", [], id="series_1_brine"),
+            pytest.param("V2.90.1", 0, "SWC", [], id="series_2_brine"),
+            pytest.param("V4.81.3", 0, "MSW 12", [None], id="series_4_brine"),
         ],
     )
     def test_pump_sensors_follow_the_board(self, firmware, medium, model, pump_names):
         """The HZIO board reports the heating pump in C0183 and nothing in
         C0239-C0243; the MAX-IO board reports the brine pump there and fills
-        the other five (#910, #965). Air units before and after series 3
-        read 0 in all six."""
+        the other five (#910, #965). Series 1 and 2 never write any of
+        the six."""
         max_io_only = {
             "VBO_Temp_Spread_Soll": SensorKey.PUMP_FLOW_DELTA_TARGET,
             "VBO_Temp_Spread_Ist": SensorKey.PUMP_FLOW_DELTA,
@@ -755,25 +758,6 @@ class TestEntityActive:
         ] == pump_names
         expected = set(max_io_only.values()) if pump_names == [None] else set()
         assert {d.key for d in active} & set(max_io_only.values()) == expected
-
-    @pytest.mark.parametrize(
-        ("firmware", "active"),
-        [("V1.90.0", False), ("V2.90.1", False), ("V3.92.3", True), ("V4.81.3", True)],
-    )
-    def test_max_io_heating_pump_pwm_needs_series_3_or_4(self, firmware, active):
-        """The series 1 and current series 2 firmware lack the MAX-IO board (#965)."""
-        coord = make_coordinator(
-            calculations={
-                "ID_WEB_SoftStand": firmware,
-                "ID_WEB_Code_WP_akt": "MSW 12",
-                "HUP_PWM": 0,
-            },
-            parameters={"ID_Einst_Medium_Waermequelle": 0},
-        )
-        description = next(
-            d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM
-        )
-        assert gating.entity_active(coord, description) is active
 
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(

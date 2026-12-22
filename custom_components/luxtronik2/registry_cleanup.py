@@ -469,7 +469,7 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # of 2026.12.11 removed them on units with two compressors that are no twin.
 # The pump spreads and the HUP PWM joined with #965: only the MAX-IO board
 # fills them, so they read 0 on every unit without one. The pump PWM (C0183)
-# joined for the series 1, 2 and 4 air units, where it reads 0 too.
+# joined for series 1 and 2, which never write it.
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2_OPERATION_HOURS,
     SK.COMPRESSOR2_IMPULSES,
