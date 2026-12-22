@@ -756,6 +756,25 @@ class TestEntityActive:
         expected = set(max_io_only.values()) if pump_names == [None] else set()
         assert {d.key for d in active} & set(max_io_only.values()) == expected
 
+    @pytest.mark.parametrize(
+        ("firmware", "active"),
+        [("V1.90.0", False), ("V2.90.1", False), ("V3.92.3", True), ("V4.81.3", True)],
+    )
+    def test_max_io_heating_pump_pwm_needs_series_3_or_4(self, firmware, active):
+        """The series 1 and current series 2 firmware lack the MAX-IO board (#965)."""
+        coord = make_coordinator(
+            calculations={
+                "ID_WEB_SoftStand": firmware,
+                "ID_WEB_Code_WP_akt": "MSW 12",
+                "HUP_PWM": 0,
+            },
+            parameters={"ID_Einst_Medium_Waermequelle": 0},
+        )
+        description = next(
+            d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM
+        )
+        assert gating.entity_active(coord, description) is active
+
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(
             calculations={

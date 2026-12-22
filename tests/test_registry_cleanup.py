@@ -586,6 +586,7 @@ _MAX_IO_UNIQUE_IDS = {
     "sensor.luxtronik2_circulation_pump_delta",
 }
 _PUMP_PWM_UNIQUE_ID = "sensor.luxtronik2_pump_pwm"
+_HUP_PWM_UNIQUE_ID = "sensor.luxtronik2_circulation_pump_pwm"
 _NEWLY_GATED_UNIQUE_IDS = (
     _LIN_UNIQUE_IDS
     | _COMPRESSOR2_UNIQUE_IDS
@@ -776,27 +777,30 @@ class TestSoughtEntitiesEnabled:
         assert enabled == _SOUGHT_UNIQUE_IDS
 
     @pytest.mark.parametrize(
-        ("model", "enabled"), [("SP6V", {_PUMP_PWM_UNIQUE_ID}), ("MSW4-16", set())]
+        ("model", "enabled"),
+        [("SP6V", _PUMP_PWM_UNIQUE_ID), ("MSW4-16", _HUP_PWM_UNIQUE_ID)],
     )
-    def test_enables_the_pump_pwm_as_the_heating_pump_only(self, model, enabled):
-        """On the MSW the same key is the brine pump, which stays off (#965)."""
+    def test_enables_the_heating_pump_pwm_only(self, model, enabled):
+        """On the MSW pump_pwm is the brine pump, which stays off (#965)."""
         coord = _rule_coordinator(
             parameters={"ID_Einst_Medium_Waermequelle": 0},
             calculations={
                 "ID_WEB_SoftStand": "V3.92.3",
                 "ID_WEB_Code_WP_akt": model,
                 "ID_WEB_HZIO_PWM": 50,
+                "HUP_PWM": 50,
             },
         )
+        registered = {_PUMP_PWM_UNIQUE_ID, _HUP_PWM_UNIQUE_ID}
         ent_reg = _applied(
             coord,
             SOUGHT_ENTITIES_ENABLED,
-            {_PUMP_PWM_UNIQUE_ID},
-            {_PUMP_PWM_UNIQUE_ID: RegistryEntryDisabler.INTEGRATION},
+            registered,
+            dict.fromkeys(registered, RegistryEntryDisabler.INTEGRATION),
         )
-        assert {
-            c.args[0] for c in ent_reg.async_update_entity.call_args_list
-        } == enabled
+        assert {c.args[0] for c in ent_reg.async_update_entity.call_args_list} == {
+            enabled
+        }
 
 
 # ===========================================================================

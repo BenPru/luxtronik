@@ -1510,13 +1510,13 @@ class TestPumpPwmSensors:
         ]
 
     def test_pwm_sensors_are_percentages(self):
-        """The heating pump's starts enabled: a user missed it (#965)."""
+        """The heating pump's start enabled: a user missed it (#965)."""
         hup = next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM)
         for description, enabled in (
             (self._pump_pwm("air"), True),
             (self._pump_pwm("newer_brine"), True),
             (self._pump_pwm("max_io"), False),
-            (hup, False),
+            (hup, True),
         ):
             assert description.native_unit_of_measurement == PERCENTAGE
             assert description.state_class == SensorStateClass.MEASUREMENT

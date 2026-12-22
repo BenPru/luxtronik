@@ -22,6 +22,7 @@ from packaging.version import Version
 
 from .const import (
     AIR_INVERTER_MODELS,
+    FIRMWARE_SERIES_3_AND_4,
     HPGEN2_BRINE_MODELS,
     LUX_NO_VALUE,
     MK_CONFIGURED_TYPES,
@@ -908,13 +909,16 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
     ),
+    # The heating pump's signal on a MAX-IO unit, enabled like its HZIO
+    # counterpart above. Series 1 (V1.88.3) and the current series 2 firmware
+    # (V2.90.1) have no code for that board, so it would only read 0 there.
     descr(
         key=SensorKey.CIRCULATION_PUMP_PWM,
         luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
         exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
-        entity_registry_enabled_default=False,
     ),
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA_TARGET,

@@ -554,18 +554,19 @@ def _sought_entities(ctx: CleanupContext) -> Iterator[Enable]:
         yield Enable(
             Platform.SENSOR, key, "Enabled %s - it now starts enabled, see #895"
         )
-    # Only as the heating pump's signal; the brine pump's still starts disabled.
-    if any(
-        d.key == SK.PUMP_PWM
-        and d.entity_registry_enabled_default
-        and ctx.coordinator.entity_active(d)
-        for d in SENSORS
-    ):
-        yield Enable(
-            Platform.SENSOR,
-            SK.PUMP_PWM,
-            "Enabled %s - it now starts enabled, see #965",
-        )
+    # The heating pump's signal, under one key or the other depending on the
+    # control board. As the brine pump's, pump_pwm still starts disabled.
+    for description in SENSORS:
+        if (
+            description.key in (SK.PUMP_PWM, SK.CIRCULATION_PUMP_PWM)
+            and description.entity_registry_enabled_default
+            and ctx.coordinator.entity_active(description)
+        ):
+            yield Enable(
+                Platform.SENSOR,
+                description.key,
+                "Enabled %s - it now starts enabled, see #965",
+            )
 
 
 # Users went looking for these and found them disabled (#76, #504, #528,
