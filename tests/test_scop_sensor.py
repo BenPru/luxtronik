@@ -123,14 +123,32 @@ class TestScopSensorEntity:
         assert entity.extra_state_attributes["disabled_counters"] == [
             "sensor.wp_kwh_dhw"
         ]
+        # No kWh figures next to "unknown".
+        assert "coverage_days" not in entity.extra_state_attributes
+        assert "heat_kwh" not in entity.extra_state_attributes
 
-    def test_hint_only_for_counters_its_circuit_needs(self):
-        entity, tracker = _entity(
-            SensorKey.SCOP_HEATING,
-            _tracker({(ScopCircuit.heating, 365): _RESULT}),
+    def test_disabled_counter_drops_figures_shown_before(self):
+        disabled: dict = {}
+        entity, _ = _entity(
+            tracker=_tracker({(ScopCircuit.total, 365): _RESULT}, disabled)
         )
         entity._handle_scop_update()
-        tracker.disabled_counters.assert_called_with(ScopCircuit.heating)
+        assert entity.extra_state_attributes["coverage_days"] == 365.0
+        disabled[ScopCircuit.total] = ["sensor.wp_kwh"]
+        entity._handle_scop_update()
+        assert entity.native_value is None
+        assert "coverage_days" not in entity.extra_state_attributes
+        assert "window_start" not in entity.extra_state_attributes
+
+    def test_hint_only_for_counters_its_circuit_needs(self):
+        entity, _ = _entity(
+            SensorKey.SCOP_HEATING,
+            _tracker(
+                {(ScopCircuit.heating, 365): _RESULT},
+                {ScopCircuit.domestic_water: ["sensor.wp_kwh_dhw"]},
+            ),
+        )
+        entity._handle_scop_update()
         assert entity.native_value == 5.9
         assert "disabled_counters" not in entity.extra_state_attributes
 

@@ -66,13 +66,19 @@ __all__ = [
 # window_days -> min_coverage_days
 SCOP_WINDOWS: dict[int, float] = {365: 30, 30: 7}
 
-# The counters each circuit's figure rests on.
+# The counters each circuit's figure rests on. DHW needs the heating pair
+# too: without it nothing is computed, and the electricity of both circuits
+# decides which hours count.
 _HEATING_COUNTERS = (SensorKey.HEAT_AMOUNT_HEATING, SensorKey.HEAT_ENERGY_INPUT)
-_DHW_COUNTERS = (SensorKey.DHW_HEAT_AMOUNT, SensorKey.DHW_ENERGY_INPUT)
+_ALL_COUNTERS = (
+    *_HEATING_COUNTERS,
+    SensorKey.DHW_HEAT_AMOUNT,
+    SensorKey.DHW_ENERGY_INPUT,
+)
 _CIRCUIT_COUNTERS: dict[ScopCircuit, tuple[SensorKey, ...]] = {
     ScopCircuit.heating: _HEATING_COUNTERS,
-    ScopCircuit.domestic_water: _DHW_COUNTERS,
-    ScopCircuit.total: _HEATING_COUNTERS + _DHW_COUNTERS,
+    ScopCircuit.domestic_water: _ALL_COUNTERS,
+    ScopCircuit.total: _ALL_COUNTERS,
 }
 
 type ScopKey = tuple[ScopCircuit, int]
@@ -337,7 +343,11 @@ class ScopTracker:
     def async_add_listener(
         self, update_callback: Callable[[], None]
     ) -> Callable[[], None]:
-        """Call update_callback after each successful refresh; returns a remover."""
+        """Call update_callback after each refresh that read or skipped the statistics.
+
+        Not after a failed read, which keeps the previous results. Returns a
+        remover.
+        """
         self._listeners.append(update_callback)
 
         @callback
@@ -394,12 +404,12 @@ class ScopTracker:
         exist: a heating-only unit never creates those entities.
         """
         self._disabled = {}
-        heat_heating = self._entity_id(SensorKey.HEAT_AMOUNT_HEATING)
-        elec_heating = self._entity_id(SensorKey.HEAT_ENERGY_INPUT)
+        # All four first, so every disabled one is recorded.
+        heat_heating, elec_heating, heat_dhw, elec_dhw = (
+            self._entity_id(key) for key in _ALL_COUNTERS
+        )
         if heat_heating is None or elec_heating is None:
             return None
-        heat_dhw = self._entity_id(SensorKey.DHW_HEAT_AMOUNT)
-        elec_dhw = self._entity_id(SensorKey.DHW_ENERGY_INPUT)
         if heat_dhw is None or elec_dhw is None:
             heat_dhw = elec_dhw = None
         other = tuple(
@@ -466,6 +476,7 @@ class ScopTracker:
         inputs = self._resolve_counters()
         if inputs is None:
             LOGGER.debug("SCOP: energy counter entities not registered; skipping")
+            self.results = {}
             self._notify()
             return
         now = dt_util.utcnow()

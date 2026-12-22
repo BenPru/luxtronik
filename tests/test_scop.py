@@ -630,11 +630,42 @@ class TestScopDisabledCounters:
         listener = MagicMock()
         tracker.async_add_listener(listener)
         await tracker.async_refresh()
-        assert tracker.disabled_counters(ScopCircuit.heating) == ["sensor.wp_kwh"]
-        assert tracker.disabled_counters(ScopCircuit.total) == ["sensor.wp_kwh"]
-        assert tracker.disabled_counters(ScopCircuit.domestic_water) == []
+        # DHW hours are picked by the heating pair too, so DHW names it as well.
+        for circuit in ScopCircuit:
+            assert tracker.disabled_counters(circuit) == ["sensor.wp_kwh"]
         recorder_api.statistics_during_period.assert_not_called()
         listener.assert_called_once_with()
+
+    async def test_disabled_heating_counter_still_reports_dhw_counters(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        inputs = _register_core(hass)
+        registry = er.async_get(hass)
+        for entity_id in (inputs.heat_heating, inputs.elec_dhw):
+            registry.async_update_entity(
+                entity_id, disabled_by=er.RegistryEntryDisabler.USER
+            )
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        assert tracker.disabled_counters(ScopCircuit.total) == [
+            "sensor.wp_heat",
+            "sensor.wp_kwh_dhw",
+        ]
+
+    async def test_disabled_heating_counter_drops_earlier_results(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        """No figure stays frozen at its last value while a counter is off."""
+        inputs = _register_core(hass)
+        recorder_api.statistics_during_period.return_value = _core_rows(inputs, 10 * 24)
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        assert tracker.results
+        er.async_get(hass).async_update_entity(
+            inputs.heat_heating, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        await tracker.async_refresh()
+        assert tracker.results == {}
 
     async def test_disabled_dhw_counter_named_on_dhw_and_total(
         self, hass: HomeAssistant, recorder_api: MagicMock

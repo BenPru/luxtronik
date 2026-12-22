@@ -642,6 +642,15 @@ class LuxtronikCopSensorEntity(LuxtronikSensorEntity):
         self.async_write_ha_state()
 
 
+_SCOP_RESULT_ATTRS = (
+    SA.COVERAGE_DAYS,
+    SA.HEAT_KWH,
+    SA.ELECTRICITY_KWH,
+    SA.ELECTRICITY_SOURCE,
+    SA.WINDOW_START,
+)
+
+
 class LuxtronikScopSensorEntity(LuxtronikSensorEntity):
     """Heat over electricity across a rolling window (1 year = SCOP).
 
@@ -695,6 +704,8 @@ class LuxtronikScopSensorEntity(LuxtronikSensorEntity):
         attr = self._attr_extra_state_attributes
         if disabled := self._tracker.disabled_counters(descr.circuit):
             attr[SA.DISABLED_COUNTERS] = disabled
+            for key in _SCOP_RESULT_ATTRS:
+                attr.pop(key, None)
         else:
             attr.pop(SA.DISABLED_COUNTERS, None)
         if result is None or disabled:
