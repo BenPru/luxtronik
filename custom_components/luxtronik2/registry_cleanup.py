@@ -555,7 +555,8 @@ def _sought_entities(ctx: CleanupContext) -> Iterator[Enable]:
             Platform.SENSOR, key, "Enabled %s - it now starts enabled, see #895"
         )
     # The heating pump's signal, under one key or the other depending on the
-    # control board. As the brine pump's, pump_pwm still starts disabled.
+    # control board. Both keys also have a description that starts disabled
+    # (the brine pump's signal, a fixed-speed brine unit); those stay off.
     for description in SENSORS:
         if (
             description.key in (SK.PUMP_PWM, SK.CIRCULATION_PUMP_PWM)

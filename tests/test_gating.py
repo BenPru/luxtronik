@@ -756,8 +756,11 @@ class TestEntityActive:
         assert [
             d.translation_key_name for d in active if d.key == SensorKey.PUMP_PWM
         ] == pump_names
-        expected = set(max_io_only.values()) if pump_names == [None] else set()
-        assert {d.key for d in active} & set(max_io_only.values()) == expected
+        # A list, not a set: circulation_pump_pwm has two exclusive descriptions.
+        expected = sorted(max_io_only.values()) if pump_names == [None] else []
+        assert (
+            sorted(d.key for d in active if d.key in max_io_only.values()) == expected
+        )
 
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(

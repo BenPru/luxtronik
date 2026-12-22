@@ -26,6 +26,7 @@ from .const import (
     HPGEN2_BRINE_MODELS,
     LUX_NO_VALUE,
     MK_CONFIGURED_TYPES,
+    MSW_INVERTER_MODELS,
     SECOND_TO_HOUR_FACTOR,
     DeviceKey,
     LuxCalculation as LC,
@@ -915,15 +916,32 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
     ),
-    # The heating pump's signal on a MAX-IO unit, enabled like its HZIO
-    # counterpart above.
+    # The heating pump's signal on a MAX-IO unit. On the MSW inverters it
+    # starts enabled, like its HZIO counterpart above. On the other brine units
+    # it starts disabled: an MSW 12, 14 and 30 read 0 with the pump running, an
+    # MSW 10 read 100 (one dump each, #965).
     descr(
         key=SensorKey.CIRCULATION_PUMP_PWM,
         luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
         firmware_series=FIRMWARE_SERIES_3_AND_4,
-        exists_when=_MAX_IO_BOARD,
+        exists_when=(
+            *_MAX_IO_BOARD,
+            (LC.C0078_MODEL_CODE, f"in {MSW_INVERTER_MODELS}"),
+        ),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
+    ),
+    descr(
+        key=SensorKey.CIRCULATION_PUMP_PWM,
+        luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
+        firmware_series=FIRMWARE_SERIES_3_AND_4,
+        exists_when=(
+            *_MAX_IO_BOARD,
+            (LC.C0078_MODEL_CODE, f"not_in {MSW_INVERTER_MODELS}"),
+        ),
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        entity_registry_enabled_default=False,
     ),
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA_TARGET,

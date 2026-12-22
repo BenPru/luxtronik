@@ -778,10 +778,15 @@ class TestSoughtEntitiesEnabled:
 
     @pytest.mark.parametrize(
         ("model", "enabled"),
-        [("SP6V", _PUMP_PWM_UNIQUE_ID), ("MSW4-16", _HUP_PWM_UNIQUE_ID)],
+        [
+            ("SP6V", {_PUMP_PWM_UNIQUE_ID}),
+            ("MSW4-16", {_HUP_PWM_UNIQUE_ID}),
+            ("MSW 12", set()),
+        ],
     )
     def test_enables_the_heating_pump_pwm_only(self, model, enabled):
-        """On the MSW pump_pwm is the brine pump, which stays off (#965)."""
+        """On the MSW pump_pwm is the brine pump, which stays off, and a
+        fixed-speed one may never fill the heating pump's (#965)."""
         coord = _rule_coordinator(
             parameters={"ID_Einst_Medium_Waermequelle": 0},
             calculations={
@@ -798,9 +803,9 @@ class TestSoughtEntitiesEnabled:
             registered,
             dict.fromkeys(registered, RegistryEntryDisabler.INTEGRATION),
         )
-        assert {c.args[0] for c in ent_reg.async_update_entity.call_args_list} == {
-            enabled
-        }
+        assert {
+            c.args[0] for c in ent_reg.async_update_entity.call_args_list
+        } == enabled
 
 
 # ===========================================================================
