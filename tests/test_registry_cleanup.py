@@ -585,12 +585,13 @@ _MAX_IO_UNIQUE_IDS = {
     "sensor.luxtronik2_circulation_pump_delta_target",
     "sensor.luxtronik2_circulation_pump_delta",
 }
+_PUMP_PWM_UNIQUE_ID = "sensor.luxtronik2_pump_pwm"
 _NEWLY_GATED_UNIQUE_IDS = (
     _LIN_UNIQUE_IDS
     | _COMPRESSOR2_UNIQUE_IDS
     | _ENERGY_INPUT_UNIQUE_IDS
     | _MAX_IO_UNIQUE_IDS
-    | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID}
+    | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID, _PUMP_PWM_UNIQUE_ID}
 )
 
 
@@ -712,22 +713,29 @@ class TestNewlyGatedEntities:
         )
 
     @pytest.mark.parametrize(
-        ("medium", "model", "removed"),
+        ("firmware", "medium", "model", "removed"),
         [
-            pytest.param(2, "LP5V", _MAX_IO_UNIQUE_IDS, id="air"),
-            pytest.param(0, "SP6V", _MAX_IO_UNIQUE_IDS, id="newer_brine"),
-            pytest.param(0, "MSW4-16", set(), id="max_io"),
+            pytest.param("V3.92.3", 2, "LP5V", _MAX_IO_UNIQUE_IDS, id="air"),
+            pytest.param("V3.92.3", 0, "SP6V", _MAX_IO_UNIQUE_IDS, id="newer_brine"),
+            pytest.param("V3.92.3", 0, "MSW4-16", set(), id="max_io"),
+            pytest.param(
+                "V2.89.0",
+                2,
+                "LD5",
+                _MAX_IO_UNIQUE_IDS | {_PUMP_PWM_UNIQUE_ID},
+                id="series_2_air",
+            ),
         ],
     )
-    def test_removes_the_max_io_sensors_without_that_board(
-        self, medium, model, removed
+    def test_removes_the_pump_sensors_the_board_does_not_fill(
+        self, firmware, medium, model, removed
     ):
-        """Pump PWM (C0183) reads on both boards, so its entry stays (#965)."""
+        """Pump PWM (C0183) reads on both series 3 boards, so it stays there."""
         coord = _rule_coordinator(
             parameters={"ID_Einst_Medium_Waermequelle": medium},
-            calculations={"ID_WEB_Code_WP_akt": model},
+            calculations={"ID_WEB_SoftStand": firmware, "ID_WEB_Code_WP_akt": model},
         )
-        registered = _MAX_IO_UNIQUE_IDS | {"sensor.luxtronik2_pump_pwm"}
+        registered = _MAX_IO_UNIQUE_IDS | {_PUMP_PWM_UNIQUE_ID}
         assert _removed_by(coord, NEWLY_GATED_ENTITIES, registered) == removed
 
     def test_keeps_entries_when_the_gate_register_is_missing(self):
@@ -766,6 +774,29 @@ class TestSoughtEntitiesEnabled:
         )
         enabled = {c.args[0] for c in ent_reg.async_update_entity.call_args_list}
         assert enabled == _SOUGHT_UNIQUE_IDS
+
+    @pytest.mark.parametrize(
+        ("model", "enabled"), [("SP6V", {_PUMP_PWM_UNIQUE_ID}), ("MSW4-16", set())]
+    )
+    def test_enables_the_pump_pwm_as_the_heating_pump_only(self, model, enabled):
+        """On the MSW the same key is the brine pump, which stays off (#965)."""
+        coord = _rule_coordinator(
+            parameters={"ID_Einst_Medium_Waermequelle": 0},
+            calculations={
+                "ID_WEB_SoftStand": "V3.92.3",
+                "ID_WEB_Code_WP_akt": model,
+                "ID_WEB_HZIO_PWM": 50,
+            },
+        )
+        ent_reg = _applied(
+            coord,
+            SOUGHT_ENTITIES_ENABLED,
+            {_PUMP_PWM_UNIQUE_ID},
+            {_PUMP_PWM_UNIQUE_ID: RegistryEntryDisabler.INTEGRATION},
+        )
+        assert {
+            c.args[0] for c in ent_reg.async_update_entity.call_args_list
+        } == enabled
 
 
 # ===========================================================================

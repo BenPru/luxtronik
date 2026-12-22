@@ -869,22 +869,23 @@ SENSORS: list[descr] = [
     # while its display showed 30.9 %, #910) and so do the newer brine models
     # (an SP6V read 608 against 61.2 % on its display, #965); the other brine
     # units stay within 0-100 alongside C0241. So `pump_pwm` is three
-    # descriptions with exclusive gates; series 1/2 never read above 100 and
-    # stay unscaled.
+    # descriptions with exclusive gates. Series 1, 2 and 4 air units read 0
+    # with the pump running and get none.
     # The pump differs too: the MAX-IO value is the brine pump's (next to the
     # VBO spread), the HZIO one the heating pump's ("Heizungspumpe" on the
     # LP5V's display, "Steuerung HUP" on the SP6V's), so the HZIO
-    # descriptions carry their own name.
+    # descriptions carry their own name. Those two start enabled: a user
+    # looked for this value and missed the disabled sensor (#965).
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
         translation_key_name="heating_pump_pwm",
+        firmware_series=(3,),
         exists_when=((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),),
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
-        factor_by_firmware_series=MappingProxyType({3: 0.1}),
+        factor=0.1,
         native_precision=1,
-        entity_registry_enabled_default=False,
     ),
     descr(
         key=SensorKey.PUMP_PWM,
@@ -898,7 +899,6 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=PERCENTAGE,
         factor=0.1,
         native_precision=1,
-        entity_registry_enabled_default=False,
     ),
     descr(
         key=SensorKey.PUMP_PWM,

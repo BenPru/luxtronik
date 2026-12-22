@@ -1480,7 +1480,8 @@ class TestPumpPwmSensors:
     air unit, 309 on an LP5V whose display showed 30.9 %, #910) and the newer
     brine models (608 on an SP6V whose display showed 61.2 %, #965). So
     `pump_pwm` is three descriptions with exclusive gates, in the order
-    of `_KINDS`. No series-1/2 unit reads above 100.
+    of `_KINDS`. Air units of series 1, 2 and 4
+    read 0 and get none.
     """
 
     _KINDS = ("air", "newer_brine", "max_io")
@@ -1508,14 +1509,18 @@ class TestPumpPwmSensors:
             None,
         ]
 
-    def test_pwm_sensors_are_disabled_percentages(self):
-        for description in (
-            *(self._pump_pwm(kind) for kind in self._KINDS),
-            next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM),
+    def test_pwm_sensors_are_percentages(self):
+        """The heating pump's starts enabled: a user missed it (#965)."""
+        hup = next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM)
+        for description, enabled in (
+            (self._pump_pwm("air"), True),
+            (self._pump_pwm("newer_brine"), True),
+            (self._pump_pwm("max_io"), False),
+            (hup, False),
         ):
             assert description.native_unit_of_measurement == PERCENTAGE
             assert description.state_class == SensorStateClass.MEASUREMENT
-            assert description.entity_registry_enabled_default is False
+            assert description.entity_registry_enabled_default is enabled
             assert description.device_key == DeviceKey.heatpump
 
     @pytest.mark.parametrize(
@@ -1528,10 +1533,6 @@ class TestPumpPwmSensors:
     def test_series_3_hzio_unit_reads_tenths(self, kind, raw, expected):
         """The displays showed 30.9 % (#910) and, a little later, 61.2 % (#965)."""
         assert self._value(raw, kind=kind, firmware_series=3) == pytest.approx(expected)
-
-    @pytest.mark.parametrize("firmware_series", [1, 2])
-    def test_older_air_units_stay_unscaled(self, firmware_series):
-        assert self._value(10, kind="air", firmware_series=firmware_series) == 10
 
     def test_brine_unit_reads_percent(self):
         """MSW2-9S (V3.92.3): 50, with 241 reading 50 as well."""
