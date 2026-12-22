@@ -20,3 +20,6 @@ updates:
     # pytest-homeassistant pins pytest-asyncio exactly, so the version
     # follows that pin; a floor above it makes CI uninstallable (#887).
     - dependency-name: "pytest-asyncio"
+    # The beta in its lower bound opts CI in to Home Assistant betas; raising it to
+    # a stable version would silently opt out again.
+    - dependency-name: "pytest-homeassistant"

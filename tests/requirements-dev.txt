@@ -4,7 +4,9 @@ pytest-asyncio  # version follows the pytest-homeassistant pin (#887)
 # plugin's session-wide fixture patches; without it pip installs the newest one and
 # every test errors. Drop it once a stable release pins habluetooth in the base
 # package, as Home Assistant dev already does.
-pytest-homeassistant[bluetooth]
+# The beta in the lower bound lets pip pick Home Assistant betas, as an early warning
+# for the next release. It never needs raising, so dependabot ignores this package.
+pytest-homeassistant[bluetooth]>=2026.12.0b0
 pytest-cov
 ruff
 # Runtime dependencies from manifest.json (needed for test collection)
