@@ -13,7 +13,7 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from conftest import make_coordinator
 from custom_components.luxtronik2 import gating
@@ -37,6 +37,7 @@ from custom_components.luxtronik2.devices import (
     build_device_info,
     create_device_infos,
     parent_of,
+    register_device,
 )
 from custom_components.luxtronik2.sensor_entities_predefined import SENSORS
 
@@ -103,7 +104,7 @@ class TestCoordinatorGetDeviceFallback:
             return_value={},
         ):
             result = LuxtronikCoordinator.get_device(coord, DeviceKey.heatpump)
-        assert "identifiers" in result
+        assert "identifiers" in result.as_dict()
 
     def test_build_device_info_sets_translation_key(self):
         coord = make_coordinator(
@@ -117,8 +118,8 @@ class TestCoordinatorGetDeviceFallback:
             },
         )
         device_info = build_device_info(coord, DeviceKey.heatpump, "192.168.1.1")
-        assert device_info["translation_key"] == DeviceKey.heatpump.value
-        assert device_info["name"] == DeviceKey.heatpump.value
+        assert device_info.as_dict()["translation_key"] == DeviceKey.heatpump.value
+        assert device_info.as_dict()["name"] == DeviceKey.heatpump.value
 
 
 class TestDeviceInfoSerialNumber:
@@ -143,7 +144,7 @@ class TestDeviceInfoSerialNumber:
 
         device_info = build_device_info(coord, DeviceKey.heatpump, "192.168.1.1")
 
-        assert device_info["serial_number"] == "230924_0271"
+        assert device_info.as_dict()["serial_number"] == "230924_0271"
 
     def test_serial_number_matches_unique_id_rendering(self):
         """Device page and the duplicate-serial abort message must agree.
@@ -156,7 +157,7 @@ class TestDeviceInfoSerialNumber:
 
         device_info = build_device_info(coord, DeviceKey.heatpump, "192.168.1.1")
 
-        assert device_info["serial_number"] == coord.unique_id
+        assert device_info.as_dict()["serial_number"] == coord.unique_id
 
     @pytest.mark.parametrize(
         "key",
@@ -173,7 +174,7 @@ class TestDeviceInfoSerialNumber:
 
         device_info = build_device_info(coord, key, "192.168.1.1", "some_heatpump_id")
 
-        assert "serial_number" not in device_info
+        assert "serial_number" not in device_info.as_dict()
 
 
 class TestEnergyManagementChildDevice:
@@ -192,14 +193,14 @@ class TestEnergyManagementChildDevice:
             entry.entry_id,
         )
         assert heatpump is not None
-        assert info["parent_device_id"] == heatpump.id
-        assert info["identifiers"] == coord.device_identifiers(
+        assert info.as_dict()["parent_device_id"] == heatpump.id
+        assert info.as_dict()["identifiers"] == coord.device_identifiers(
             DeviceKey.energy_management
         )
-        assert info["translation_key"] == "energy_management"
-        assert "via_device_id" not in info
+        assert info.as_dict()["translation_key"] == "energy_management"
+        assert "via_device_id" not in info.as_dict()
         # A child device carries no manufacturer/model of its own.
-        assert "manufacturer" not in info
+        assert "manufacturer" not in info.as_dict()
 
     async def test_child_device_is_kept_in_device_infos(
         self, hass: HomeAssistant
@@ -289,7 +290,7 @@ class TestEnergyManagementChildDevice:
         assert DeviceKey.energy_management not in coord.device_infos
 
         info = coord.get_device(DeviceKey.energy_management)
-        assert "parent_device_id" not in info
+        assert "parent_device_id" not in info.as_dict()
 
 
 _MK1 = "ID_Einst_MK1Typ_akt"
@@ -369,7 +370,7 @@ class TestMixingCircuitDevices:
 
         heating = self._device(hass, coord, DeviceKey.heating)
         info = coord.device_infos[DeviceKey.mixing_circuit_1]
-        assert info["parent_device_id"] == heating.id
+        assert info.as_dict()["parent_device_id"] == heating.id
         assert (
             self._child(hass, coord, DeviceKey.mixing_circuit_1).parent_device_id
             == heating.id
@@ -383,7 +384,7 @@ class TestMixingCircuitDevices:
 
         cooling = self._device(hass, coord, DeviceKey.cooling)
         info = coord.device_infos[DeviceKey.mixing_circuit_2]
-        assert info["parent_device_id"] == cooling.id
+        assert info.as_dict()["parent_device_id"] == cooling.id
 
     async def test_heating_cooling_circuit_is_a_child_of_the_heatpump(
         self, hass: HomeAssistant
@@ -392,7 +393,7 @@ class TestMixingCircuitDevices:
 
         heatpump = self._device(hass, coord, DeviceKey.heatpump)
         info = coord.device_infos[DeviceKey.mixing_circuit_1]
-        assert info["parent_device_id"] == heatpump.id
+        assert info.as_dict()["parent_device_id"] == heatpump.id
 
     async def test_load_circuit_is_a_child_of_the_heating_device(
         self, hass: HomeAssistant
@@ -402,7 +403,7 @@ class TestMixingCircuitDevices:
 
         heating = self._device(hass, coord, DeviceKey.heating)
         info = coord.device_infos[DeviceKey.mixing_circuit_1]
-        assert info["parent_device_id"] == heating.id
+        assert info.as_dict()["parent_device_id"] == heating.id
 
     async def test_third_circuit_gets_its_own_device(self, hass: HomeAssistant) -> None:
         coord, _entry = self._coordinator(hass, mk3=1)
@@ -625,7 +626,7 @@ class TestCirculationAndSolarDevices:
     ) -> None:
         dhw = self._device(hass, coord, DeviceKey.domestic_water)
         assert dhw is not None
-        assert coord.device_infos[key]["parent_device_id"] == dhw.id
+        assert coord.device_infos[key].as_dict()["parent_device_id"] == dhw.id
         child = self._child(hass, coord, key)
         assert child is not None
         assert child.parent_device_id == dhw.id
@@ -732,7 +733,7 @@ class TestCoordinatorSubDeviceParenting:
             entry.entry_id,
         )
         assert heatpump is not None
-        assert heating["via_device_id"] == heatpump.id
+        assert heating.as_dict()["via_device_id"] == heatpump.id
 
     async def test_sub_device_does_not_use_the_deprecated_via_device(
         self, hass: HomeAssistant
@@ -746,7 +747,7 @@ class TestCoordinatorSubDeviceParenting:
             DeviceKey.cooling,
             DeviceKey.ventilation,
         ):
-            assert "via_device" not in coord.get_device(key)
+            assert "via_device" not in coord.get_device(key).as_dict()
 
     async def test_the_heatpump_itself_is_not_parented(
         self, hass: HomeAssistant
@@ -756,8 +757,8 @@ class TestCoordinatorSubDeviceParenting:
 
         heatpump = coord.get_device(DeviceKey.heatpump)
 
-        assert "via_device_id" not in heatpump
-        assert heatpump["serial_number"] == coord.unique_id
+        assert "via_device_id" not in heatpump.as_dict()
+        assert heatpump.as_dict()["serial_number"] == coord.unique_id
 
     async def test_an_existing_heatpump_device_is_adopted_not_duplicated(
         self, hass: HomeAssistant
@@ -777,7 +778,7 @@ class TestCoordinatorSubDeviceParenting:
 
         heating = coord.get_device(DeviceKey.heating)
 
-        assert heating["via_device_id"] == existing.id
+        assert heating.as_dict()["via_device_id"] == existing.id
         # The active sub-devices are registered too; only one heat pump.
         heatpumps = [
             device
@@ -792,8 +793,7 @@ class TestCoordinatorSubDeviceParenting:
         """HA 2026.11+: the `DeviceInfo` is handed over whole, not unpacked.
 
         `**device_info` only works there through a dict compatibility layer
-        due for removal. The installed HA may predate the method, so it is
-        provided on the registry instance here.
+        due for removal.
         """
         coord, entry = self._coordinator_with_entry(hass)
         registry = dr.async_get(hass)
@@ -814,7 +814,21 @@ class TestCoordinatorSubDeviceParenting:
             config_entry_id=entry.entry_id,
             device_info=coord.device_infos[DeviceKey.heatpump],
         )
-        assert heating["via_device_id"] == "heatpump-device-id"
+        assert heating.as_dict()["via_device_id"] == "heatpump-device-id"
+
+    def test_heatpump_registers_by_unpacking_on_older_home_assistant(self) -> None:
+        """HA 2026.9/2026.10: no `from_info` method, and `DeviceInfo` is a dict."""
+        coord = MagicMock()
+        registry = MagicMock(spec=["async_get_or_create"])
+        info = {"identifiers": {(DOMAIN, "uid_heatpump")}, "name": "heatpump"}
+
+        with patch.object(dr, "async_get", return_value=registry):
+            device_id = register_device(coord, MagicMock(), info)  # pyright: ignore[reportArgumentType]
+
+        assert device_id == registry.async_get_or_create.return_value.id
+        registry.async_get_or_create.assert_called_once_with(
+            config_entry_id=coord.config_entry.entry_id, **info
+        )
 
     async def test_sub_devices_survive_without_a_config_entry(
         self, hass: HomeAssistant
@@ -835,8 +849,8 @@ class TestCoordinatorSubDeviceParenting:
 
         heating = coord.get_device(DeviceKey.heating)
 
-        assert "via_device_id" not in heating
-        assert "serial_number" not in heating
+        assert "via_device_id" not in heating.as_dict()
+        assert "serial_number" not in heating.as_dict()
 
     async def test_probe_builds_root_and_sub_devices_only(
         self, hass: HomeAssistant

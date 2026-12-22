@@ -17,7 +17,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from packaging.version import Version
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from conftest import make_coordinator, make_coordinator_data
 from custom_components.luxtronik2 import gating
@@ -1587,7 +1587,7 @@ class TestEvu2ManualRestore:
     ):
         from homeassistant.core import State
         from homeassistant.helpers import entity_registry as er
-        from pytest_homeassistant_custom_component.common import mock_restore_cache
+        from pytest_homeassistant.common import mock_restore_cache
 
         entity = er.async_get(hass).async_get_or_create(
             "switch",
