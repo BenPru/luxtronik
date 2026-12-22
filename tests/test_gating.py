@@ -715,21 +715,52 @@ class TestEntityActive:
                 active.add(name)
         assert active == expected
 
-    @pytest.mark.parametrize(("medium", "air"), [(2, True), (0, False), (1, False)])
-    def test_pump_pwm_splits_by_heat_source(self, medium, air):
-        """Calc 183 is HZIO tenths on air units and MAX-IO percent on brine
-        ones (#910): exactly one of the two `pump_pwm` descriptions holds."""
+    @pytest.mark.parametrize(
+        ("firmware", "medium", "model", "pump_names"),
+        [
+            pytest.param("V3.92.3", 2, "LP5V", ["heating_pump_pwm"], id="air"),
+            pytest.param("V3.92.3", 0, "SP6V", ["heating_pump_pwm"], id="newer_brine"),
+            pytest.param("V3.92.3", 0, 98, ["heating_pump_pwm"], id="raw_code"),
+            pytest.param("V3.92.3", 0, "MSW4-16", [None], id="brine"),
+            pytest.param("V3.92.3", 1, "MSW4-16", [None], id="ground_water"),
+            pytest.param("V1.90.0", 2, "WZS", [], id="series_1_air"),
+            pytest.param("V2.89.0", 2, "LD5", [], id="series_2_air"),
+            pytest.param("V4.81.3", 2, "LD7", ["heating_pump_pwm"], id="series_4_air"),
+            pytest.param("V1.90.0", 0, "SWC", [], id="series_1_brine"),
+            pytest.param("V2.90.1", 0, "SWC", [], id="series_2_brine"),
+            pytest.param("V4.81.3", 0, "MSW 12", [None], id="series_4_brine"),
+        ],
+    )
+    def test_pump_sensors_follow_the_board(self, firmware, medium, model, pump_names):
+        """The HZIO board reports the heating pump in C0183 and nothing in
+        C0239-C0243; the MAX-IO board reports the brine pump there and fills
+        the other five (#910, #965). Series 1 and 2 never write any of
+        the six."""
+        max_io_only = {
+            "VBO_Temp_Spread_Soll": SensorKey.PUMP_FLOW_DELTA_TARGET,
+            "VBO_Temp_Spread_Ist": SensorKey.PUMP_FLOW_DELTA,
+            "HUP_PWM": SensorKey.CIRCULATION_PUMP_PWM,
+            "HUP_Temp_Spread_Soll": SensorKey.CIRCULATION_PUMP_DELTA_TARGET,
+            "HUP_Temp_Spread_Ist": SensorKey.CIRCULATION_PUMP_DELTA,
+        }
         coord = make_coordinator(
-            calculations={"ID_WEB_HZIO_PWM": 309},
+            calculations={
+                "ID_WEB_SoftStand": firmware,
+                "ID_WEB_HZIO_PWM": 50,
+                "ID_WEB_Code_WP_akt": model,
+                **dict.fromkeys(max_io_only, 0),
+            },
             parameters={"ID_Einst_Medium_Waermequelle": medium},
         )
-        active = [
-            d
-            for d in SENSORS
-            if d.key == SensorKey.PUMP_PWM and gating.entity_active(coord, d)
-        ]
-        assert len(active) == 1
-        assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].exists_when) is air
+        active = [d for d in SENSORS if gating.entity_active(coord, d)]
+        assert [
+            d.translation_key_name for d in active if d.key == SensorKey.PUMP_PWM
+        ] == pump_names
+        # A list, not a set: circulation_pump_pwm has two exclusive descriptions.
+        expected = sorted(max_io_only.values()) if pump_names == [None] else []
+        assert (
+            sorted(d.key for d in active if d.key in max_io_only.values()) == expected
+        )
 
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(

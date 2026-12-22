@@ -1475,69 +1475,71 @@ class TestPumpPwmSensors:
     The firmware (V3.89.3 `collectCurrentValues`) fills 183 from the HZIO
     board, and overwrites it from the MAX-IO board when one is fitted, which
     then also fills 241. The two boards count differently: MAX-IO in percent
-    (brine units, 241 non-zero), HZIO in tenths of a percent (air units, 241
-    reads 0 - 473 and 381 on two LD9Vs, 708 on a V3.89.5 air unit, and 309
-    on an LP5V whose display showed 30.9 %, #910). P0975 (heat-source medium)
-    splits the corpus' series-3 units the same way, so `pump_pwm` is two
-    descriptions with exclusive gates, scaled on series-3 air units only.
-    No series-1/2 unit reads above 100.
+    (MSW brine units, 241 non-zero), HZIO in tenths of a percent (241 reads
+    0). HZIO runs the air units (473 and 381 on two LD9Vs, 708 on a V3.89.5
+    air unit, 309 on an LP5V whose display showed 30.9 %, #910) and the newer
+    brine models (608 on an SP6V whose display showed 61.2 %, #965). So
+    `pump_pwm` is three descriptions with exclusive gates, in the order
+    of `_KINDS`. Series 4 computes it the
+    same way; series 1 and 2 never write it and get none.
     """
 
-    @staticmethod
-    def _pump_pwm(*, air: bool) -> LuxtronikSensorDescription:
-        return next(
-            d
-            for d in SENSORS
-            if d.key == SensorKey.PUMP_PWM
-            and ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in d.exists_when) is air
-        )
+    _KINDS = ("air", "newer_brine", "max_io")
 
-    def _value(self, raw, *, air, firmware_series):
-        description = self._pump_pwm(air=air)
+    @classmethod
+    def _pump_pwm(cls, kind: str) -> LuxtronikSensorDescription:
+        descriptions = [d for d in SENSORS if d.key == SensorKey.PUMP_PWM]
+        return dict(zip(cls._KINDS, descriptions, strict=True))[kind]
+
+    def _value(self, raw, *, kind, firmware_series):
+        description = self._pump_pwm(kind)
         data = make_coordinator_data(calculations={"ID_WEB_HZIO_PWM": raw})
         entity = _make_sensor(description, data, firmware_series=firmware_series)
         entity._handle_coordinator_update(data)
         return entity._attr_native_value
 
-    def test_pump_pwm_has_an_air_and_a_brine_description(self):
-        assert self._pump_pwm(air=True).exists_when == (
-            (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
-        )
-        assert self._pump_pwm(air=False).exists_when == (
-            (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
-        )
-
-    def test_air_units_name_it_the_heating_pump(self):
-        """On a brine unit C0183 is the brine pump (named so in de/nl), on an
-        air unit the heating pump - "Heizungspumpe" on the LP5V's display
+    def test_hzio_units_name_it_the_heating_pump(self):
+        """On a MAX-IO unit C0183 is the brine pump (named so in de/nl), on an
+        HZIO unit the heating pump - "Heizungspumpe" on the LP5V's display
         (#910). The unique ID still comes from `key`, so the name changes
         and the registry entry does not."""
-        assert self._pump_pwm(air=True).translation_key_name == "heating_pump_pwm"
-        assert self._pump_pwm(air=False).translation_key_name is None
+        assert [self._pump_pwm(kind).translation_key_name for kind in self._KINDS] == [
+            "heating_pump_pwm",
+            "heating_pump_pwm",
+            None,
+        ]
 
-    @pytest.mark.parametrize("air", [True, False])
-    def test_pwm_sensors_are_disabled_percentages(self, air):
-        for description in (
-            self._pump_pwm(air=air),
-            next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM),
+    def test_pwm_sensors_are_percentages(self):
+        """The heating pump's start enabled: a user missed it (#965)."""
+        hup_inverter, hup_fixed_speed = (
+            d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM
+        )
+        for description, enabled in (
+            (self._pump_pwm("air"), True),
+            (self._pump_pwm("newer_brine"), True),
+            (self._pump_pwm("max_io"), False),
+            (hup_inverter, True),
+            (hup_fixed_speed, False),
         ):
             assert description.native_unit_of_measurement == PERCENTAGE
             assert description.state_class == SensorStateClass.MEASUREMENT
-            assert description.factor is None
-            assert description.entity_registry_enabled_default is False
+            assert description.entity_registry_enabled_default is enabled
             assert description.device_key == DeviceKey.heatpump
 
-    def test_series_3_air_unit_reads_tenths(self):
-        """LP5V (#910): 309 while its display showed 30.9 %."""
-        assert self._value(309, air=True, firmware_series=3) == pytest.approx(30.9)
-
-    @pytest.mark.parametrize("firmware_series", [1, 2])
-    def test_older_air_units_stay_unscaled(self, firmware_series):
-        assert self._value(10, air=True, firmware_series=firmware_series) == 10
+    @pytest.mark.parametrize(
+        ("kind", "raw", "expected"),
+        [
+            pytest.param("air", 309, 30.9, id="LP5V"),
+            pytest.param("newer_brine", 608, 60.8, id="SP6V"),
+        ],
+    )
+    def test_series_3_hzio_unit_reads_tenths(self, kind, raw, expected):
+        """The displays showed 30.9 % (#910) and, a little later, 61.2 % (#965)."""
+        assert self._value(raw, kind=kind, firmware_series=3) == pytest.approx(expected)
 
     def test_brine_unit_reads_percent(self):
         """MSW2-9S (V3.92.3): 50, with 241 reading 50 as well."""
-        assert self._value(50, air=False, firmware_series=3) == 50
+        assert self._value(50, kind="max_io", firmware_series=3) == 50
 
     def test_circulation_pump_pwm_is_the_raw_register(self):
         """46 % on #510's HUP."""
@@ -1545,8 +1547,8 @@ class TestPumpPwmSensors:
 
     def test_pwm_sensors_read_the_expected_registers(self):
         hup = next(d for d in SENSORS if d.key == SensorKey.CIRCULATION_PUMP_PWM)
-        for air in (True, False):
-            assert self._pump_pwm(air=air).luxtronik_key == (
+        for kind in self._KINDS:
+            assert self._pump_pwm(kind).luxtronik_key == (
                 "calculations.ID_WEB_HZIO_PWM"
             )
         assert hup.luxtronik_key == "calculations.HUP_PWM"

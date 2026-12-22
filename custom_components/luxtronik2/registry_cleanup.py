@@ -467,6 +467,9 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # counter still at 0.0 is one the controller never fills (V4, series 1).
 # The compressor 2 counters are gated that way since #957; their P1010 gate
 # of 2026.12.11 removed them on units with two compressors that are no twin.
+# The pump spreads and the HUP PWM joined with #965: only the MAX-IO board
+# fills them, so they read 0 on every unit without one. The pump PWM (C0183)
+# joined for series 1 and 2, which never write it.
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2_OPERATION_HOURS,
     SK.COMPRESSOR2_IMPULSES,
@@ -482,6 +485,12 @@ _NEWLY_GATED_KEYS: Final = (
     SK.HEAT_SOURCE_INPUT_TEMPERATURE,
     SK.HEAT_ENERGY_INPUT,
     SK.DHW_ENERGY_INPUT,
+    SK.PUMP_FLOW_DELTA_TARGET,
+    SK.PUMP_FLOW_DELTA,
+    SK.CIRCULATION_PUMP_PWM,
+    SK.CIRCULATION_PUMP_DELTA_TARGET,
+    SK.CIRCULATION_PUMP_DELTA,
+    SK.PUMP_PWM,
 )
 
 # The LIN gate reads a live pressure, which a sensor fault can drop to 0.0.
@@ -510,14 +519,19 @@ def _newly_gated(ctx: CleanupContext) -> Iterator[Removal]:
         (Platform.SENSOR, SENSORS),
         (Platform.BINARY_SENSOR, BINARY_SENSORS),
     ):
+        # A key can have several descriptions with exclusive gates (pump_pwm):
+        # its entity only goes when none of them can apply.
+        ruled_out: dict[str, bool] = {}
         for description in descriptions:
-            if description.key in _NEWLY_GATED_KEYS and _gate_says_no(
-                ctx, description.exists_when
-            ):
+            if description.key in _NEWLY_GATED_KEYS:
+                ruled_out[description.key] = ruled_out.get(description.key, True) and (
+                    _gate_says_no(ctx, description.exists_when)
+                    or _unsupported_reason(ctx.coordinator, description) is not None
+                )
+        for key, gone in ruled_out.items():
+            if gone:
                 yield Removal(
-                    platform,
-                    description.key,
-                    "Removed %s - this heat pump does not have it",
+                    platform, key, "Removed %s - this heat pump does not have it"
                 )
 
 
@@ -530,7 +544,7 @@ NEWLY_GATED_ENTITIES = CleanupRule(
 )
 
 
-def _sought_entities(_ctx: CleanupContext) -> Iterator[Enable]:
+def _sought_entities(ctx: CleanupContext) -> Iterator[Enable]:
     for key in (
         SK.HEAT_SOURCE_INPUT_TEMPERATURE,
         SK.HEAT_SOURCE_OUTPUT_TEMPERATURE,
@@ -540,10 +554,24 @@ def _sought_entities(_ctx: CleanupContext) -> Iterator[Enable]:
         yield Enable(
             Platform.SENSOR, key, "Enabled %s - it now starts enabled, see #895"
         )
+    # The heating pump's signal, under one key or the other depending on the
+    # control board. Both keys also have a description that starts disabled
+    # (the brine pump's signal, a fixed-speed brine unit); those stay off.
+    for description in SENSORS:
+        if (
+            description.key in (SK.PUMP_PWM, SK.CIRCULATION_PUMP_PWM)
+            and description.entity_registry_enabled_default
+            and ctx.coordinator.entity_active(description)
+        ):
+            yield Enable(
+                Platform.SENSOR,
+                description.key,
+                "Enabled %s - it now starts enabled, see #965",
+            )
 
 
 # Users went looking for these and found them disabled (#76, #504, #528,
-# #895). They now start enabled, but a new default only reaches new
+# #895, #965). They now start enabled, but a new default only reaches new
 # registrations, so existing installs get them enabled once.
 SOUGHT_ENTITIES_ENABLED = CleanupRule(
     name="sought_entities_enabled",

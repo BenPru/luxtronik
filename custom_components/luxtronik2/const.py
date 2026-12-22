@@ -527,6 +527,9 @@ HPGEN2_MODELS: Final = (
     "LW 8,LW 12,LW V4,LP5V,LP8V,LP11V,LP16V,LP21V,LP24V,LP31V,LPI4V,LPI7V,"
     "LPI10V,SP4V,SP6V,SP12V,SP16V,LP5V_SE,LP8V_SE"
 )
+# The brine models of that generation. They run on the HZIO board like the air
+# units, not on the MAX-IO board of the MSW brine inverters (#965).
+HPGEN2_BRINE_MODELS: Final = "97,98,99,100,SP4V,SP6V,SP12V,SP16V"
 # endregion Lux Definitions
 
 
