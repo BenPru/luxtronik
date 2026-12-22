@@ -216,48 +216,51 @@ class TestUpdateLuxtronikParameters:
             update_Luxtronik_Parameter_Classes([973], str)
 
 
+@pytest.fixture
+def restore_init():
+    """The isolation patches `__init__` process-wide behind a module flag, so
+    both are put back together, as `restore_parse` does for `parse`."""
+    originals = {cls: cls.__init__ for cls in (Parameters, Calculations, Visibilities)}
+    flag = lux_overrides._INSTANCE_DATA_ISOLATED
+    lux_overrides._INSTANCE_DATA_ISOLATED = False
+    yield originals
+    for cls, init in originals.items():
+        cls.__init__ = init
+    lux_overrides._INSTANCE_DATA_ISOLATED = flag
+
+
 class TestIsolateInstanceData:
-    def test_instance_data_isolated(self):
-        """After isolate_instance_data(), each instance gets its own copy of data dicts."""
-        # Reset the guard flag so we can test
-        import custom_components.luxtronik2.lux_overrides as overrides_module
-        from custom_components.luxtronik2.lux_overrides import isolate_instance_data
+    @pytest.mark.parametrize(
+        ("cls", "group"),
+        [
+            (Parameters, "parameters"),
+            (Calculations, "calculations"),
+            (Visibilities, "visibilities"),
+        ],
+    )
+    def test_instances_keep_their_own_values(self, restore_init, cls, group):
+        """Two heat pumps must not overwrite each other's readings (#515).
+        Separate dicts are not enough: the entries hold the values, so those
+        must be copies too."""
+        lux_overrides.isolate_instance_data()
+        assert cls.__init__ is not restore_init[cls]
 
-        original_flag = overrides_module._INSTANCE_DATA_ISOLATED
-        overrides_module._INSTANCE_DATA_ISOLATED = False
+        def values(instance):
+            return [entry.value for entry in getattr(instance, group).values()][:20]
 
-        try:
-            isolate_instance_data()
+        first, second = cls(), cls()
+        first.parse([1] * 20)
+        before = values(first)
+        second.parse([0] * 20)
 
-            p1 = Parameters()
-            p2 = Parameters()
-            # They should have separate dicts (not the same object)
-            assert p1.parameters is not p2.parameters
+        assert values(first) == before
+        assert values(second) != before
 
-            c1 = Calculations()
-            c2 = Calculations()
-            assert c1.calculations is not c2.calculations
-
-            v1 = Visibilities()
-            v2 = Visibilities()
-            assert v1.visibilities is not v2.visibilities
-        finally:
-            overrides_module._INSTANCE_DATA_ISOLATED = original_flag
-
-    def test_idempotent(self):
-        """Calling isolate_instance_data() twice is safe."""
-        import custom_components.luxtronik2.lux_overrides as overrides_module
-        from custom_components.luxtronik2.lux_overrides import isolate_instance_data
-
-        original_flag = overrides_module._INSTANCE_DATA_ISOLATED
-        overrides_module._INSTANCE_DATA_ISOLATED = False
-
-        try:
-            isolate_instance_data()
-            isolate_instance_data()  # second call should be no-op
-            assert overrides_module._INSTANCE_DATA_ISOLATED is True
-        finally:
-            overrides_module._INSTANCE_DATA_ISOLATED = original_flag
+    def test_second_call_does_not_patch_again(self, restore_init):
+        lux_overrides.isolate_instance_data()
+        installed = {cls: cls.__init__ for cls in restore_init}
+        lux_overrides.isolate_instance_data()
+        assert {cls: cls.__init__ for cls in restore_init} == installed
 
 
 class TestSecondsToHours:
@@ -569,6 +572,8 @@ def restore_parse():
     flag, so the flag has to travel with the function it guards: put parse
     back without resetting the flag and every later call returns at the guard,
     leaving the patch permanently uninstalled."""
+    # These tests parse; keep the values off the dicts all instances share.
+    lux_overrides.isolate_instance_data()
     originals = {cls: cls.parse for cls in (Parameters, Calculations, Visibilities)}
     flags = (
         lux_overrides._PARSE_COUNTS_RECORDED,
