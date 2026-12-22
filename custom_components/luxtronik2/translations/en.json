@@ -1531,7 +1531,7 @@
             "name": "Vent"
         },
         "energy_management": {
-            "name": "Energy"
+            "name": "Energy management"
         },
         "mixing_circuit_1": {
             "name": "MC1"
@@ -1543,7 +1543,7 @@
             "name": "MC3"
         },
         "circulation_pump": {
-            "name": "Circulation"
+            "name": "Hot water circulation"
         },
         "solar": {
             "name": "Solar"
