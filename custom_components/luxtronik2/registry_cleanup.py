@@ -467,6 +467,8 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # counter still at 0.0 is one the controller never fills (V4, series 1).
 # The compressor 2 counters are gated that way since #957; their P1010 gate
 # of 2026.12.11 removed them on units with two compressors that are no twin.
+# The pump spreads and the HUP PWM joined with #965: only the MAX-IO board
+# fills them, so they read 0 on every unit without one.
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2_OPERATION_HOURS,
     SK.COMPRESSOR2_IMPULSES,
@@ -482,6 +484,11 @@ _NEWLY_GATED_KEYS: Final = (
     SK.HEAT_SOURCE_INPUT_TEMPERATURE,
     SK.HEAT_ENERGY_INPUT,
     SK.DHW_ENERGY_INPUT,
+    SK.PUMP_FLOW_DELTA_TARGET,
+    SK.PUMP_FLOW_DELTA,
+    SK.CIRCULATION_PUMP_PWM,
+    SK.CIRCULATION_PUMP_DELTA_TARGET,
+    SK.CIRCULATION_PUMP_DELTA,
 )
 
 # The LIN gate reads a live pressure, which a sensor fault can drop to 0.0.

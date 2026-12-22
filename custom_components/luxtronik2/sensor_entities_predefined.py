@@ -22,6 +22,7 @@ from packaging.version import Version
 
 from .const import (
     AIR_INVERTER_MODELS,
+    HPGEN2_BRINE_MODELS,
     LUX_NO_VALUE,
     MK_CONFIGURED_TYPES,
     SECOND_TO_HOUR_FACTOR,
@@ -41,6 +42,7 @@ from .const import (
     UnitOfVolumeFlowRateExt,
 )
 from .model import (
+    EntityActiveCondition,
     LuxtronikCopSensorDescription as cop_descr,
     LuxtronikEntityAttributeDescription as attr,
     LuxtronikIndexSensorDescription as descr_index,
@@ -185,6 +187,13 @@ _FAN_VOLT_MODELS = "77,LD9V"
 # neither (both 0 while running).
 _TFL1_MODELS = "77,87,88,89,90,LD9V,LP5V,LP8V,LP11V,LP16V"
 _TFL2_MODELS = "87,88,89,90,LP5V,LP8V,LP11V,LP16V"
+# C0239-C0243 are filled by the MAX-IO board only (firmware V3.89.3
+# collectCurrentValues). Air units and the newer brine models run on the HZIO
+# board and read 0 on all five, also with the pumps running (#965).
+_MAX_IO_BOARD: tuple[EntityActiveCondition, ...] = (
+    (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
+    (LC.C0078_MODEL_CODE, f"not_in {HPGEN2_BRINE_MODELS}"),
+)
 
 
 # Series 1 controllers read 0.0 on every LIN (refrigerant circuit) register,
@@ -833,7 +842,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA_TARGET,
         luxtronik_key=LC.C0239_PUMP_FLOW_DELTA_TARGET,
-        exists_when=((LC.C0239_PUMP_FLOW_DELTA_TARGET, "exists"),),
+        exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -842,7 +851,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_FLOW_DELTA,
         luxtronik_key=LC.C0240_PUMP_FLOW_DELTA,
-        exists_when=((LC.C0240_PUMP_FLOW_DELTA, "exists"),),
+        exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -855,14 +864,17 @@ SENSORS: list[descr] = [
     # needs the entity's own register returned.
     # C0183 comes from one of two boards (firmware collectCurrentValues): the
     # HZIO board, in tenths of a percent, or - overwriting it - the MAX-IO
-    # board, in percent, which then also fills C0241. On series 3 that splits
-    # by heat source in the corpus: air units read up to 708 with C0241 = 0
-    # (an LP5V read 309 while its display showed 30.9 %, #910), brine units
-    # stay within 0-100 alongside C0241. So `pump_pwm` is two descriptions
-    # with exclusive gates; series 1/2 never read above 100 and stay unscaled.
+    # board, in percent, which then also fills C0241. On series 3 the air
+    # units have the HZIO board (up to 708 with C0241 = 0; an LP5V read 309
+    # while its display showed 30.9 %, #910) and so do the newer brine models
+    # (an SP6V read 608 against 61.2 % on its display, #965); the other brine
+    # units stay within 0-100 alongside C0241. So `pump_pwm` is three
+    # descriptions with exclusive gates; series 1/2 never read above 100 and
+    # stay unscaled.
     # The pump differs too: the MAX-IO value is the brine pump's (next to the
     # VBO spread), the HZIO one the heating pump's ("Heizungspumpe" on the
-    # LP5V's display), so the air description carries its own name.
+    # LP5V's display, "Steuerung HUP" on the SP6V's), so the HZIO
+    # descriptions carry their own name.
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
@@ -877,7 +889,21 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.PUMP_PWM,
         luxtronik_key=LC.C0183_PUMP_PWM,
-        exists_when=((LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),),
+        translation_key_name="heating_pump_pwm",
+        exists_when=(
+            (LP.P0975_HEAT_SOURCE_MEDIUM, "!= 2"),
+            (LC.C0078_MODEL_CODE, f"in {HPGEN2_BRINE_MODELS}"),
+        ),
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        factor=0.1,
+        native_precision=1,
+        entity_registry_enabled_default=False,
+    ),
+    descr(
+        key=SensorKey.PUMP_PWM,
+        luxtronik_key=LC.C0183_PUMP_PWM,
+        exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
@@ -885,7 +911,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_PWM,
         luxtronik_key=LC.C0241_CIRCULATION_PUMP_PWM,
-        exists_when=((LC.C0241_CIRCULATION_PUMP_PWM, "exists"),),
+        exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         entity_registry_enabled_default=False,
@@ -893,7 +919,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA_TARGET,
         luxtronik_key=LC.C0242_CIRCULATION_PUMP_DELTA_TARGET,
-        exists_when=((LC.C0242_CIRCULATION_PUMP_DELTA_TARGET, "exists"),),
+        exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,
@@ -902,7 +928,7 @@ SENSORS: list[descr] = [
     descr(
         key=SensorKey.CIRCULATION_PUMP_DELTA,
         luxtronik_key=LC.C0243_CIRCULATION_PUMP_DELTA,
-        exists_when=((LC.C0243_CIRCULATION_PUMP_DELTA, "exists"),),
+        exists_when=_MAX_IO_BOARD,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         factor=0.1,

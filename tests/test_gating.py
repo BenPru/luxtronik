@@ -715,21 +715,41 @@ class TestEntityActive:
                 active.add(name)
         assert active == expected
 
-    @pytest.mark.parametrize(("medium", "air"), [(2, True), (0, False), (1, False)])
-    def test_pump_pwm_splits_by_heat_source(self, medium, air):
-        """Calc 183 is HZIO tenths on air units and MAX-IO percent on brine
-        ones (#910): exactly one of the two `pump_pwm` descriptions holds."""
+    @pytest.mark.parametrize(
+        ("medium", "model", "hzio"),
+        [
+            pytest.param(2, "LP5V", True, id="air"),
+            pytest.param(0, "SP6V", True, id="newer_brine"),
+            pytest.param(0, 98, True, id="newer_brine_raw_code"),
+            pytest.param(0, "MSW4-16", False, id="brine"),
+            pytest.param(1, "MSW4-16", False, id="ground_water"),
+        ],
+    )
+    def test_pump_sensors_follow_the_board(self, medium, model, hzio):
+        """The HZIO board reports the heating pump in C0183 and nothing in
+        C0239-C0243; the MAX-IO board reports the brine pump there and fills
+        the other five (#910, #965)."""
+        max_io_only = {
+            "VBO_Temp_Spread_Soll": SensorKey.PUMP_FLOW_DELTA_TARGET,
+            "VBO_Temp_Spread_Ist": SensorKey.PUMP_FLOW_DELTA,
+            "HUP_PWM": SensorKey.CIRCULATION_PUMP_PWM,
+            "HUP_Temp_Spread_Soll": SensorKey.CIRCULATION_PUMP_DELTA_TARGET,
+            "HUP_Temp_Spread_Ist": SensorKey.CIRCULATION_PUMP_DELTA,
+        }
         coord = make_coordinator(
-            calculations={"ID_WEB_HZIO_PWM": 309},
+            calculations={
+                "ID_WEB_HZIO_PWM": 50,
+                "ID_WEB_Code_WP_akt": model,
+                **dict.fromkeys(max_io_only, 0),
+            },
             parameters={"ID_Einst_Medium_Waermequelle": medium},
         )
-        active = [
-            d
-            for d in SENSORS
-            if d.key == SensorKey.PUMP_PWM and gating.entity_active(coord, d)
-        ]
-        assert len(active) == 1
-        assert ((LP.P0975_HEAT_SOURCE_MEDIUM, "== 2") in active[0].exists_when) is air
+        active = [d for d in SENSORS if gating.entity_active(coord, d)]
+        pump_pwm = [d for d in active if d.key == SensorKey.PUMP_PWM]
+        assert len(pump_pwm) == 1
+        assert (pump_pwm[0].translation_key_name == "heating_pump_pwm") is hzio
+        expected = set() if hzio else set(max_io_only.values())
+        assert {d.key for d in active} & set(max_io_only.values()) == expected
 
     def test_device_key_inactive_disables_entity(self):
         coord = make_coordinator(

@@ -578,10 +578,18 @@ _ENERGY_INPUT_UNIQUE_IDS = {
     "sensor.luxtronik2_heat_energy_input",
     "sensor.luxtronik2_dhw_energy_input",
 }
+_MAX_IO_UNIQUE_IDS = {
+    "sensor.luxtronik2_pump_flow_delta_target",
+    "sensor.luxtronik2_pump_flow_delta",
+    "sensor.luxtronik2_circulation_pump_pwm",
+    "sensor.luxtronik2_circulation_pump_delta_target",
+    "sensor.luxtronik2_circulation_pump_delta",
+}
 _NEWLY_GATED_UNIQUE_IDS = (
     _LIN_UNIQUE_IDS
     | _COMPRESSOR2_UNIQUE_IDS
     | _ENERGY_INPUT_UNIQUE_IDS
+    | _MAX_IO_UNIQUE_IDS
     | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID}
 )
 
@@ -702,6 +710,25 @@ class TestNewlyGatedEntities:
         assert (
             _removed_by(coord, NEWLY_GATED_ENTITIES, _ENERGY_INPUT_UNIQUE_IDS) == set()
         )
+
+    @pytest.mark.parametrize(
+        ("medium", "model", "removed"),
+        [
+            pytest.param(2, "LP5V", _MAX_IO_UNIQUE_IDS, id="air"),
+            pytest.param(0, "SP6V", _MAX_IO_UNIQUE_IDS, id="newer_brine"),
+            pytest.param(0, "MSW4-16", set(), id="max_io"),
+        ],
+    )
+    def test_removes_the_max_io_sensors_without_that_board(
+        self, medium, model, removed
+    ):
+        """Pump PWM (C0183) reads on both boards, so its entry stays (#965)."""
+        coord = _rule_coordinator(
+            parameters={"ID_Einst_Medium_Waermequelle": medium},
+            calculations={"ID_WEB_Code_WP_akt": model},
+        )
+        registered = _MAX_IO_UNIQUE_IDS | {"sensor.luxtronik2_pump_pwm"}
+        assert _removed_by(coord, NEWLY_GATED_ENTITIES, registered) == removed
 
     def test_keeps_entries_when_the_gate_register_is_missing(self):
         """Only a returned "no" counts: a Buderus B1.52 returns no LIN
