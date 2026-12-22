@@ -396,7 +396,8 @@ class TestScopTracker:
         await tracker.async_refresh()
         assert tracker.results == {}
         recorder_api.statistics_during_period.assert_not_called()
-        listener.assert_not_called()
+        # Told anyway, so the entities can show or clear a disabled-counter hint.
+        listener.assert_called_once_with()
 
     async def test_optional_cooling_and_pool_counters_are_queried(
         self, hass: HomeAssistant, recorder_api: MagicMock
@@ -606,6 +607,104 @@ class TestScopHeatingOnly:
         )
         await ScopTracker(hass, _tracker_entry()).async_refresh()
         recorder_api.statistics_during_period.assert_not_called()
+
+
+class TestScopDisabledCounters:
+    """A disabled counter is named on the figures that need it (#880)."""
+
+    async def test_none_disabled(self, hass: HomeAssistant, recorder_api: MagicMock):
+        _register_core(hass)
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        for circuit in ScopCircuit:
+            assert tracker.disabled_counters(circuit) == []
+
+    async def test_disabled_heating_counter_named_and_listeners_told(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        inputs = _register_core(hass)
+        er.async_get(hass).async_update_entity(
+            inputs.elec_heating, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        tracker = ScopTracker(hass, _tracker_entry())
+        listener = MagicMock()
+        tracker.async_add_listener(listener)
+        await tracker.async_refresh()
+        # DHW hours are picked by the heating pair too, so DHW names it as well.
+        for circuit in ScopCircuit:
+            assert tracker.disabled_counters(circuit) == ["sensor.wp_kwh"]
+        recorder_api.statistics_during_period.assert_not_called()
+        listener.assert_called_once_with()
+
+    async def test_disabled_heating_counter_still_reports_dhw_counters(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        inputs = _register_core(hass)
+        registry = er.async_get(hass)
+        for entity_id in (inputs.heat_heating, inputs.elec_dhw):
+            registry.async_update_entity(
+                entity_id, disabled_by=er.RegistryEntryDisabler.USER
+            )
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        assert tracker.disabled_counters(ScopCircuit.total) == [
+            "sensor.wp_heat",
+            "sensor.wp_kwh_dhw",
+        ]
+
+    async def test_disabled_heating_counter_drops_earlier_results(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        """No figure stays frozen at its last value while a counter is off."""
+        inputs = _register_core(hass)
+        recorder_api.statistics_during_period.return_value = _core_rows(inputs, 10 * 24)
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        assert tracker.results
+        er.async_get(hass).async_update_entity(
+            inputs.heat_heating, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        await tracker.async_refresh()
+        assert tracker.results == {}
+
+    async def test_disabled_dhw_counter_named_on_dhw_and_total(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        inputs = _register_core(hass)
+        er.async_get(hass).async_update_entity(
+            inputs.heat_dhw, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        assert tracker.disabled_counters(ScopCircuit.heating) == []
+        assert tracker.disabled_counters(ScopCircuit.domestic_water) == [
+            "sensor.wp_heat_dhw"
+        ]
+        assert tracker.disabled_counters(ScopCircuit.total) == ["sensor.wp_heat_dhw"]
+
+    async def test_re_enabled_counter_clears_the_hint(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        inputs = _register_core(hass)
+        registry = er.async_get(hass)
+        registry.async_update_entity(
+            inputs.heat_heating, disabled_by=er.RegistryEntryDisabler.USER
+        )
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        registry.async_update_entity(inputs.heat_heating, disabled_by=None)
+        await tracker.async_refresh()
+        assert tracker.disabled_counters(ScopCircuit.heating) == []
+
+    async def test_unregistered_counter_is_not_a_disabled_one(
+        self, hass: HomeAssistant, recorder_api: MagicMock
+    ):
+        """A heating-only unit never creates the DHW counters: no hint."""
+        _register(hass, SensorKey.HEAT_AMOUNT_HEATING, "wp_heat")
+        _register(hass, SensorKey.HEAT_ENERGY_INPUT, "wp_kwh")
+        tracker = ScopTracker(hass, _tracker_entry())
+        await tracker.async_refresh()
+        assert tracker.disabled_counters(ScopCircuit.total) == []
 
 
 class TestScopOffLoop:

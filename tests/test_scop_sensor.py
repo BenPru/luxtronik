@@ -43,9 +43,12 @@ def _description(key: SensorKey):
     return next(d for d in SENSORS_SCOP if d.key == key)
 
 
-def _tracker(results=None) -> MagicMock:
+def _tracker(results=None, disabled=None) -> MagicMock:
     tracker = MagicMock()
     tracker.results = results or {}
+    tracker.disabled_counters.side_effect = lambda circuit: (disabled or {}).get(
+        circuit, []
+    )
     tracker.async_add_listener.return_value = MagicMock(name="remove")
     return tracker
 
@@ -106,6 +109,59 @@ class TestScopSensorEntity:
         entity._handle_scop_update()
         assert entity.native_value is None
         assert entity.extra_state_attributes["coverage_days"] == 3.0
+
+    def test_disabled_counter_hides_value_and_names_the_counter(self):
+        """Without the hint a disabled counter left the figure blank, or wrong."""
+        entity, _ = _entity(
+            tracker=_tracker(
+                {(ScopCircuit.total, 365): _RESULT},
+                {ScopCircuit.total: ["sensor.wp_kwh_dhw"]},
+            )
+        )
+        entity._handle_scop_update()
+        assert entity.native_value is None
+        assert entity.extra_state_attributes["disabled_counters"] == [
+            "sensor.wp_kwh_dhw"
+        ]
+        # No kWh figures next to "unknown".
+        assert "coverage_days" not in entity.extra_state_attributes
+        assert "heat_kwh" not in entity.extra_state_attributes
+
+    def test_disabled_counter_drops_figures_shown_before(self):
+        disabled: dict = {}
+        entity, _ = _entity(
+            tracker=_tracker({(ScopCircuit.total, 365): _RESULT}, disabled)
+        )
+        entity._handle_scop_update()
+        assert entity.extra_state_attributes["coverage_days"] == 365.0
+        disabled[ScopCircuit.total] = ["sensor.wp_kwh"]
+        entity._handle_scop_update()
+        assert entity.native_value is None
+        assert "coverage_days" not in entity.extra_state_attributes
+        assert "window_start" not in entity.extra_state_attributes
+
+    def test_hint_only_for_counters_its_circuit_needs(self):
+        entity, _ = _entity(
+            SensorKey.SCOP_HEATING,
+            _tracker(
+                {(ScopCircuit.heating, 365): _RESULT},
+                {ScopCircuit.domestic_water: ["sensor.wp_kwh_dhw"]},
+            ),
+        )
+        entity._handle_scop_update()
+        assert entity.native_value == 5.9
+        assert "disabled_counters" not in entity.extra_state_attributes
+
+    def test_hint_cleared_once_the_counter_is_enabled(self):
+        disabled = {ScopCircuit.total: ["sensor.wp_kwh"]}
+        entity, _ = _entity(
+            tracker=_tracker({(ScopCircuit.total, 365): _RESULT}, disabled)
+        )
+        entity._handle_scop_update()
+        disabled.clear()
+        entity._handle_scop_update()
+        assert entity.native_value == 5.9
+        assert "disabled_counters" not in entity.extra_state_attributes
 
     def test_coordinator_poll_does_not_change_value(self):
         entity, _ = _entity(tracker=_tracker({(ScopCircuit.total, 365): _RESULT}))

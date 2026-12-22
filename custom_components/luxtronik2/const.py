@@ -1351,6 +1351,7 @@ class SensorAttrKey(StrEnum):
     ELECTRICITY_KWH = "electricity_kwh"
     ELECTRICITY_SOURCE = "electricity_source"
     WINDOW_START = "window_start"
+    DISABLED_COUNTERS = "disabled_counters"
     REMAINING_TIME = "remaining_time"
 
     TIMER_HEATPUMP_ON = "WP Seit (ID_WEB_Time_WPein_akt)"

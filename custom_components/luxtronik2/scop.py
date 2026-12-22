@@ -66,6 +66,21 @@ __all__ = [
 # window_days -> min_coverage_days
 SCOP_WINDOWS: dict[int, float] = {365: 30, 30: 7}
 
+# The counters each circuit's figure rests on. DHW needs the heating pair
+# too: without it nothing is computed, and the electricity of both circuits
+# decides which hours count.
+_HEATING_COUNTERS = (SensorKey.HEAT_AMOUNT_HEATING, SensorKey.HEAT_ENERGY_INPUT)
+_ALL_COUNTERS = (
+    *_HEATING_COUNTERS,
+    SensorKey.DHW_HEAT_AMOUNT,
+    SensorKey.DHW_ENERGY_INPUT,
+)
+_CIRCUIT_COUNTERS: dict[ScopCircuit, tuple[SensorKey, ...]] = {
+    ScopCircuit.heating: _HEATING_COUNTERS,
+    ScopCircuit.domestic_water: _ALL_COUNTERS,
+    ScopCircuit.total: _ALL_COUNTERS,
+}
+
 type ScopKey = tuple[ScopCircuit, int]
 
 _REFRESH_INTERVAL = timedelta(hours=1)
@@ -308,13 +323,31 @@ class ScopTracker:
         )
         self._external_warned = False
         self._listeners: list[Callable[[], None]] = []
+        self._disabled: dict[SensorKey, str] = {}
         self.results: dict[ScopKey, ScopResult] = {}
+
+    def disabled_counters(self, circuit: ScopCircuit) -> list[str]:
+        """Entity IDs of the disabled counters this circuit's figure needs.
+
+        A disabled counter records nothing, so the figure is blank (heating
+        pair) or wrong (a DHW counter drops DHW from the whole unit's sum);
+        the entity names it so the user can see why (#880).
+        """
+        return [
+            self._disabled[key]
+            for key in _CIRCUIT_COUNTERS[circuit]
+            if key in self._disabled
+        ]
 
     @callback
     def async_add_listener(
         self, update_callback: Callable[[], None]
     ) -> Callable[[], None]:
-        """Call update_callback after each successful refresh; returns a remover."""
+        """Call update_callback after each refresh that read or skipped the statistics.
+
+        Not after a failed read, which keeps the previous results. Returns a
+        remover.
+        """
         self._listeners.append(update_callback)
 
         @callback
@@ -360,6 +393,8 @@ class ScopTracker:
         if entity_id is None:
             return None
         entry = registry.async_get(entity_id)
+        if entry is not None and entry.disabled:
+            self._disabled[key] = entity_id
         return None if entry is None or entry.disabled else entity_id
 
     def _resolve_counters(self) -> ScopInputs | None:
@@ -368,12 +403,13 @@ class ScopTracker:
         The heating pair is required. The DHW pair is used only when both
         exist: a heating-only unit never creates those entities.
         """
-        heat_heating = self._entity_id(SensorKey.HEAT_AMOUNT_HEATING)
-        elec_heating = self._entity_id(SensorKey.HEAT_ENERGY_INPUT)
+        self._disabled = {}
+        # All four first, so every disabled one is recorded.
+        heat_heating, elec_heating, heat_dhw, elec_dhw = (
+            self._entity_id(key) for key in _ALL_COUNTERS
+        )
         if heat_heating is None or elec_heating is None:
             return None
-        heat_dhw = self._entity_id(SensorKey.DHW_HEAT_AMOUNT)
-        elec_dhw = self._entity_id(SensorKey.DHW_ENERGY_INPUT)
         if heat_dhw is None or elec_dhw is None:
             heat_dhw = elec_dhw = None
         other = tuple(
@@ -440,6 +476,8 @@ class ScopTracker:
         inputs = self._resolve_counters()
         if inputs is None:
             LOGGER.debug("SCOP: energy counter entities not registered; skipping")
+            self.results = {}
+            self._notify()
             return
         now = dt_util.utcnow()
         try:
@@ -457,5 +495,8 @@ class ScopTracker:
         except Exception:  # a timer must never raise; retried next hour
             LOGGER.warning("SCOP: reading long-term statistics failed", exc_info=True)
             return
+        self._notify()
+
+    def _notify(self) -> None:
         for listener in list(self._listeners):
             listener()
