@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_registry import (
 )
 from luxtronik.parameters import Parameters
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from conftest import DEFAULT_PARAMETERS, make_coordinator_data
 from custom_components.luxtronik2.const import (

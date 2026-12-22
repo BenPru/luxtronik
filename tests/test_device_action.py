@@ -12,7 +12,7 @@ from homeassistant.const import (
 from homeassistant.core import Context
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.luxtronik2.const import DOMAIN, SERVICE_RECALCULATE_EVU
 from custom_components.luxtronik2.device_action import (
