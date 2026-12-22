@@ -6,11 +6,21 @@ on:
     paths:
       - 'custom_components/luxtronik2/**'
       - 'tests/**'
+      - 'conftest.py'
+      - 'pyproject.toml'
+      - 'hacs.json'
+      - '.github/scripts/**'
+      - '.github/workflows/test.yaml'
   pull_request:
     branches: [main]
     paths:
       - 'custom_components/luxtronik2/**'
       - 'tests/**'
+      - 'conftest.py'
+      - 'pyproject.toml'
+      - 'hacs.json'
+      - '.github/scripts/**'
+      - '.github/workflows/test.yaml'
   workflow_dispatch:
 
 permissions:
