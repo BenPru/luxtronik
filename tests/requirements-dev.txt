@@ -1,6 +1,10 @@
 pytest
-pytest-asyncio  # version follows the pytest-homeassistant-custom-component pin (#887)
-pytest-homeassistant-custom-component
+pytest-asyncio  # version follows the pytest-homeassistant pin (#887)
+# The integration doesn't use Bluetooth. The extra pins the habluetooth that the
+# plugin's session-wide fixture patches; without it pip installs the newest one and
+# every test errors. Drop it once a stable release pins habluetooth in the base
+# package, as Home Assistant dev already does.
+pytest-homeassistant[bluetooth]
 pytest-cov
 ruff
 # Runtime dependencies from manifest.json (needed for test collection)

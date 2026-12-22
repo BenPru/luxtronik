@@ -1,8 +1,8 @@
-"""Repo-root conftest: loads pytest-homeassistant-custom-component explicitly.
+"""Repo-root conftest: loads pytest-homeassistant explicitly.
 
 The plugin autoloads via a pytest11 entry point on every pytest run once
 installed, but importing it on Windows fails immediately (imports `fcntl`,
-Unix-only) before any test collects. `-p no:homeassistant` in pyproject.toml
+Unix-only) before any test collects. `-p no:pytest_homeassistant` in pyproject.toml
 blocks that autoload; this file loads the plugin back explicitly, with
 Windows compatibility shims applied first. pytest only honors
 `pytest_plugins` in the rootdir conftest, so this cannot live in
@@ -52,4 +52,4 @@ if sys.platform == "win32":
 
     _socket_mod.socketpair = _shimmed_socketpair
 
-pytest_plugins = "pytest_homeassistant_custom_component.plugins"
+pytest_plugins = "pytest_homeassistant.plugins"

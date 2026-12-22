@@ -1,7 +1,7 @@
 """Harness-based integration tests using a real `hass` (I11).
 
 Unlike the rest of the suite (MagicMock hass + fake sensor containers), these
-tests run against `pytest-homeassistant-custom-component`'s real HomeAssistant
+tests run against `pytest-homeassistant`'s real HomeAssistant
 core so bugs where "HA ignores this attribute" or "a property shadows an
 instance attribute" (the C2/C3/I4 class) are actually caught. Only the socket
 layer is mocked: `custom_components.luxtronik2.coordinator.Luxtronik` is
@@ -30,7 +30,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.luxtronik2 import gating
 from custom_components.luxtronik2.const import (
