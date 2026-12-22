@@ -20,6 +20,7 @@ from custom_components.luxtronik2.lux_helper import (
     get_manufacturer_by_model,
     get_manufacturer_firmware_url_by_model,
 )
+from custom_components.luxtronik2.lux_overrides import isolate_instance_data
 
 # ===========================================================================
 # get_manufacturer_by_model
@@ -978,6 +979,9 @@ class TestZeroedCalculationsBlock:
 
     @staticmethod
     def _client(mock_socket_class, *responses: list[bytes]) -> Luxtronik:
+        # As at setup, before the first read: parse() would otherwise add the
+        # registers past the library's table to the dict all instances share.
+        isolate_instance_data()
         mock_sock = MagicMock()
         mock_sock.fileno.return_value = -1
         mock_sock.recv.side_effect = [item for reply in responses for item in reply]
