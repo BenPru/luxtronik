@@ -1251,6 +1251,8 @@ class TestRefrigerantCircuitByModel:
             pytest.param("LP8V", True, False, id="newer_air"),
             pytest.param("LD9V", True, True, id="air"),
             pytest.param("LWC407", True, True, id="series_1_air"),
+            # A code the integration can't decode fails every model gate.
+            pytest.param(None, False, False, id="unknown_code"),
         ],
     )
     def test_model_decides(self, model, defrost_valve, suction_evaporator):

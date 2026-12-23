@@ -205,14 +205,14 @@ _MAX_IO_BOARD: tuple[EntityActiveCondition, ...] = (
 
 # Series 1 controllers read 0.0 on every LIN (refrigerant circuit) register,
 # and a refrigerant circuit never reads 0 bar high pressure, so the pressure
-# tells whether the controller has the LIN sensors (corpus, 2026-12). The
-# `compressor_heater` binary sensor declares the same gate. A faulted sensor
-# can still read 0.0, so the one-off registry cleanup also wants low pressure
-# at 0.0 before it removes anything.
+# tells whether the controller has the LIN sensors (corpus, 2026-12). A faulted
+# sensor can still read 0.0, so the one-off registry cleanup also wants low
+# pressure at 0.0 before it removes anything.
 _LIN_GATE = ((LC.C0180_HIGH_PRESSURE, "!= 0.0"),)
 # The controller only runs the compressor heater with its temperature sensor
 # fitted. Units without one (MSW 10-30, LW SEC 2) read 0.0; a compressor
 # hardly ever stands at exactly that, since the heater comes on well above it.
+# The `compressor_heater` binary sensor declares the same gate.
 _COMPRESSOR_HEATER_GATE = (
     *_LIN_GATE,
     (LC.C0177_COMPRESSOR_HEATING_TEMPERATURE, "!= 0.0"),
@@ -412,7 +412,8 @@ SENSORS: list[descr] = [
         key=SensorKey.SUCTION_EVAPORATOR_TEMPERATURE,
         luxtronik_key=LC.C0175_SUCTION_EVAPORATOR_TEMPERATURE,
         # 0 on every brine and second generation inverter unit in the corpus.
-        # By model, not by value: outdoors 0.0 is a normal reading.
+        # By model, not by value: outdoors 0.0 is a normal reading. Not seen,
+        # taken for their siblings: LW 12, LW V4, LP21V-LP31V, LPI, LP..V_SE.
         exists_when=(
             *_LIN_GATE,
             (

@@ -58,6 +58,8 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.DEFROST_VALVE,
         luxtronik_key=LC.C0037_DEFROST_VALVE,
+        # A model code missing from lux_overrides (C0078 None) gets none, as
+        # with every model gate, until the code is added there.
         exists_when=((LC.C0078_MODEL_CODE, f"not_in {NON_REVERSING_BRINE_MODELS}"),),
         device_class=BinarySensorDeviceClass.OPENING,
     ),
