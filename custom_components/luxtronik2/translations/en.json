@@ -148,7 +148,7 @@
                 "name": "Target correction"
             },
             "heating_min_flow_out_temperature": {
-                "name": "Min. target flow out"
+                "name": "Min. return target temperature"
             },
             "heating_curve_end_temperature": {
                 "name": "Heating curve end point"
@@ -220,7 +220,7 @@
                 "name": "Maximum heating circulating pump speed"
             },
             "heating_max_flow_out_increase_temperature": {
-                "name": "Max. target flow out increase"
+                "name": "Max. return temperature increase"
             },
             "heating_hysteresis": {
                 "name": "Hysteresis heating"
@@ -265,7 +265,7 @@
                 "name": "Heat source input minimum"
             },
             "heating_flow_out_temperature_target": {
-                "name": "Manual target flow out temperature"
+                "name": "Manual return target temperature"
             },
             "pump_vent_timer_h": {
                 "name": "Venting runtime"
@@ -1018,10 +1018,10 @@
                 "name": "Flow target temperature"
             },
             "flow_out_temperature": {
-                "name": "Flow out temperature"
+                "name": "Return temperature"
             },
             "flow_out_temperature_target": {
-                "name": "Flow out target temperature"
+                "name": "Return target temperature"
             },
             "operation_hours_heating": {
                 "name": "Operation hours"
@@ -1060,7 +1060,7 @@
                 "name": "COP"
             },
             "flow_out_temperature_external": {
-                "name": "Flow out temperature external"
+                "name": "External return temperature"
             },
             "solar_collector_temperature": {
                 "name": "Collector"
