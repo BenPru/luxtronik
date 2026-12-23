@@ -19,6 +19,7 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import selector
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.util.network import is_ip_address
 
 from .const import (
     CONF_DISABLED_ENTITY_GROUPS,
@@ -66,8 +67,9 @@ def _unsupported_core_abort(
     Home Assistant 2026.8 serializes forms with voluptuous_serialize, which
     cannot convert the probatio schemas, so any form there ends in a generic
     "Unknown error". Setup refuses the same cores with the same message.
-    DHCP discovery is left alone: it creates the entry without a form, and
-    setup then shows the message, where an aborted discovery would be silent.
+    DHCP discovery is left alone: its confirmation form has no fields to
+    convert, and setup then shows the message, where an aborted discovery
+    would be silent.
     """
     if (MAJOR_VERSION, MINOR_VERSION) >= MIN_HA_VERSION:
         return None
@@ -95,6 +97,9 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         super().__init__()
         self._all_devices: list[dict[str, Any]] = []
         self._available_devices: list[dict[str, Any]] = []
+        # Set by `async_step_dhcp` for its confirmation step.
+        self._discovered_config: dict[str, Any] = {}
+        self._discovered_coordinator: LuxtronikCoordinator | None = None
 
     def _build_config(
         self,
@@ -201,21 +206,19 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
+    @staticmethod
+    def _entry_title(config: dict[str, Any], coordinator: LuxtronikCoordinator) -> str:
+        manufacturer = coordinator.manufacturer or "Luxtronik"
+        return f"{manufacturer} @ {config[CONF_HOST]}:{config[CONF_PORT]}"
+
     def _create_entry(
         self, config: dict[str, Any], coordinator: LuxtronikCoordinator
     ) -> ConfigFlowResult:
         if CONF_HA_SENSOR_PREFIX not in config:
             config[CONF_HA_SENSOR_PREFIX] = f"luxtronik_{coordinator.unique_id}"
 
-        if coordinator.manufacturer is not None:
-            title = (
-                f"{coordinator.manufacturer} @ {config[CONF_HOST]}:{config[CONF_PORT]}"
-            )
-        else:
-            title = f"Luxtronik @ {config[CONF_HOST]}:{config[CONF_PORT]}"
-
         return self.async_create_entry(
-            title=title,
+            title=self._entry_title(config, coordinator),
             data=config,
         )
 
@@ -422,7 +425,9 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     port,
                 )
             else:
-                LOGGER.warning(
+                # Debug: the MAC prefixes in the manifest also match other
+                # devices, which end up here on every Home Assistant start.
+                LOGGER.debug(
                     "DHCP IP: %s was not discovered as being a Luxtronik device. Will try to connect anyway, using default port %s",
                     discovery_info.ip,
                     DEFAULT_PORT,
@@ -442,7 +447,7 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
 
             try:
-                await self.async_set_unique_id(coordinator.unique_id)
+                existing_entry = await self.async_set_unique_id(coordinator.unique_id)
             except LuxtronikSerialNumberError as err:
                 LOGGER.error(
                     "Could not identify DHCP-discovered device at %s: %s", host, err
@@ -451,8 +456,15 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     reason="cannot_identify",
                     description_placeholders={"host": host, "error": str(err)},
                 )
+            # Follow the heat pump to a new IP address, but leave a hostname
+            # alone: that is the user's choice and survives an IP change.
+            keep_address = existing_entry is not None and not is_ip_address(
+                str(existing_entry.data.get(CONF_HOST))
+            )
             self._abort_if_unique_id_configured(
-                updates={CONF_HOST: host, CONF_PORT: int(port or DEFAULT_PORT)},
+                updates=None
+                if keep_address
+                else {CONF_HOST: host, CONF_PORT: int(port or DEFAULT_PORT)},
                 # Our own update listener (see __init__.py) already reloads the
                 # entry on any data/options change, so core scheduling its own
                 # reload here as well is redundant and triggers a deprecation
@@ -461,13 +473,40 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 reload_on_update=False,
             )
 
-            return self._create_entry(config, coordinator)
+            self._discovered_config = config
+            self._discovered_coordinator = coordinator
+            return await self.async_step_discovery_confirm()
 
         except AbortFlow:
             raise
         except Exception as err:
             LOGGER.error("Unhandled DHCP discovery error", exc_info=err)
             return self.async_abort(reason="unknown")
+
+    async def async_step_discovery_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask before adding a discovered heat pump.
+
+        Creating the entry straight away also brought a deleted heat pump
+        back: Home Assistant rediscovers a device when its entry is removed.
+        """
+        assert self._discovered_coordinator is not None
+        if user_input is not None:
+            return self._create_entry(
+                self._discovered_config, self._discovered_coordinator
+            )
+
+        placeholders = {
+            "name": self._entry_title(
+                self._discovered_config, self._discovered_coordinator
+            )
+        }
+        # The name on the card under "Discovered".
+        self.context["title_placeholders"] = placeholders
+        return self.async_show_form(
+            step_id="discovery_confirm", description_placeholders=placeholders
+        )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None

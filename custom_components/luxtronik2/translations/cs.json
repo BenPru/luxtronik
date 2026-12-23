@@ -1600,6 +1600,10 @@
                     "select_device_to_configure": "Vyberte zařízení, které chcete nakonfigurovat"
                 }
             },
+            "discovery_confirm": {
+                "title": "Nalezeno tepelné čerpadlo",
+                "description": "Chcete přidat {name} do Home Assistant?"
+            },
             "reconfigure": {
                 "title": "Překonfigurovat připojení Luxtronik",
                 "description": "Aktualizujte nastavení připojení pro tepelné čerpadlo Luxtronik.",

@@ -1600,6 +1600,10 @@
                     "select_device_to_configure": "Select the device you want to configure"
                 }
             },
+            "discovery_confirm": {
+                "title": "Heat pump discovered",
+                "description": "Do you want to add {name} to Home Assistant?"
+            },
             "reconfigure": {
                 "title": "Reconfigure Luxtronik connection",
                 "description": "Update the connection settings for the Luxtronik heat pump.",

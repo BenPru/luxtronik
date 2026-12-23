@@ -1600,6 +1600,10 @@
                     "select_device_to_configure": "Wybierz urządzenie, które chcesz skonfigurować"
                 }
             },
+            "discovery_confirm": {
+                "title": "Wykryto pompę ciepła",
+                "description": "Czy chcesz dodać {name} do Home Assistant?"
+            },
             "reconfigure": {
                 "title": "Rekonfiguracja połączenia Luxtronik",
                 "description": "Zaktualizuj ustawienia połączenia dla pompy ciepła Luxtronik.",

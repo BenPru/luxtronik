@@ -519,9 +519,10 @@ class TestAsyncStepDhcp:
     async def test_dhcp_discovery_creates_entry(self):
         flow = LuxtronikFlowHandler()
         flow.hass = MagicMock()
+        flow.context = {}
         flow.hass.async_add_executor_job = AsyncMock(return_value=[("1.2.3.4", 8889)])
         flow._async_current_entries = MagicMock(return_value=[])
-        flow.async_set_unique_id = AsyncMock()
+        flow.async_set_unique_id = AsyncMock(return_value=None)
         flow._abort_if_unique_id_configured = MagicMock()
         flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
         coord = _mock_coordinator()
@@ -531,6 +532,7 @@ class TestAsyncStepDhcp:
             return_value=coord,
         ):
             await flow.async_step_dhcp(self._make_dhcp_info())
+            await flow.async_step_discovery_confirm({})
         flow.async_create_entry.assert_called_once()
         # Regression guard: our own update listener (__init__.py) already
         # reloads the entry on data changes. If this ever goes back to the
@@ -553,7 +555,7 @@ class TestAsyncStepDhcp:
         flow.hass = MagicMock()
         flow.hass.async_add_executor_job = AsyncMock(return_value=[("1.2.3.4", 8889)])
         flow._async_current_entries = MagicMock(return_value=[])
-        flow.async_set_unique_id = AsyncMock()
+        flow.async_set_unique_id = AsyncMock(return_value=None)
         flow._abort_if_unique_id_configured = MagicMock(
             side_effect=AbortFlow("already_configured")
         )
@@ -572,10 +574,11 @@ class TestAsyncStepDhcp:
     async def test_dhcp_no_match_uses_default_port(self):
         flow = LuxtronikFlowHandler()
         flow.hass = MagicMock()
+        flow.context = {}
         # Discovery returns different IP
         flow.hass.async_add_executor_job = AsyncMock(return_value=[("5.6.7.8", 8889)])
         flow._async_current_entries = MagicMock(return_value=[])
-        flow.async_set_unique_id = AsyncMock()
+        flow.async_set_unique_id = AsyncMock(return_value=None)
         flow._abort_if_unique_id_configured = MagicMock()
         flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
         coord = _mock_coordinator()
@@ -585,6 +588,7 @@ class TestAsyncStepDhcp:
             return_value=coord,
         ):
             await flow.async_step_dhcp(self._make_dhcp_info())
+            await flow.async_step_discovery_confirm({})
         flow.async_create_entry.assert_called_once()
 
     @pytest.mark.asyncio

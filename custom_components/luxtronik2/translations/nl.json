@@ -1600,6 +1600,10 @@
                     "select_device_to_configure": "Selecteer de heatpomp die je wilt configureren"
                 }
             },
+            "discovery_confirm": {
+                "title": "Warmtepomp gevonden",
+                "description": "Wil je {name} toevoegen aan Home Assistant?"
+            },
             "reconfigure": {
                 "title": "Luxtronik-verbinding opnieuw configureren",
                 "description": "Werk de verbindingsinstellingen bij voor de Luxtronik warmtepomp.",
