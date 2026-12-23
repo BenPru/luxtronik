@@ -7,7 +7,11 @@ from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.components import network
-from homeassistant.config_entries import ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_DHCP,
+    ConfigEntryState,
+    ConfigFlowResult,
+)
 from homeassistant.const import (
     CONF_HOST,
     CONF_PORT,
@@ -98,8 +102,8 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._all_devices: list[dict[str, Any]] = []
         self._available_devices: list[dict[str, Any]] = []
         # Set by `async_step_dhcp` for its confirmation step.
+        self._discovered_title = ""
         self._discovered_config: dict[str, Any] = {}
-        self._discovered_coordinator: LuxtronikCoordinator | None = None
 
     def _build_config(
         self,
@@ -147,7 +151,9 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         try:
-            await self.async_set_unique_id(serial_unique_id)
+            # A discovered heat pump waiting for confirmation holds the same
+            # unique ID. Home Assistant closes that flow once this one adds it.
+            await self.async_set_unique_id(serial_unique_id, raise_on_progress=False)
             self._abort_if_unique_id_configured()
             return None
         except AbortFlow:
@@ -207,20 +213,19 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     @staticmethod
-    def _entry_title(config: dict[str, Any], coordinator: LuxtronikCoordinator) -> str:
+    def _entry_title_and_data(
+        config: dict[str, Any], coordinator: LuxtronikCoordinator
+    ) -> tuple[str, dict[str, Any]]:
         manufacturer = coordinator.manufacturer or "Luxtronik"
-        return f"{manufacturer} @ {config[CONF_HOST]}:{config[CONF_PORT]}"
+        title = f"{manufacturer} @ {config[CONF_HOST]}:{config[CONF_PORT]}"
+        prefix = f"luxtronik_{coordinator.unique_id}"
+        return title, {CONF_HA_SENSOR_PREFIX: prefix, **config}
 
     def _create_entry(
         self, config: dict[str, Any], coordinator: LuxtronikCoordinator
     ) -> ConfigFlowResult:
-        if CONF_HA_SENSOR_PREFIX not in config:
-            config[CONF_HA_SENSOR_PREFIX] = f"luxtronik_{coordinator.unique_id}"
-
-        return self.async_create_entry(
-            title=self._entry_title(config, coordinator),
-            data=config,
-        )
+        title, data = self._entry_title_and_data(config, coordinator)
+        return self.async_create_entry(title=title, data=data)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -392,12 +397,18 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 discovery_info.ip,
             )
 
-            configured_hosts = {
-                entry.data.get(CONF_HOST) for entry in self._async_current_entries()
-            }
+            configured = [
+                entry
+                for entry in self._async_current_entries()
+                if entry.data.get(CONF_HOST) == discovery_info.ip
+            ]
 
             # Check if IP is already configured
-            if discovery_info.ip in configured_hosts:
+            if configured:
+                for entry in configured:
+                    # The heat pump is back: don't wait for the next retry.
+                    if entry.state is ConfigEntryState.SETUP_RETRY:
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
                 LOGGER.debug(
                     "DHCP IP '%s' is already configured as Luxtronik device, aborting.",
                     discovery_info.ip,
@@ -447,6 +458,17 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
 
             try:
+                # An older discovery still waiting for confirmation has an
+                # outdated address, and Home Assistant won't report the new
+                # one again. Without this, this flow is the one that aborts.
+                for flow in self._async_in_progress(
+                    include_uninitialized=True,
+                    match_context={
+                        "source": SOURCE_DHCP,
+                        "unique_id": coordinator.unique_id,
+                    },
+                ):
+                    self.hass.config_entries.flow.async_abort(flow["flow_id"])
                 existing_entry = await self.async_set_unique_id(coordinator.unique_id)
             except LuxtronikSerialNumberError as err:
                 LOGGER.error(
@@ -473,8 +495,12 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 reload_on_update=False,
             )
 
-            self._discovered_config = config
-            self._discovered_coordinator = coordinator
+            self._discovered_title, self._discovered_config = (
+                self._entry_title_and_data(config, coordinator)
+            )
+            # The form can stay open for weeks; don't keep a connection to a
+            # heat pump that may never be added here.
+            await coordinator.async_shutdown()
             return await self.async_step_discovery_confirm()
 
         except AbortFlow:
@@ -491,17 +517,14 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         Creating the entry straight away also brought a deleted heat pump
         back: Home Assistant rediscovers a device when its entry is removed.
         """
-        assert self._discovered_coordinator is not None
         if user_input is not None:
-            return self._create_entry(
-                self._discovered_config, self._discovered_coordinator
+            # Another entry may have identified itself as this heat pump since.
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=self._discovered_title, data=self._discovered_config
             )
 
-        placeholders = {
-            "name": self._entry_title(
-                self._discovered_config, self._discovered_coordinator
-            )
-        }
+        placeholders = {"name": self._discovered_title}
         # The name on the card under "Discovered".
         self.context["title_placeholders"] = placeholders
         return self.async_show_form(

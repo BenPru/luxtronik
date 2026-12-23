@@ -41,6 +41,7 @@ def _mock_coordinator():
     coord.unique_id = "20230101_0xff"
     coord.manufacturer = "Alpha Innotec"
     coord.model = "LWP 10"
+    coord.async_shutdown = AsyncMock()
     return coord
 
 
@@ -136,7 +137,9 @@ class TestSetUniqueIdOrAbort:
             coord, {CONF_HOST: "1.2.3.4", CONF_PORT: 8889}
         )
         assert result is None
-        flow.async_set_unique_id.assert_awaited_once_with(coord.unique_id)
+        flow.async_set_unique_id.assert_awaited_once_with(
+            coord.unique_id, raise_on_progress=False
+        )
 
     @pytest.mark.asyncio
     async def test_returns_abort_result_on_already_configured(self):
@@ -540,7 +543,9 @@ class TestAsyncStepDhcp:
         # logs HA's "has an update listener and should use it for scheduling
         # a reload" deprecation warning (removed in 2026.12.0).
         assert (
-            flow._abort_if_unique_id_configured.call_args.kwargs["reload_on_update"]
+            flow._abort_if_unique_id_configured.call_args_list[0].kwargs[
+                "reload_on_update"
+            ]
             is False
         )
 
