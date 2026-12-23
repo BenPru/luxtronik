@@ -7,7 +7,7 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "Tijdvrijgave blokkeren"
+                "name": "EVU-vrijgave"
             },
             "evu2": {
                 "name": "EVU2"
@@ -28,7 +28,7 @@
                 "name": "Ontdooiklep"
             },
             "additional_heat_generator": {
-                "name": "Extra warmtegenerator"
+                "name": "Extra warmteopwekker"
             },
             "disturbance_output": {
                 "name": "Systeemstatus"
@@ -55,7 +55,7 @@
                 "name": "Koelen toegestaan"
             },
             "defrost_end_flow_okay": {
-                "name": "Ontdooien is voltooid / stroom OK"
+                "name": "Einde ontdooien / brinedruk / doorstroming OK"
             },
             "motor_protection": {
                 "name": "Motorbeveiliging"
@@ -66,13 +66,13 @@
                 "name": "EVU2-ingang (handmatig)"
             },
             "remote_maintenance": {
-                "name": "Dienst op afstand"
+                "name": "Onderhoud op afstand"
             },
             "efficiency_pump": {
-                "name": "Efficiëntie Pomp"
+                "name": "Hoogrendementspomp"
             },
             "electrical_power_limitation_switch": {
-                "name": "Stroom limitatie"
+                "name": "Vermogensbegrenzing"
             },
             "thermal_power_limitation_switch": {
                 "name": "Max. thermisch vermogen"
@@ -115,10 +115,10 @@
         },
         "number": {
             "release_second_heat_generator": {
-                "name": "Vrijgave van tweede warmtegenerator"
+                "name": "Vrijgave tweede warmteopwekker"
             },
             "release_time_second_heat_generator": {
-                "name": "Vrijgavetijd tweede warmtegenerator"
+                "name": "Vrijgavetijd tweede warmteopwekker"
             },
             "pump_optimization": {
                 "name": "Pompoptimalisatie"
@@ -130,7 +130,7 @@
                 "name": "Pauze per cyclus"
             },
             "electrical_power_limitation_value": {
-                "name": "Stroom limiet"
+                "name": "Vermogenslimiet"
             },
             "thermal_power_limitation_heating": {
                 "name": "Thermisch vermogenslimiet: Verwarming"
@@ -148,16 +148,16 @@
                 "name": "Doelcorrectie"
             },
             "heating_min_flow_out_temperature": {
-                "name": "Minimaal doelrendement"
+                "name": "Minimale doeltemperatuur retour"
             },
             "heating_curve_end_temperature": {
-                "name": "Eindpunt Verwarmingscurve"
+                "name": "Eindpunt verwarmingscurve"
             },
             "heating_curve_parallel_shift_temperature": {
                 "name": "Verwarmingscurve parallelle verschuiving"
             },
             "heating_curve_night_temperature": {
-                "name": "Verwarmingscurve 's nachts reductie"
+                "name": "Verwarmingscurve nachtverlaging"
             },
             "heating_curve_circuit1_end_temperature": {
                 "name": "Eindpunt verwarmingscurve"
@@ -211,58 +211,58 @@
                 "name": "Hysterese"
             },
             "dhw_manual_frequency": {
-                "name": "DHW doel frequentie"
+                "name": "Doelfrequentie warm water"
             },
             "heating_room_temperature_impact_factor": {
-                "name": "Beïnvloedende factor voor de kamertemperatuur"
+                "name": "Invloedsfactor kamertemperatuur"
             },
             "heating_maximum_circulation_pump_speed": {
                 "name": "Maximaal toerental verwarmingsomlooppomp"
             },
             "heating_max_flow_out_increase_temperature": {
-                "name": "Maximale verhoging van het doelrendement"
+                "name": "Maximale verhoging retourtemperatuur"
             },
             "heating_hysteresis": {
-                "name": "Hysteresis verwarmingsregelaar"
+                "name": "Hysterese verwarmingsregelaar"
             },
             "heating_night_lowering_to_temperature": {
-                "name": "Verlagen naar buitentemperatuur"
+                "name": "Nachtverlaging tot buitentemperatuur"
             },
             "efficiency_pump_nominal_voltage": {
-                "name": "Efficiëntie pomp nominaal spanning"
+                "name": "Hoogrendementspomp nominale spanning"
             },
             "efficiency_pump_nominal_percentage": {
-                "name": "Efficiëntie pomp nominaal percentage"
+                "name": "Hoogrendementspomp nominaal percentage"
             },
             "efficiency_pump_minimal_voltage": {
-                "name": "Efficiëntie pomp minimaal spanning"
+                "name": "Hoogrendementspomp minimale spanning"
             },
             "efficiency_pump_minimal_percentage": {
-                "name": "Efficiëntie pomp minimaal percentage"
+                "name": "Hoogrendementspomp minimaal percentage"
             },
             "cooling_threshold_temperature": {
                 "name": "Minimale buitentemperatuur"
             },
             "cooling_start_delay_hours": {
-                "name": "Start vertraging"
+                "name": "Startvertraging"
             },
             "cooling_stop_delay_hours": {
-                "name": "Vertragingstijd einde koeling"
+                "name": "Stopvertraging"
             },
             "cooling_target_temperature_mk1": {
-                "name": "Koeling doeltemperatuur"
+                "name": "Doeltemperatuur koeling"
             },
             "cooling_target_temperature_mk2": {
-                "name": "Koeling doeltemperatuur"
+                "name": "Doeltemperatuur koeling"
             },
             "cooling_target_temperature_mk3": {
-                "name": "Koeling doeltemperatuur"
+                "name": "Doeltemperatuur koeling"
             },
             "cooling_min_flow_out_temperature": {
                 "name": "Minimale aanvoertemperatuur koeling"
             },
             "heating_flow_out_temperature_target": {
-                "name": "Handmatig doel uitstroom temperatuur"
+                "name": "Handmatige doeltemperatuur retour"
             },
             "pump_vent_timer_h": {
                 "name": "Looptijd ontluchting"
@@ -274,7 +274,7 @@
                 "name": "Extra warm water duur"
             },
             "heat_source_input_temperature_min": {
-                "name": "Warmtebron invoer minimum temperatuur"
+                "name": "Minimale ingangstemperatuur warmtebron"
             },
             "smart_grid_heating_reduction": {
                 "name": "Smart Grid verlaging verwarmen"
@@ -293,9 +293,9 @@
                     "heating": "Verwarmt",
                     "hot_water": "Warm water",
                     "swimming_pool_solar": "Zwembad/zonne-energie",
-                    "evu": "Netwerkblokkering",
+                    "evu": "EVU-blokkering",
                     "defrost": "Ontdooien",
-                    "heating_external_source": "Warmte van externe bron",
+                    "heating_external_source": "Verwarmt met externe bron",
                     "cooling": "Koelen",
                     "no_request": "Inactief (geen verzoek)"
                 }
@@ -317,54 +317,54 @@
                     "701": "Lagedrukfout",
                     "702": "Lagedrukblokkering - automatisch RESET",
                     "703": "Vorstbeveiliging",
-                    "704": "Storing heetgas - automatisch resetten na time-out",
-                    "705": "Motorbeveiligingsventilator",
-                    "706": "Motorbeveiliging pekel- of bronwatercirculatiepomp",
+                    "704": "Storing heetgas - automatische RESET na blokkeertijd",
+                    "705": "Motorbeveiliging ventilator",
+                    "706": "Motorbeveiliging brine- of bronwatercirculatiepomp",
                     "707": "Warmtepompcodering",
-                    "708": "Vals terugspoelen",
-                    "709": "Verkeerd vooruit",
-                    "710": "Fühler Heet Gas",
-                    "711": "Vrees buitentemperatuur.",
-                    "712": "Fühler warm water",
-                    "713": "Volle warmtebron aan",
-                    "714": "Warm gas voor huishoudelijk gebruik - automatisch resetten na time-out",
+                    "708": "Voeler retour",
+                    "709": "Voeler aanvoer",
+                    "710": "Voeler heetgas",
+                    "711": "Voeler buitentemperatuur",
+                    "712": "Voeler warm water",
+                    "713": "Voeler warmtebron ingang",
+                    "714": "Heetgas warm water - automatische RESET na blokkeertijd",
                     "715": "Hogedrukuitschakeling - RESET automatisch",
                     "716": "Hogedrukprobleem - bel installateur",
-                    "717": "Doorstroomwarmtebron",
+                    "717": "Doorstroming warmtebron",
                     "718": "Max. buitentemperatuur - automatisch RESET",
                     "719": "Min. buitentemperatuur - RESET automatisch",
-                    "720": "Warmtebrontemperatuur - automatisch RESET na time-out",
+                    "720": "Warmtebrontemperatuur - automatische RESET na blokkeertijd",
                     "721": "Lagedrukuitschakeling - RESET automatisch",
                     "722": "Temp.verschil verwarmingswater",
                     "723": "Temp.verschil warm water",
-                    "724": "Tempdiff ontdooien",
-                    "725": "Fout SWW-systeem",
-                    "726": "Fühler mengcircuit 1",
-                    "727": "Pekeldruk",
-                    "728": "Warmtebron uit",
-                    "729": "Roterend veldfout",
-                    "730": "Vermogen uitbakken",
+                    "724": "Temp.verschil ontdooien",
+                    "725": "Installatiefout warm water",
+                    "726": "Voeler mengcircuit 1",
+                    "727": "Brinedruk",
+                    "728": "Voeler warmtebron uitgang",
+                    "729": "Draaiveldfout",
+                    "730": "Vermogenstekort opwarmprogramma",
                     "732": "Koelingsstoring",
                     "733": "Anodefout",
                     "734": "Anodestoring",
-                    "735": "Fühler externe energiebron",
-                    "736": "Fühler zonnecollector",
-                    "737": "Fühler zonne-opslag",
-                    "738": "Fühler Mischkreis2",
-                    "750": "Fout retourneert extern",
+                    "735": "Voeler externe energiebron",
+                    "736": "Voeler zonnecollector",
+                    "737": "Voeler zonneboiler",
+                    "738": "Voeler mengcircuit 2",
+                    "750": "Voeler retour extern",
                     "751": "Fasebewakingsfout",
-                    "752": "Fasebewaking / stroomfout",
-                    "755": "Verbinding met slaaf verloren",
+                    "752": "Fasebewakings- / doorstromingsfout",
+                    "755": "Verbinding met slave verbroken",
                     "756": "Verbinding met master verbroken",
-                    "757": "Lagedrukstoring in apparaat voor warm water voor huishoudelijk gebruik",
+                    "757": "Lagedrukstoring bij W/W-apparaat",
                     "758": "Fout ontdooien",
                     "759": "Bericht over thermische desinfectie",
                     "760": "Fout ontdooien",
                     "761": "LIN-verbinding onderbroken",
-                    "762": "Fühler-inlaatcompressor",
-                    "763": "Fühler-inlaatverdamper",
-                    "764": "Fühler compressorverwarming",
-                    "765": "oververhitting",
+                    "762": "Voeler aanzuiging compressor",
+                    "763": "Voeler aanzuiging verdamper",
+                    "764": "Voeler compressorverwarming",
+                    "765": "Oververhitting",
                     "766": "Bedrijfslimieten compressor",
                     "767": "Veiligheidstemperatuurbegrenzer verwarmingselement",
                     "770": "Lage oververhitting",
@@ -375,15 +375,15 @@
                     "775": "Expansieventiel EVI",
                     "776": "Bedrijfslimieten compressor",
                     "777": "Expansieklep",
-                    "778": "Vrees lage druk",
-                    "779": "Angstaanjagende hoge druk",
-                    "780": "Fühler EVI",
-                    "781": "Vloeistofdetector, voor Ex-klep",
-                    "782": "Fühler EVI (Enhanced Vapor Injection) zuiggas",
+                    "778": "Lagedruksensor",
+                    "779": "Hogedruksensor",
+                    "780": "Voeler EVI",
+                    "781": "Voeler vloeistof, vóór expansieventiel",
+                    "782": "Voeler EVI (Enhanced Vapour Injection) zuiggas",
                     "783": "Communicatie SEC-omvormer",
                     "784": "VSS geblokkeerd",
                     "785": "SEC-kaart defect",
-                    "786": "Communicatie SEC-omvormer",
+                    "786": "Communicatie SEC-HZ/IO",
                     "787": "VD-alarm",
                     "788": "Grote omvormerfout",
                     "789": "LIN/codering niet beschikbaar",
@@ -392,7 +392,7 @@
                     "792": "LIN-verbinding onderbroken",
                     "793": "Temperatuur omvormer",
                     "731": "Time-out TDI",
-                    "739": "Voeler menggroep3",
+                    "739": "Voeler mengcircuit 3",
                     "768": "Doorstromingsbewaking",
                     "769": "Pompaansturing",
                     "794": "Overspanning",
@@ -402,8 +402,8 @@
                     "798": "ModBus Ventilator",
                     "799": "ModBus ASB",
                     "800": "Desuperheater-fout",
-                    "802": "Switchbox fan",
-                    "803": "Switchbox fan",
+                    "802": "Ventilator schakelkast",
+                    "803": "Ventilator schakelkast",
                     "804": "Sensor schakelkast",
                     "805": "Sensor desuperheater",
                     "806": "ModBus SEC",
@@ -426,35 +426,35 @@
                         "name": "Oorzaak",
                         "state": {
                             "701": "Lagedrukpressostaat in het koelcircuit heeft (LW) meerdere keren of (SW) langer dan 20 seconden geactiveerd.",
-                            "702": "Alleen mogelijk met L/W-apparaten: Lage druk in het koelcircuit heeft gereageerd. Automatische HP-herstart na enige tijd.",
+                            "702": "Alleen mogelijk bij L/W-apparaten: Lage druk in het koelcircuit is aangesproken. Na enige tijd automatische herstart van de WP.",
                             "703": "Alleen mogelijk met L/W-apparaten: Als de warmtepomp draait en de temperatuur in de aanvoer < 5 °C is, wordt vorstbeveiliging gedetecteerd.",
-                            "704": "Maximumtemperatuur in het heetgaskoelcircuit overschreden. Automatische HD-herstart na hh:mm.",
+                            "704": "Maximumtemperatuur in het heetgaskoelcircuit overschreden. Automatische herstart van de WP na hh:mm.",
                             "705": "Alleen mogelijk met L/W-apparaten: Motorbeveiliging van de ventilator heeft gereageerd.",
-                            "706": "Alleen mogelijk met S/W- en W/W-apparaten: Motorbeveiliging van de pekel- of bronwatercirculatiepomp of de compressor heeft gereageerd.",
-                            "707": "Breek of kortsluiting van de codeerbrug in WP na de eerste inschakeling.",
-                            "708": "Breek of kortsluiting van de retoursensor.",
-                            "709": "Breek of kortsluiting van de flowsensor.\nGeen storingsuitschakeling voor S/W- en W/W-apparaten.",
-                            "710": "Breek of kortsluiting van de heetgassensor in het koelcircuit.",
-                            "711": "Buiten- of kortsluiting van de buitentemperatuursensor.\nGeen storingsuitschakeling. Vaste waarde op -5 °C.",
-                            "712": "Breek of kortsluiting van de warmwatersensor.\nGeen storingsuitschakeling.",
-                            "713": "Breek of kortsluiting van de warmtebronsensor (Entry).",
-                            "714": "Thermische bedrijfslimiet van de HP overschreden.\nWaterverwarming geblokkeerd voor hh:mm.",
-                            "715": "Hochdruckpressostat im Kältekreis hat angesprochen. Nach einiger Zeit automatischer WP-Neuanlauf.",
+                            "706": "Alleen mogelijk met S/W- en W/W-apparaten: Motorbeveiliging van de brine- of bronwatercirculatiepomp of de compressor heeft gereageerd.",
+                            "707": "Breuk of kortsluiting van de codeerbrug in WP na de eerste inschakeling.",
+                            "708": "Breuk of kortsluiting van de retoursensor.",
+                            "709": "Breuk of kortsluiting van de aanvoersensor.\nGeen storingsuitschakeling voor S/W- en W/W-apparaten.",
+                            "710": "Breuk of kortsluiting van de heetgassensor in het koelcircuit.",
+                            "711": "Breuk of kortsluiting van de buitentemperatuursensor.\nGeen storingsuitschakeling. Vaste waarde op -5 °C.",
+                            "712": "Breuk of kortsluiting van de warmwatersensor.\nGeen storingsuitschakeling.",
+                            "713": "Breuk of kortsluiting van de warmtebronsensor (ingang).",
+                            "714": "Thermische bedrijfslimiet van de WP overschreden.\nWarmwaterbereiding geblokkeerd gedurende hh:mm.",
+                            "715": "Hogedrukpressostaat in het koelcircuit heeft gereageerd. Na enige tijd automatische herstart van de WP.",
                             "716": "Hogedrukpressostaat in het koelcircuit is meerdere keren geactiveerd.",
-                            "717": "Debietschakelaar op W/W-apparaten is geactiveerd tijdens de voorwastijd of werking.",
+                            "717": "Doorstromingsschakelaar bij W/W-apparaten heeft tijdens de voorspoeltijd of het bedrijf gereageerd.",
                             "718": "Alleen mogelijk met L/W-apparaten: Buitentemperatuur heeft de toegestane maximale waarde overschreden.",
                             "719": "Alleen mogelijk met L/W-apparaten: Buitentemperatuur is gedaald tot onder de toegestane minimumwaarde.",
-                            "720": "Alleen mogelijk met S/W- en W/W-apparaten: De temperatuur aan de verdamperuitlaat aan de WQ-zijde is meerdere keren onder de veiligheidswaarde gedaald. Automatische HP-herstart na hh:mm.",
-                            "721": "Lagedrukpressostaat in het koelcircuit heeft gereageerd. Na enige tijd wordt de HP automatisch opnieuw opgestart (SW en WW).",
+                            "720": "Alleen mogelijk met S/W- en W/W-apparaten: De temperatuur aan de verdamperuitgang is aan de bronzijde meerdere keren onder de veiligheidswaarde gedaald. Automatische herstart van de WP na hh:mm.",
+                            "721": "Lagedrukpressostaat in het koelcircuit heeft gereageerd. Na enige tijd automatische herstart van de WP (SW en WW).",
                             "722": "Temperatuurspreiding in verwarmingsmodus is negatief - onjuist.",
                             "723": "Temperatuurspreiding in warmwatermodus is negatief - niet correct.",
                             "724": "Temperatuurspreiding in het verwarmingscircuit tijdens ontdooien is > 15 K (=Gevaar voor vorst).",
-                            "725": "Warmwaterbedrijf verstoord, de gewenste boilertemperatuur ligt ver onder de gewenste temperatuur.",
-                            "726": "Breek of kortsluiting van de mengcircuitsensor.",
-                            "727": "Pekeldrukpressostaat heeft gereageerd tijdens de aanlooptijd of tijdens bedrijf.",
-                            "728": "Breek of kortsluiting van de warmtebronsensor bij de WQ-uitlaat.",
-                            "729": "Compressor zonder stroom na inschakelen.",
-                            "730": "Het uitbakprogramma kon een VL-temperatuurniveau niet bereiken binnen het opgegeven tijdsinterval. Het uitbakprogramma gaat door.",
+                            "725": "Warmwaterbedrijf verstoord, de gewenste boilertemperatuur wordt bij lange na niet gehaald.",
+                            "726": "Breuk of kortsluiting van de mengcircuitsensor.",
+                            "727": "Brinedrukpressostaat heeft gereageerd tijdens de voorspoeltijd of tijdens bedrijf.",
+                            "728": "Breuk of kortsluiting van de warmtebronsensor bij de uitgang van de warmtebron.",
+                            "729": "Compressor zonder vermogen na het inschakelen.",
+                            "730": "Het opwarmprogramma kon een aanvoertemperatuurniveau niet bereiken binnen het opgegeven tijdsinterval. Het opwarmprogramma gaat door.",
                             "732": "De verwarmingswatertemperatuur is meerdere malen onder de 16 °C gedaald.",
                             "733": "Storingssignaalingang van de externe stroomanode heeft gereageerd.",
                             "734": "Fout 733 is al meer dan twee weken aanwezig en de warmwaterproductie is geblokkeerd.",
@@ -462,21 +462,21 @@
                             "736": "Alleen mogelijk als de Comfort-uitbreidingskaart is geïnstalleerd. Breuk of kortsluiting van de zonnecollectorsensor.",
                             "737": "Alleen mogelijk als de Comfort-uitbreidingskaart is geïnstalleerd. Breuk of kortsluiting van de zonneboilersensor.",
                             "738": "Alleen mogelijk als de Comfort-uitbreidingskaart is geïnstalleerd: Breuk of kortsluiting van de mengcircuitsensor 2.",
-                            "750": "Breek of kortsluiting van de externe retoursensor.",
+                            "750": "Breuk of kortsluiting van de externe retoursensor.",
                             "751": "Fasevolgorderelais heeft gereageerd.",
-                            "752": "Fasevolgorderelais of stromingsschakelaar heeft gereageerd.",
-                            "755": "Een slaaf heeft langer dan 5 minuten niet gereageerd.",
+                            "752": "Fasevolgorderelais of doorstromingsschakelaar heeft gereageerd.",
+                            "755": "Een slave heeft langer dan 5 minuten niet gereageerd.",
                             "756": "Een master heeft langer dan 5 minuten niet gereageerd.",
-                            "757": "Lagedrukpressostaat op tapwaterapparaat heeft meerdere keren of langer dan 20 seconden gereageerd.",
+                            "757": "Lagedrukpressostaat bij W/W-apparaat heeft meerdere keren of langer dan 20 seconden gereageerd.",
                             "758": "De ontdooiing werd 5 keer achter elkaar beëindigd omdat de aanvoertemperatuur te laag was.",
                             "759": "Thermische desinfectie kon 3 keer achter elkaar niet correct worden uitgevoerd.",
-                            "760": "Het ontdooien werd 5 keer achter elkaar voltooid gedurende de maximale tijd dat sterke wind de verdamper treft.",
+                            "760": "Het ontdooien werd 5 keer achter elkaar na de maximale tijd beëindigd (sterke wind op de verdamper).",
                             "761": "LIN time-out",
-                            "762": "Volledige fout Tü (Inlaatcompressor).",
-                            "763": "Brandstoffout Tü1 (Inlaatverdamper).",
-                            "764": "Fout sensor verwarming compressor.",
+                            "762": "Fout voeler Tü (aanzuiging compressor).",
+                            "763": "Fout voeler Tü1 (aanzuiging verdamper).",
+                            "764": "Fout voeler compressorverwarming.",
                             "765": "Oververhitting onder 2K gedurende meer dan 5 minuten.",
-                            "766": "Bedien 5 minuten buiten het bedrijfsbereik van de compressor.",
+                            "766": "Bedrijf gedurende 5 minuten buiten het toepassingsgebied van de compressor.",
                             "767": "STB van het verwarmingselement op de SEC is geactiveerd.",
                             "770": "Oververhitting is al langere tijd onder de limiet.",
                             "771": "Oververhitting is al langere tijd boven de limiet.",
@@ -519,58 +519,58 @@
                     "remedy": {
                         "name": "Oplossing",
                         "state": {
-                            "701": "Controleer HD op lekkage, schakelpunt drukschakelaar, ontdooiing en TA-min.",
-                            "702": "Controleer HD op lekkage, schakelpunt drukschakelaar, ontdooiing en TA-min.",
-                            "703": "Controleer HD-prestaties, ontdooiklep en verwarmingssysteem.",
-                            "704": "Controleer hoeveelheid koudemiddel, verdamping, oververhittingsstroom, retour en WQ-min.",
+                            "701": "Controleer WP op lekkage, schakelpunt pressostaat, ontdooiing en TA-min.",
+                            "702": "Controleer WP op lekkage, schakelpunt pressostaat, ontdooiing en TA-min.",
+                            "703": "Controleer WP-vermogen, ontdooiklep en verwarmingssysteem.",
+                            "704": "Controleer hoeveelheid koudemiddel, verdamping, oververhitting, aanvoer, retour en WQ-min.",
                             "705": "Controleer ventilator.",
                             "706": "Controleer ingestelde waarden, compressor, BOSUP.",
                             "707": "Codeerweerstand in WP, stekker en aansluitkabel controleren.",
                             "708": "Retourvoeler, stekker en aansluitkabel controleren.",
-                            "709": "Doorstroomsensor, stekker en aansluitkabel controleren.",
+                            "709": "Aanvoersensor, stekker en aansluitkabel controleren.",
                             "710": "Controleer heetgassensor, stekker en aansluitkabel.",
                             "711": "Buitentemperatuursensor, stekker en aansluitkabel controleren.",
                             "712": "Warmwatersensor, stekker en aansluitkabel controleren.",
                             "713": "Warmtebronsensor, stekker en aansluitkabel controleren",
                             "714": "Controleer de warmwaterstroom, warmtewisselaar, warmwatertemperatuur en warmwatercirculatiepomp.",
-                            "715": "Controleer HW-debiet, superflow, temperatuur en condensatie.",
-                            "716": "Controleer HW-debiet, superflow, temperatuur en condensatie.",
-                            "717": "Doorstroom, schakelpunt DFS, filter, luchtspeling controleren",
-                            "718": "Controleer de buitentemperatuur en stel de waarde in.",
-                            "719": "Controleer de buitentemperatuur en stel de waarde in.",
-                            "720": "Controleer debiet, filter, luchtspeling, temperatuur.",
-                            "721": "Controleer schakelpuntpressostaat aanvoer WQ-zijde.",
-                            "722": "Controleer de werking en plaatsing van de voorwaartse en retoursensoren.",
-                            "723": "Controleer de werking en plaatsing van de voorwaartse en retoursensoren.",
-                            "724": "Controleer de werking en plaatsing van de aanvoer- en retourbanden, aanvoercapaciteit HUP, overloop- en verwarmingscircuits.",
+                            "715": "Controleer doorstroming verwarmingswater, overstroomventiel, temperatuur en condensatie.",
+                            "716": "Controleer doorstroming verwarmingswater, overstroomventiel, temperatuur en condensatie.",
+                            "717": "Doorstroming, schakelpunt DFS, filter en ontluchting controleren",
+                            "718": "Controleer de buitentemperatuur en de ingestelde waarde.",
+                            "719": "Controleer de buitentemperatuur en de ingestelde waarde.",
+                            "720": "Controleer doorstroming, filter, ontluchting en temperatuur.",
+                            "721": "Controleer schakelpunt pressostaat en doorstroming aan de bronzijde.",
+                            "722": "Controleer de werking en plaatsing van de aanvoer- en retoursensoren.",
+                            "723": "Controleer de werking en plaatsing van de aanvoer- en retoursensoren.",
+                            "724": "Controleer de werking en plaatsing van de aanvoer- en retoursensoren, het pompvermogen van de HUP, overstroomventiel en verwarmingscircuits.",
                             "725": "Controleer de warmwatercirculatiepomp, boilervulling, schuifafsluiter en 3-wegklep. Ontlucht verwarmingswater en warm water.",
                             "726": "Controleer mengcircuitsensor, stekker en aansluitkabel.",
-                            "727": "Controleer pekeldruk en pekeldrukpressostaat.",
+                            "727": "Controleer brinedruk en brinedrukpressostaat.",
                             "728": "Controleer warmtebronsensor, stekker en aansluitkabel.",
                             "729": "Controleer draaiveld en compressor.",
-                            "730": "Controleer de stroombehoefte tijdens het uitwarmen.",
+                            "730": "Controleer het benodigde vermogen tijdens het opwarmprogramma.",
                             "732": "Mengklep en CV-circulatiepomp controleren.",
                             "733": "Controleer de verbindingskabel tussen anode en potentiostaat. Vul de warmwatertank.",
                             "734": "Bevestig de fout tijdelijk om de warmwaterbereiding weer in te schakelen. Fout 733 oplossen.",
-                            "735": "Foutcontrole externe energiebron, stekker en verbindingskabel.",
-                            "736": "Controleer defecte zonnecollector, stekker en aansluitkabel.",
-                            "737": "Controleer defecte zonneboiler, stekker en aansluitkabel.",
-                            "738": "Defect mengcircuit2, controleer stekker en aansluitkabel.",
+                            "735": "Controleer voeler externe energiebron, stekker en verbindingskabel.",
+                            "736": "Controleer voeler zonnecollector, stekker en aansluitkabel.",
+                            "737": "Controleer voeler zonneboiler, stekker en aansluitkabel.",
+                            "738": "Controleer voeler mengcircuit 2, stekker en aansluitkabel.",
                             "750": "Externe retoursensor, stekker en aansluitkabel controleren.",
-                            "751": "Het draaiveld- en fasevolgorderelais controleren.",
+                            "751": "Draaiveld en fasevolgorderelais controleren.",
                             "752": "zie fouten #751 en #717",
                             "755": "Controleer de netwerkverbinding, switch en IP-adressen. Voer indien nodig de WP-zoekopdracht opnieuw uit.",
                             "756": "Controleer de netwerkverbinding, switch en IP-adressen. Voer indien nodig de WP-zoekopdracht opnieuw uit.",
                             "757": "Als deze fout drie keer optreedt, kan het systeem alleen worden geactiveerd door bevoegd servicepersoneel!",
-                            "758": "Controleer flow en flowsensor",
+                            "758": "Controleer doorstroming en aanvoersensor",
                             "759": "Instelling tweede warmteopwekker en veiligheidstemperatuurbegrenzer controleren",
                             "760": "Bescherm ventilator en verdamper tegen harde wind",
-                            "761": "Controleer kabelcontact",
-                            "762": "Storing controleren, indien nodig vervangen",
-                            "763": "Storing controleren, indien nodig vervangen",
-                            "764": "Storing controleren, indien nodig vervangen",
+                            "761": "Controleer kabel/contact",
+                            "762": "Voeler controleren, indien nodig vervangen",
+                            "763": "Voeler controleren, indien nodig vervangen",
+                            "764": "Voeler controleren, indien nodig vervangen",
                             "765": "Bij de eerste keer inschakelen. Draaiveld controleren, anders klantenservice bellen",
-                            "766": "Rotatieveld controleren",
+                            "766": "Draaiveld controleren",
                             "767": "Verwarmingselement controleren en zekering er weer in schuiven",
                             "770": "Controleer temperatuursensor, druksensor en expansieventiel",
                             "771": "Temperatuursensor, druksensor, vulhoeveelheid en expansieventiel controleren",
@@ -628,15 +628,15 @@
                     "0": "Storing warmtepomp",
                     "1": "Systeemstoring",
                     "2": "Bedrijfsmodus tweede warmteopwekker",
-                    "3": "EVU-blok",
+                    "3": "EVU-blokkering",
                     "4": "",
-                    "5": "Ontdooiing actief (alleen LW-apparaten)",
+                    "5": "Luchtontdooiing (alleen LW-apparaten)",
                     "6": "Maximale toepassingslimiet temperatuur",
                     "7": "Minimale toepassingsgrens temperatuur",
                     "8": "Onderste toepassingslimiet",
                     "9": "Geen vraag",
                     "10": "Externe energiebron",
-                    "11": "Doorstroomwarmtebron",
+                    "11": "Doorstroming warmtebron",
                     "12": "Lagedruk-pauze",
                     "13": "Oververhittingspauze",
                     "14": "Inverterpauze",
@@ -659,20 +659,20 @@
                         "name": "Tijd"
                     },
                     "code_1": {
-                        "name": "Voorlaatste afsluiting",
+                        "name": "Voorlaatste afschakeling",
                         "state": {
                             "0": "Storing warmtepomp",
                             "1": "Systeemstoring",
                             "2": "Bedrijfsmodus tweede warmteopwekker",
-                            "3": "EVU-blok",
+                            "3": "EVU-blokkering",
                             "4": "",
-                            "5": "Ontdooiing actief (alleen LW-apparaten)",
+                            "5": "Luchtontdooiing (alleen LW-apparaten)",
                             "6": "Maximale toepassingslimiet temperatuur",
                             "7": "Minimale toepassingsgrens temperatuur",
                             "8": "Onderste toepassingslimiet",
                             "9": "Geen vraag",
                             "10": "Externe energiebron",
-                            "11": "Doorstroomwarmtebron",
+                            "11": "Doorstroming warmtebron",
                             "12": "Lagedruk-pauze",
                             "13": "Oververhittingspauze",
                             "14": "Inverterpauze",
@@ -695,20 +695,20 @@
                         "name": "Voorlaatste tijdstip"
                     },
                     "code_2": {
-                        "name": "Voorlaatste afsluiting",
+                        "name": "Op twee na laatste afschakeling",
                         "state": {
                             "0": "Storing warmtepomp",
                             "1": "Systeemstoring",
                             "2": "Bedrijfsmodus tweede warmteopwekker",
-                            "3": "EVU-blok",
+                            "3": "EVU-blokkering",
                             "4": "",
-                            "5": "Ontdooiing actief (alleen LW-apparaten)",
+                            "5": "Luchtontdooiing (alleen LW-apparaten)",
                             "6": "Maximale toepassingslimiet temperatuur",
                             "7": "Minimale toepassingsgrens temperatuur",
                             "8": "Onderste toepassingslimiet",
                             "9": "Geen vraag",
                             "10": "Externe energiebron",
-                            "11": "Doorstroomwarmtebron",
+                            "11": "Doorstroming warmtebron",
                             "12": "Lagedruk-pauze",
                             "13": "Oververhittingspauze",
                             "14": "Inverterpauze",
@@ -728,23 +728,23 @@
                         }
                     },
                     "timestamp_2": {
-                        "name": "Voorlaatste tijdstip"
+                        "name": "Op twee na laatste tijdstip"
                     },
                     "code_3": {
-                        "name": "Vierde tot laatste afsluiting",
+                        "name": "Op drie na laatste afschakeling",
                         "state": {
                             "0": "Storing warmtepomp",
                             "1": "Systeemstoring",
                             "2": "Bedrijfsmodus tweede warmteopwekker",
-                            "3": "EVU-blok",
+                            "3": "EVU-blokkering",
                             "4": "",
-                            "5": "Ontdooiing actief (alleen LW-apparaten)",
+                            "5": "Luchtontdooiing (alleen LW-apparaten)",
                             "6": "Maximale toepassingslimiet temperatuur",
                             "7": "Minimale toepassingsgrens temperatuur",
                             "8": "Onderste toepassingslimiet",
                             "9": "Geen vraag",
                             "10": "Externe energiebron",
-                            "11": "Doorstroomwarmtebron",
+                            "11": "Doorstroming warmtebron",
                             "12": "Lagedruk-pauze",
                             "13": "Oververhittingspauze",
                             "14": "Inverterpauze",
@@ -764,23 +764,23 @@
                         }
                     },
                     "timestamp_3": {
-                        "name": "Vierde en laatste keer"
+                        "name": "Op drie na laatste tijdstip"
                     },
                     "code_4": {
-                        "name": "Vijfde definitieve afsluiting",
+                        "name": "Op vier na laatste afschakeling",
                         "state": {
                             "0": "Storing warmtepomp",
                             "1": "Systeemstoring",
                             "2": "Bedrijfsmodus tweede warmteopwekker",
-                            "3": "EVU-blok",
+                            "3": "EVU-blokkering",
                             "4": "",
-                            "5": "Ontdooiing actief (alleen LW-apparaten)",
+                            "5": "Luchtontdooiing (alleen LW-apparaten)",
                             "6": "Maximale toepassingslimiet temperatuur",
                             "7": "Minimale toepassingsgrens temperatuur",
                             "8": "Onderste toepassingslimiet",
                             "9": "Geen vraag",
                             "10": "Externe energiebron",
-                            "11": "Doorstroomwarmtebron",
+                            "11": "Doorstroming warmtebron",
                             "12": "Lagedruk-pauze",
                             "13": "Oververhittingspauze",
                             "14": "Inverterpauze",
@@ -800,7 +800,7 @@
                         }
                     },
                     "timestamp_4": {
-                        "name": "Vijfde meest recente keer"
+                        "name": "Op vier na laatste tijdstip"
                     }
                 }
             },
@@ -816,7 +816,7 @@
                     "defrost": "Ontdooien",
                     "waiting_on_lin_connection": "Wacht op LIN-verbinding",
                     "compressor_heating_up": "De compressor is aan het opwarmen",
-                    "compressor_heater": "Compressorverwarmer"
+                    "compressor_heater": "Compressorverwarming"
                 }
             },
             "status_line_2": {
@@ -838,17 +838,17 @@
                     "thermal_desinfection": "thermische desinfectie",
                     "swimming_pool_solar": "Zwembad / zonne-energie",
                     "no_request": "geen verzoek",
-                    "cycle_lock": "inschakelslot",
-                    "lock_time": "vergrendeltijd",
+                    "cycle_lock": "inschakelblokkering",
+                    "lock_time": "blokkeertijd",
                     "domestic_water": "Warm water",
-                    "flow_monitoring": "flowmonitoring",
+                    "flow_monitoring": "doorstromingsbewaking",
                     "grid_switch_on_delay": "Vertraging bij inschakelen net",
                     "info_bake_out_program": "Informatie uit opwarmprogramma",
                     "heating_external_energy_source": "Verwarming uit een externe energiebron",
-                    "domestic_water_external_energy_source": "Huishoudelijk water uit externe energiebron",
+                    "domestic_water_external_energy_source": "Warm water uit externe energiebron",
                     "second_heat_generator_1_active": "tweede warmteopwekker 1 actief",
                     "fault": "Storing",
-                    "compressor_heater": "Compressorverwarmer",
+                    "compressor_heater": "Compressorverwarming",
                     "domestic_water_post_heating": "Warm water naverwarming",
                     "pressure_compensation": "Drukvereffening"
                 }
@@ -866,13 +866,13 @@
                 "name": "Gemiddelde buitentemperatuur"
             },
             "compressor1_impulses": {
-                "name": "Pulseert compressor 1"
+                "name": "Impulsen compressor 1"
             },
             "compressor1_operation_hours": {
                 "name": "Bedrijfsuren compressor 1"
             },
             "compressor2_impulses": {
-                "name": "Pulseert compressor 2"
+                "name": "Impulsen compressor 2"
             },
             "compressor2_operation_hours": {
                 "name": "Bedrijfsuren compressor 2"
@@ -887,19 +887,19 @@
                 "name": "Heetgastemperatuur"
             },
             "suction_compressor_temperature": {
-                "name": "Temperatuur zuigcompressor"
+                "name": "Aanzuigtemperatuur compressor"
             },
             "suction_evaporator_temperature": {
-                "name": "Temperatuur van de inlaatverdamper"
+                "name": "Aanzuigtemperatuur verdamper"
             },
             "compressor_heating_temperature": {
-                "name": "Compressor"
+                "name": "Temperatuur compressorverwarming"
             },
             "overheating_temperature": {
                 "name": "Oververhitting"
             },
             "overheating_target_temperature": {
-                "name": "Oververhittingsdoel"
+                "name": "Gewenste oververhitting"
             },
             "high_pressure": {
                 "name": "Hoge druk"
@@ -911,7 +911,7 @@
                 "name": "Bedrijfsuren extra warmteopwekker"
             },
             "additional_heat_generator2_operation_hours": {
-                "name": "Bedrijfsuren extra warmteopwekker2"
+                "name": "Bedrijfsuren extra warmteopwekker 2"
             },
             "analog_out1": {
                 "name": "Analoge uitgang 1"
@@ -920,13 +920,13 @@
                 "name": "Analoge uitgang 2"
             },
             "current_heat_output": {
-                "name": "Actuele warmteconsumptie"
+                "name": "Actuele warmteafgifte"
             },
             "additional_heat_generator_energy_p1059": {
-                "name": "Warmtehoeveelheid extra warmtegenerator (firmware vóór x.88)"
+                "name": "Warmtehoeveelheid extra warmteopwekker (firmware vóór x.88)"
             },
             "additional_heat_generator_energy": {
-                "name": "Warmtehoeveelheid extra warmtegenerator"
+                "name": "Warmtehoeveelheid extra warmteopwekker"
             },
             "heat_source_output_temperature": {
                 "name": "Uitgang warmtebron"
@@ -968,13 +968,13 @@
                 "name": "Doeltemperatuur (regelaar)"
             },
             "dhw_operation_hours": {
-                "name": "Werkuren"
+                "name": "Bedrijfsuren"
             },
             "dhw_heat_amount": {
                 "name": "Hoeveelheid warmte"
             },
             "dhw_energy_input": {
-                "name": "Energie gebruikt"
+                "name": "Gebruikte energie"
             },
             "cop_dhw": {
                 "name": "COP"
@@ -992,22 +992,22 @@
                 "name": "Aanvoertemperatuur"
             },
             "flow_in_circuit1_target_temperature": {
-                "name": "Aanvoer doeltemperatuur"
+                "name": "Doeltemperatuur aanvoer"
             },
             "flow_in_circuit2_target_temperature": {
-                "name": "Aanvoer doeltemperatuur"
+                "name": "Doeltemperatuur aanvoer"
             },
             "flow_in_circuit3_target_temperature": {
-                "name": "Aanvoer doeltemperatuur"
+                "name": "Doeltemperatuur aanvoer"
             },
             "flow_out_temperature": {
                 "name": "Retourtemperatuur"
             },
             "flow_out_temperature_target": {
-                "name": "Doeltemperatuur retourneren"
+                "name": "Doeltemperatuur retour"
             },
             "operation_hours_heating": {
-                "name": "Werk uren"
+                "name": "Bedrijfsuren"
             },
             "heat_amount_heating": {
                 "name": "Meter warmtehoeveelheid verwarming"
@@ -1028,16 +1028,16 @@
                 "name": "Warmtehoeveelheidsmeter compressor 2"
             },
             "heat_amount_flow_rate": {
-                "name": "Meter warmtehoeveelheidsstroom"
+                "name": "Doorstroming verwarmingscircuit"
             },
             "heat_source_flow_rate": {
-                "name": "Meter warmtebrondebiet"
+                "name": "Doorstroming warmtebron"
             },
             "heat_source_flow_rate_estimated": {
-                "name": "Meter warmtebrondebiet (geschat)"
+                "name": "Doorstroming warmtebron (geschat)"
             },
             "heat_energy_input": {
-                "name": "Energieverbruikte verwarming"
+                "name": "Gebruikte energie verwarming"
             },
             "cop_heating": {
                 "name": "COP"
@@ -1055,13 +1055,13 @@
                 "name": "Bedrijfsuren"
             },
             "operation_hours_cooling": {
-                "name": "Werkuren"
+                "name": "Bedrijfsuren"
             },
             "room_thermostat_temperature": {
                 "name": "Kamerthermostaat"
             },
             "room_thermostat_temperature_target": {
-                "name": "Doel kamerthermostaat"
+                "name": "Doeltemperatuur kamerthermostaat"
             },
             "room_thermostat_type": {
                 "name": "Type kamerthermostaat",
@@ -1120,7 +1120,7 @@
                 }
             },
             "additional_heat_generator_energy_p1140": {
-                "name": "Warmtehoeveelheid extra warmtegenerator (firmware x.88 en later)"
+                "name": "Warmtehoeveelheid extra warmteopwekker (firmware x.88 en later)"
             },
             "ventilation_supply_air_temperature": {
                 "name": "Toevoerluchttemperatuur"
@@ -1167,16 +1167,16 @@
         },
         "date": {
             "away_dhw_startdate": {
-                "name": "Startdatum Warm-water vakantie modus"
+                "name": "Startdatum vakantiemodus warm water"
             },
             "away_dhw_enddate": {
-                "name": "Einddatum Warm-water vakantie modus"
+                "name": "Einddatum vakantiemodus warm water"
             },
             "away_heating_startdate": {
-                "name": "Startdatum Verwarming vakantie modus"
+                "name": "Startdatum vakantiemodus verwarming"
             },
             "away_heating_enddate": {
-                "name": "Einddatum Verwarming vakantie modus"
+                "name": "Einddatum vakantiemodus verwarming"
             }
         },
         "text": {
@@ -1363,7 +1363,7 @@
         },
         "select": {
             "thermal_desinfection_day": {
-                "name": "Dag waarop de thermische desinfection wordt uitgevoerd",
+                "name": "Dag thermische desinfectie",
                 "state": {
                     "none": "Geen",
                     "monday": "Maandag",
@@ -1377,7 +1377,7 @@
                 }
             },
             "heating_control_circuit_mode": {
-                "name": "Verwarmingsmodus aansturing",
+                "name": "Regeling verwarmingscircuit",
                 "state": {
                     "heating_curve_control": "Verwarmingscurve aansturing - buitentemperatuur gestuurd",
                     "fixed_temperature": "Handmatig ingestelde temperatuur",
@@ -1425,7 +1425,7 @@
                 }
             },
             "pv_mode_selector": {
-                "name": "PV Mode",
+                "name": "PV-modus",
                 "state": {
                     "automatic": "Automatisch",
                     "pv_off": "PV uit",
@@ -1578,15 +1578,15 @@
                 "description": "Ontdekte apparaten al geconfigureerd: {configured}",
                 "data": {
                     "host": "Host",
-                    "port": "Network Port",
-                    "timeout": "Network socket timeout (Sec.)",
-                    "max_data_length": "Max data pakket lengte"
+                    "port": "Netwerkpoort",
+                    "timeout": "Netwerk-socket-timeout (sec.)",
+                    "max_data_length": "Maximale datapakketlengte"
                 },
                 "data_description": {
-                    "host": "Hostname of IP adres",
+                    "host": "Hostname of IP-adres",
                     "port": "Normaal 8889 of 8888",
                     "timeout": "Als het netwerk of de warmtepomp langzaam reageert kan de timeout hierop aangepast worden.",
-                    "max_data_length": "Als het netwerk of warmtepomp langzaam reageert kan de data pakket lengte aangepast worden."
+                    "max_data_length": "Als het netwerk of de warmtepomp langzaam reageert kan de datapakketlengte aangepast worden."
                 }
             },
             "manual_entry": {
@@ -1597,7 +1597,7 @@
                 "title": "Selecteer apparaten om te configureren",
                 "description": "Selecteer een of meer apparaten om toe te voegen. Al geconfigureerde apparaten: {configured}",
                 "data": {
-                    "select_device_to_configure": "Selecteer de heatpomp die je wilt configureren"
+                    "select_device_to_configure": "Selecteer de warmtepomp die je wilt configureren"
                 }
             },
             "reconfigure": {

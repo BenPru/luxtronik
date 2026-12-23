@@ -7,13 +7,13 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "Czas blokady"
+                "name": "Zezwolenie EVU"
             },
             "evu2": {
                 "name": "EVU2"
             },
             "compressor": {
-                "name": "Kompresor"
+                "name": "Sprężarka"
             },
             "pump_flow": {
                 "name": "Wentylator/pompa dolnego źródła (VBO)"
@@ -49,10 +49,10 @@
                 "name": "Pompa"
             },
             "approval_cooling": {
-                "name": "Zatwierdzenie chłodzenia"
+                "name": "Zezwolenie na chłodzenie"
             },
             "defrost_end_flow_okay": {
-                "name": "Koniec odszraniania / Przepływ w porządku"
+                "name": "Koniec odszraniania / ciśnienie solanki / przepływ OK"
             },
             "motor_protection": {
                 "name": "Ochrona silnika"
@@ -69,7 +69,7 @@
                 "name": "Zdalna konserwacja"
             },
             "efficiency_pump": {
-                "name": "Pompa wydajna"
+                "name": "Pompa energooszczędna"
             },
             "electrical_power_limitation_switch": {
                 "name": "Ograniczenie mocy"
@@ -84,7 +84,7 @@
                 "name": "Sterowanie ogrzewaniem pompy"
             },
             "heating": {
-                "name": "Ogrzewanie"
+                "name": "Tryb AUTO ogrzewania"
             },
             "pump_optimization": {
                 "name": "Optymalizacja pompy"
@@ -115,7 +115,7 @@
         },
         "number": {
             "release_second_heat_generator": {
-                "name": "Zwolnić drugi generator ciepła"
+                "name": "Zwolnienie drugiego generatora ciepła"
             },
             "release_time_second_heat_generator": {
                 "name": "Czas zwolnienia drugiego generatora ciepła"
@@ -145,10 +145,10 @@
                 "name": "Limit mocy cieplnej: Chłodzenie"
             },
             "heating_target_correction": {
-                "name": "Korekcja celu grzewczego"
+                "name": "Korekta temperatury docelowej"
             },
             "heating_min_flow_out_temperature": {
-                "name": "Min. docelowy odpływ"
+                "name": "Min. docelowa temperatura powrotu"
             },
             "heating_curve_end_temperature": {
                 "name": "Punkt końcowy krzywej grzewczej"
@@ -199,19 +199,19 @@
                 "name": "Maks. temperatura kolektora"
             },
             "solar_pump_off_max_difference_temperature_boiler": {
-                "name": "Maks. różnica wyłączania kolektora/kotła"
+                "name": "Maks. różnica wyłączania kolektor/zasobnik"
             },
             "solar_pump_off_difference_temperature": {
-                "name": "Różnica wyłączania kolektora/kotła"
+                "name": "Różnica wyłączania kolektor/zasobnik"
             },
             "solar_pump_on_difference_temperature": {
-                "name": "Różnica włączania kolektora/kotła"
+                "name": "Różnica włączania kolektor/zasobnik"
             },
             "dhw_hysteresis": {
                 "name": "Histereza ciepłej wody"
             },
             "dhw_manual_frequency": {
-                "name": "DHW częstotliwość docelowa"
+                "name": "Docelowa częstotliwość ciepłej wody"
             },
             "heating_room_temperature_impact_factor": {
                 "name": "Współczynnik wpływu temperatury pokojowej"
@@ -220,25 +220,25 @@
                 "name": "Maksymalna prędkość pompy obiegu grzewczego"
             },
             "heating_max_flow_out_increase_temperature": {
-                "name": "Maks. docelowy wzrost odpływu"
+                "name": "Maks. wzrost temperatury powrotu"
             },
             "heating_hysteresis": {
-                "name": "Ogrzewanie histerezy"
+                "name": "Histereza ogrzewania"
             },
             "heating_night_lowering_to_temperature": {
-                "name": "Obniżenie temperatury ogrzewania w nocy"
+                "name": "Obniżenie nocne do temperatury zewnętrznej"
             },
             "efficiency_pump_nominal_voltage": {
-                "name": "Nominalne napięcie pompy wydajnościowej"
+                "name": "Nominalne napięcie pompy energooszczędnej"
             },
             "efficiency_pump_nominal_percentage": {
-                "name": "Nominalny procent pompy wydajnościowej"
+                "name": "Nominalny procent pompy energooszczędnej"
             },
             "efficiency_pump_minimal_voltage": {
-                "name": "Minimalne napięcie pompy wydajnościowej"
+                "name": "Minimalne napięcie pompy energooszczędnej"
             },
             "efficiency_pump_minimal_percentage": {
-                "name": "Minimalny procent pompy wydajnościowej"
+                "name": "Minimalny procent pompy energooszczędnej"
             },
             "cooling_start_delay_hours": {
                 "name": "Opóźnienie startu"
@@ -259,7 +259,7 @@
                 "name": "Minimalna temperatura zasilania chłodzenia"
             },
             "heating_flow_out_temperature_target": {
-                "name": "Ręczna docelowa temperatura wypływu"
+                "name": "Ręczna docelowa temperatura powrotu"
             },
             "pump_vent_timer_h": {
                 "name": "Czas pracy odpowietrzania"
@@ -274,7 +274,7 @@
                 "name": "Minimalna temperatura wejścia źródła ciepła"
             },
             "cooling_threshold_temperature": {
-                "name": "Temperatura progu chłodzenia"
+                "name": "Minimalna temperatura zewnętrzna"
             },
             "smart_grid_heating_reduction": {
                 "name": "Smart Grid obniżenie ogrzewania"
@@ -288,7 +288,7 @@
         },
         "sensor": {
             "status": {
-                "name": "Pompa ciepła",
+                "name": "Status",
                 "state": {
                     "heating": "Ogrzewanie",
                     "hot_water": "Ciepła woda",
@@ -315,54 +315,54 @@
                 "name": "Ostatni błąd",
                 "state": {
                     "701": "Błąd niskiego ciśnienia.",
-                    "702": "Zatrzymanie przy niskim ciśnieniu\nRESETUJ automat.",
-                    "703": "środek przeciw zamarzaniu\nProszę wezwać montera",
-                    "704": "Błąd gorącego gazu\nZresetuj w gg:mm",
-                    "705": "Zabezpieczenie silnika VEN\nProszę wezwać instalatora",
-                    "706": "Zabezpieczenie silnika BCP\nProszę wezwać instalatora",
-                    "707": "Kodowanie HP\nProszę wezwać instalatora",
+                    "702": "Zatrzymanie przy niskim ciśnieniu\nRESET autom.",
+                    "703": "Ochrona przed zamarzaniem\nProszę wezwać montera",
+                    "704": "Błąd gorącego gazu\nRESET za gg:mm",
+                    "705": "Zabezpieczenie silnika wentylatora\nProszę wezwać instalatora",
+                    "706": "Zabezpieczenie silnika pompy solanki lub wody studziennej\nProszę wezwać instalatora",
+                    "707": "Kodowanie pompy ciepła\nProszę wezwać instalatora",
                     "708": "Czujnik powrotu\nProszę wezwać instalatora",
-                    "709": "Czujnik przepływu\nProszę wezwać instalatora",
+                    "709": "Czujnik zasilania\nProszę wezwać instalatora",
                     "710": "Czujnik gorącego gazu\nProszę wezwać instalatora",
-                    "711": "Temperatura zewnętrzna czujnik\nProszę wezwać instalatora",
+                    "711": "Czujnik temperatury zewnętrznej\nProszę wezwać instalatora",
                     "712": "Czujnik ciepłej wody użytkowej.\nProszę wezwać instalatora",
-                    "713": "Czujnik HS-on\nProszę wezwać instalatora",
-                    "714": "Gorący gaz SW\nResetuj w gg:mm",
+                    "713": "Czujnik źródła ciepła - wejście\nProszę wezwać instalatora",
+                    "714": "Gorący gaz c.w.u.\nRESET za gg:mm",
                     "715": "Wyłączenie wysokiego ciśnienia\nRESET auto.",
                     "716": "Usterka wysokiego ciśnienia\nProszę wezwać instalatora",
-                    "717": "Przepływ HS\nProszę wezwać instalatora",
-                    "718": "Maks. temp. zew.\nRESET auto. w gg:mm",
-                    "719": "Min. temp. zew.\nRESET auto. w gg:mm",
-                    "720": "Temperatura HS\nRESET AUTO. w gg:mm",
+                    "717": "Przepływ źródła ciepła\nProszę wezwać instalatora",
+                    "718": "Maks. temp. zew.\nRESET auto. za gg:mm",
+                    "719": "Min. temp. zew.\nRESET auto. za gg:mm",
+                    "720": "Temperatura źródła ciepła\nRESET auto. za gg:mm",
                     "721": "Wyłączenie przy niskim ciśnieniu\nRESET auto.",
-                    "722": "Tempdiff HW\nProszę wezwać instalatora",
-                    "723": "Tempdiff SW\nProszę wezwać instalatora",
-                    "724": "Rozmrażanie Tempdiff\nProszę wezwać instalatora",
-                    "725": "Błąd systemowy SW\nProszę wezwać instalatora",
-                    "726": "Czujnik obiegu mieszania 1\nProszę wezwać instalatora",
+                    "722": "Różnica temp. wody grzewczej\nProszę wezwać instalatora",
+                    "723": "Różnica temp. ciepłej wody\nProszę wezwać instalatora",
+                    "724": "Różnica temp. rozmrażania\nProszę wezwać instalatora",
+                    "725": "Błąd systemowy c.w.u.\nProszę wezwać instalatora",
+                    "726": "Czujnik obiegu mieszającego 1\nProszę wezwać instalatora",
                     "727": "Ciśnienie solanki\nProszę wezwać instalatora",
-                    "728": "Czujnik HS wyłączony\nProszę wezwać instalatora",
+                    "728": "Czujnik źródła ciepła - wyjście\nProszę wezwać instalatora",
                     "729": "Błąd pola wirującego\nProszę wezwać instalatora",
                     "732": "Usterka chłodzenia\nProszę wezwać instalatora",
                     "733": "Usterka anody\nProszę wezwać instalatora",
                     "734": "Usterka anody\nProszę wezwać instalatora",
-                    "735": "Błąd zew. Pl\nProszę zadzwonić do montera",
-                    "736": "Błąd kolektora słonecznego\nProszę wezwać instalatora",
-                    "737": "Błąd zasobnika solarnego\nProszę wezwać instalatora",
-                    "738": "Błąd mieszania koła 2\nProszę wezwać instalatora",
+                    "735": "Czujnik zewnętrznego źródła energii\nProszę wezwać instalatora",
+                    "736": "Czujnik kolektora słonecznego\nProszę wezwać instalatora",
+                    "737": "Czujnik zasobnika solarnego\nProszę wezwać instalatora",
+                    "738": "Czujnik obiegu mieszającego 2\nProszę wezwać instalatora",
                     "750": "Czujnik powrotu zewnętrzny\nProszę wezwać instalatora",
                     "751": "Błąd monitorowania fazy",
                     "752": "Błąd przepływu",
                     "755": "Utracono połączenie z modułem slave\nZadzwoń do instalatora",
                     "756": "Utracono połączenie z masterem\nZadzwoń do instalatora",
-                    "757": "Usterka niskiego ciśnienia w urządzeniu SW",
+                    "757": "Usterka niskiego ciśnienia w urządzeniu W/W",
                     "758": "Usterka rozmrażania",
                     "759": "Komunikat TDI",
                     "760": "Błąd rozmrażania",
                     "761": "Przekroczenie limitu czasu LIN/utracono połączenie LIN",
                     "762": "czujnik (wlot sprężarki)",
                     "763": "czujnik (wlot parownika)",
-                    "764": "Czujnik Grzałka sprężarki",
+                    "764": "Czujnik grzałki sprężarki",
                     "765": "Przegrzanie",
                     "766": "zakres funkcjonalny sprężarki",
                     "767": "STB E-Rod",
@@ -379,8 +379,8 @@
                     "778": "Czujnik niskiego ciśnienia",
                     "779": "Czujnik wysokiego ciśnienia",
                     "780": "Czujnik EVI",
-                    "781": "Temperatura cieczy czujnik przed EXV",
-                    "782": "Temp. gazu zasysanego EVI czujnik",
+                    "781": "Czujnik temperatury cieczy przed EXV",
+                    "782": "Czujnik temp. gazu zasysanego EVI",
                     "783": "Komunikacja SEC – Falownik",
                     "784": "Blokada VSS",
                     "785": "Uszkodzona płyta SEC",
@@ -450,7 +450,7 @@
                             "723": "Różnica temperatur w trybie ciepłej wody jest ujemna (=błędna).",
                             "724": "Różnica temperatur w obiegu grzewczym podczas rozmrażania > 15 K (=zagrożenie zamarzaniem).",
                             "725": "Awaria przygotowywania ciepłej wody, żądana temperatura zasobnika jest znacznie niższa.",
-                            "726": "Przerwa lub zwarcie czujnika obiegu mieszającego 1.",
+                            "726": "Przerwa lub zwarcie czujnika obiegu mieszającego.",
                             "727": "Presostat ciśnienia solanki zadziałał podczas czasu wstępnego płukania lub pracy.",
                             "728": "Przerwa lub zwarcie czujnika źródła ciepła na wyjściu.",
                             "729": "Sprężarka bez mocy po włączeniu.",
@@ -467,7 +467,7 @@
                             "752": "Przekaźnik kolejności faz lub wyłącznik przepływu zadziałał.",
                             "755": "Moduł slave nie odpowiadał przez ponad 5 minut.",
                             "756": "Moduł master nie odpowiadał przez ponad 5 minut.",
-                            "757": "Presostat niskiego ciśnienia w urządzeniu do ciepłej wody zadziałał wielokrotnie lub dłużej niż 20 sekund.",
+                            "757": "Presostat niskiego ciśnienia w urządzeniu W/W zadziałał wielokrotnie lub dłużej niż 20 sekund.",
                             "758": "Rozmrażanie zostało 5-krotnie z rzędu zakończone z powodu zbyt niskiej temperatury zasilania.",
                             "759": "Dezynfekcja termiczna nie mogła zostać prawidłowo przeprowadzona 3-krotnie z rzędu.",
                             "760": "Rozmrażanie zostało 5-krotnie z rzędu zakończone po maksymalnym czasie (silny wiatr na parownik).",
@@ -633,10 +633,10 @@
                     "5": "Odszranianie powietrzem",
                     "6": "Maksymalne ograniczenie temperatury użytkowania",
                     "7": "Ograniczenie temperatury użytkowania minimalne",
-                    "8": "Niższe ograniczenie użytkowania",
+                    "8": "Dolna granica zastosowania",
                     "9": "Brak zapotrzebowania",
                     "10": "Zewnętrzne źródło energii",
-                    "11": "Przepływ",
+                    "11": "Przepływ źródła ciepła",
                     "12": "Pauza niskiego ciśnienia",
                     "13": "Pauza przegrzania",
                     "14": "Pauza falownika",
@@ -669,10 +669,10 @@
                             "5": "Odszranianie powietrzem",
                             "6": "Maksymalne ograniczenie temperatury użytkowania",
                             "7": "Ograniczenie temperatury użytkowania minimalne",
-                            "8": "Niższe ograniczenie użytkowania",
+                            "8": "Dolna granica zastosowania",
                             "9": "Brak zapotrzebowania",
                             "10": "Zewnętrzne źródło energii",
-                            "11": "Przepływ",
+                            "11": "Przepływ źródła ciepła",
                             "12": "Pauza niskiego ciśnienia",
                             "13": "Pauza przegrzania",
                             "14": "Pauza falownika",
@@ -705,10 +705,10 @@
                             "5": "Odszranianie powietrzem",
                             "6": "Maksymalne ograniczenie temperatury użytkowania",
                             "7": "Ograniczenie temperatury użytkowania minimalne",
-                            "8": "Niższe ograniczenie użytkowania",
+                            "8": "Dolna granica zastosowania",
                             "9": "Brak zapotrzebowania",
                             "10": "Zewnętrzne źródło energii",
-                            "11": "Przepływ",
+                            "11": "Przepływ źródła ciepła",
                             "12": "Pauza niskiego ciśnienia",
                             "13": "Pauza przegrzania",
                             "14": "Pauza falownika",
@@ -741,10 +741,10 @@
                             "5": "Odszranianie powietrzem",
                             "6": "Maksymalne ograniczenie temperatury użytkowania",
                             "7": "Ograniczenie temperatury użytkowania minimalne",
-                            "8": "Niższe ograniczenie użytkowania",
+                            "8": "Dolna granica zastosowania",
                             "9": "Brak zapotrzebowania",
                             "10": "Zewnętrzne źródło energii",
-                            "11": "Przepływ",
+                            "11": "Przepływ źródła ciepła",
                             "12": "Pauza niskiego ciśnienia",
                             "13": "Pauza przegrzania",
                             "14": "Pauza falownika",
@@ -777,10 +777,10 @@
                             "5": "Odszranianie powietrzem",
                             "6": "Maksymalne ograniczenie temperatury użytkowania",
                             "7": "Ograniczenie temperatury użytkowania minimalne",
-                            "8": "Niższe ograniczenie użytkowania",
+                            "8": "Dolna granica zastosowania",
                             "9": "Brak zapotrzebowania",
                             "10": "Zewnętrzne źródło energii",
-                            "11": "Przepływ",
+                            "11": "Przepływ źródła ciepła",
                             "12": "Pauza niskiego ciśnienia",
                             "13": "Pauza przegrzania",
                             "14": "Pauza falownika",
@@ -843,7 +843,7 @@
                     "domestic_water": "ciepła woda",
                     "flow_monitoring": "monitorowanie przepływu",
                     "grid_switch_on_delay": "opóźnienie włączenia sieci",
-                    "info_bake_out_program": "Informacje o programie pieczenia",
+                    "info_bake_out_program": "informacje z programu wygrzewania jastrychu",
                     "heating_external_energy_source": "ogrzewanie z zewnętrznego źródła energii",
                     "domestic_water_external_energy_source": "Zewnętrzne źródło energii ciepłej wody",
                     "second_heat_generator_1_active": "drugi generator ciepła 1 aktywny",
@@ -887,19 +887,19 @@
                 "name": "Temperatura gorącego gazu"
             },
             "suction_compressor_temperature": {
-                "name": "Temperatura sprężarki ssącej"
+                "name": "Temperatura ssania sprężarki"
             },
             "suction_evaporator_temperature": {
-                "name": "Temperatura parownika ssącego"
+                "name": "Temperatura ssania parownika"
             },
             "compressor_heating_temperature": {
-                "name": "Kompresor"
+                "name": "Temperatura grzałki sprężarki"
             },
             "overheating_temperature": {
                 "name": "Przegrzanie"
             },
             "overheating_target_temperature": {
-                "name": "Cel przegrzania"
+                "name": "Docelowe przegrzanie"
             },
             "high_pressure": {
                 "name": "Wysokie ciśnienie"
@@ -908,10 +908,10 @@
                 "name": "Niskie ciśnienie"
             },
             "additional_heat_generator_operation_hours": {
-                "name": "Godziny pracy dodatkowego źódła ciepła"
+                "name": "Godziny pracy dodatkowego źródła ciepła"
             },
             "additional_heat_generator2_operation_hours": {
-                "name": "Godziny pracy dodatkowego źódła ciepła"
+                "name": "Godziny pracy dodatkowego źródła ciepła 2"
             },
             "analog_out1": {
                 "name": "Wyjście analogowe 1"
@@ -929,7 +929,7 @@
                 "name": "Ilość ciepła dodatkowego źródła ciepła"
             },
             "heat_source_output_temperature": {
-                "name": "Moc źródła ciepła"
+                "name": "Wyjście źródła ciepła"
             },
             "pump_frequency": {
                 "name": "Częstotliwość sprężarki"
@@ -959,7 +959,7 @@
                 "name": "Temperatura przewodu cieczowego TFL2"
             },
             "flow_in_temperature_target": {
-                "name": "Docelowa temperatura na wejściu"
+                "name": "Docelowa temperatura zasilania"
             },
             "dhw_temperature": {
                 "name": "Temperatura ciepłej wody"
@@ -980,7 +980,7 @@
                 "name": "COP"
             },
             "flow_in_temperature": {
-                "name": "Temperatura na wejściu"
+                "name": "Temperatura zasilania"
             },
             "flow_in_circuit1_temperature": {
                 "name": "Temperatura zasilania"
@@ -1001,10 +1001,10 @@
                 "name": "Docelowa temperatura zasilania"
             },
             "flow_out_temperature": {
-                "name": "Temperatura na wyjściu"
+                "name": "Temperatura powrotu"
             },
             "flow_out_temperature_target": {
-                "name": "Docelowa temperatura na wyjściu"
+                "name": "Docelowa temperatura powrotu"
             },
             "operation_hours_heating": {
                 "name": "Godziny pracy ogrzewania"
@@ -1028,22 +1028,22 @@
                 "name": "Licznik ilości ciepła sprężarka 2"
             },
             "heat_amount_flow_rate": {
-                "name": "Natężenie przepływu ilości ciepła grzewczego"
+                "name": "Przepływ obiegu grzewczego"
             },
             "heat_source_flow_rate": {
-                "name": "Natężenie przepływu źródła ciepła grzewczego"
+                "name": "Przepływ źródła ciepła"
             },
             "heat_source_flow_rate_estimated": {
-                "name": "Natężenie przepływu źródła ciepła grzewczego (szacowane)"
+                "name": "Przepływ źródła ciepła (szacowany)"
             },
             "heat_energy_input": {
-                "name": "Ogrzewanie wejściowe energii"
+                "name": "Energia zużyta na ogrzewanie"
             },
             "cop_heating": {
                 "name": "COP"
             },
             "flow_out_temperature_external": {
-                "name": "Zewnętrzna temperatura na wyjściu"
+                "name": "Zewnętrzna temperatura powrotu"
             },
             "solar_collector_temperature": {
                 "name": "Kolektor"
@@ -1578,9 +1578,9 @@
                 "description": "Wykryte urządzenia już skonfigurowane: {configured}",
                 "data": {
                     "host": "Host",
-                    "port": "Network Port",
-                    "timeout": "Network socket timeout (Sec.)",
-                    "max_data_length": "Max data package length"
+                    "port": "Port sieciowy",
+                    "timeout": "Limit czasu gniazda sieciowego (s)",
+                    "max_data_length": "Maksymalna długość pakietu danych"
                 },
                 "data_description": {
                     "host": "Nazwa hosta lub adres IP",

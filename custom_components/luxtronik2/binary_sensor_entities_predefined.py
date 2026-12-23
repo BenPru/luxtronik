@@ -1,6 +1,7 @@
 """Luxtronik binary sensors definitions."""
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
+from homeassistant.const import EntityCategory
 
 from .const import (
     DeviceKey,
@@ -66,10 +67,12 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.DEFROST_END_FLOW_OKAY,
         luxtronik_key=LC.C0029_DEFROST_END_FLOW_OKAY,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.MOTOR_PROTECTION,
         luxtronik_key=LC.C0033_MOTOR_PROTECTION,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     # endregion Main heatpump
     # region Heating

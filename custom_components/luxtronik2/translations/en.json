@@ -7,7 +7,7 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "Locktime"
+                "name": "EVU release"
             },
             "evu2": {
                 "name": "EVU2"
@@ -31,7 +31,7 @@
                 "name": "Additional heat generator"
             },
             "disturbance_output": {
-                "name": "Systemhealth"
+                "name": "System health"
             },
             "circulation_pump_heating": {
                 "name": "Heating circulating pump (HUP)"
@@ -55,7 +55,7 @@
                 "name": "Approval"
             },
             "defrost_end_flow_okay": {
-                "name": "Defrost end / Flow okay"
+                "name": "Defrost end / brine pressure / flow OK"
             },
             "motor_protection": {
                 "name": "Motor protection"
@@ -84,7 +84,7 @@
                 "name": "Pump heat control"
             },
             "heating": {
-                "name": "Heatingmode automatic"
+                "name": "Heating mode automatic"
             },
             "pump_optimization": {
                 "name": "Pump optimization"
@@ -193,7 +193,7 @@
                 "name": "Target (heat pump coverage)"
             },
             "dhw_thermal_desinfection_target": {
-                "name": "Thermal desinfection target temperature"
+                "name": "Thermal disinfection target temperature"
             },
             "solar_pump_max_temperature_collector": {
                 "name": "Max. collector temperature"
@@ -636,7 +636,7 @@
                     "8": "Lower limitation of use",
                     "9": "no request",
                     "10": "External energy source",
-                    "11": "flow rate",
+                    "11": "Heat source flow rate",
                     "12": "Low pressure pause",
                     "13": "Superheating pause",
                     "14": "Inverter pause",
@@ -672,7 +672,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -708,7 +708,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -744,7 +744,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -780,7 +780,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -835,7 +835,7 @@
                     "defrost": "Defrost",
                     "cooling": "Cooling",
                     "pump_forerun": "Pump forerun",
-                    "thermal_desinfection": "Thermal desinfection",
+                    "thermal_desinfection": "Thermal disinfection",
                     "swimming_pool_solar": "swimming pool/solar",
                     "no_request": "no request",
                     "cycle_lock": "cycle lock",
@@ -843,7 +843,7 @@
                     "domestic_water": "Domestic water",
                     "flow_monitoring": "flow monitoring",
                     "grid_switch_on_delay": "grid switch on delay",
-                    "info_bake_out_program": "info bake out program",
+                    "info_bake_out_program": "screed heating program info",
                     "heating_external_energy_source": "heating external energy source",
                     "domestic_water_external_energy_source": "Domestic water external energy source",
                     "second_heat_generator_1_active": "second heat generator 1 active",
@@ -887,19 +887,19 @@
                 "name": "Hot gas temperature"
             },
             "suction_compressor_temperature": {
-                "name": "Suction compressor temperature"
+                "name": "Compressor suction temperature"
             },
             "suction_evaporator_temperature": {
-                "name": "Suction evaporator temperature"
+                "name": "Evaporator suction temperature"
             },
             "compressor_heating_temperature": {
-                "name": "Compressor"
+                "name": "Compressor heater temperature"
             },
             "overheating_temperature": {
-                "name": "Overheating"
+                "name": "Superheat"
             },
             "overheating_target_temperature": {
-                "name": "Overheating target"
+                "name": "Superheat target"
             },
             "high_pressure": {
                 "name": "High pressure"
@@ -1045,13 +1045,13 @@
                 "name": "Heat amount counter compressor 2"
             },
             "heat_amount_flow_rate": {
-                "name": "Heating heat amount flow rate"
+                "name": "Heating circuit flow rate"
             },
             "heat_source_flow_rate": {
-                "name": "Heating heat source flow rate"
+                "name": "Heat source flow rate"
             },
             "heat_source_flow_rate_estimated": {
-                "name": "Heating heat source flow rate (estimated)"
+                "name": "Heat source flow rate (estimated)"
             },
             "heat_energy_input": {
                 "name": "Energy input heating"
@@ -1363,7 +1363,7 @@
         },
         "select": {
             "thermal_desinfection_day": {
-                "name": "Thermal Desinfection Day",
+                "name": "Thermal disinfection day",
                 "state": {
                     "none": "None",
                     "monday": "Monday",

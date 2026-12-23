@@ -7,7 +7,7 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "HDO"
+                "name": "Povolení HDO"
             },
             "evu2": {
                 "name": "EVU2"
@@ -52,10 +52,10 @@
                 "name": "Čerpadlo"
             },
             "approval_cooling": {
-                "name": "Ověření chladicího systému"
+                "name": "Povolení chlazení"
             },
             "defrost_end_flow_okay": {
-                "name": "Odtok odmrazování"
+                "name": "Konec odmrazování / tlak solanky / průtok OK"
             },
             "motor_protection": {
                 "name": "Ochrana motoru"
@@ -69,7 +69,7 @@
                 "name": "Vzdálená údržba"
             },
             "efficiency_pump": {
-                "name": "Účinnost čerpadla"
+                "name": "Úsporné čerpadlo"
             },
             "electrical_power_limitation_switch": {
                 "name": "Omezení výkonu"
@@ -99,13 +99,13 @@
                 "name": "Chlazení"
             },
             "pump_vent_hup": {
-                "name": "Odvětrávání HUP"
+                "name": "Odvzdušnění HUP"
             },
             "pump_vent_zup": {
-                "name": "Odvětrávání ZUP"
+                "name": "Odvzdušnění ZUP"
             },
             "pump_vent_active": {
-                "name": "Odvětrávání aktivní"
+                "name": "Odvzdušnění aktivní"
             }
         },
         "update": {
@@ -187,13 +187,13 @@
                 "name": "Noční redukce topné křivky"
             },
             "dhw_target_temperature": {
-                "name": "požadovaná teplota TUV"
+                "name": "Požadovaná teplota TUV"
             },
             "dhw_target_temperature_coverage": {
-                "name": "požadovaná teplota TUV (krytí TČ)"
+                "name": "Požadovaná teplota TUV (krytí TČ)"
             },
             "dhw_thermal_desinfection_target": {
-                "name": "požadovaná teplota termální dezinfekce TUV"
+                "name": "Požadovaná teplota termické dezinfekce TUV"
             },
             "solar_pump_max_temperature_collector": {
                 "name": "Maximální teplota kolektoru"
@@ -223,22 +223,22 @@
                 "name": "Hystereze regulátoru vytápění"
             },
             "heating_night_lowering_to_temperature": {
-                "name": "Snížení teploty na noc"
+                "name": "Noční útlum do venkovní teploty"
             },
             "efficiency_pump_nominal_voltage": {
-                "name": "Nominální napětí účinného čerpadla"
+                "name": "Jmenovité napětí úsporného čerpadla"
             },
             "efficiency_pump_nominal_percentage": {
-                "name": "Nominální procento účinného čerpadla"
+                "name": "Jmenovité procento úsporného čerpadla"
             },
             "efficiency_pump_minimal_voltage": {
-                "name": "Minimální napětí účinného čerpadla"
+                "name": "Minimální napětí úsporného čerpadla"
             },
             "efficiency_pump_minimal_percentage": {
-                "name": "Minimální procento účinného čerpadla"
+                "name": "Minimální procento úsporného čerpadla"
             },
             "cooling_threshold_temperature": {
-                "name": "Minimální teplota pro chlazení"
+                "name": "Minimální venkovní teplota pro chlazení"
             },
             "cooling_start_delay_hours": {
                 "name": "Zpoždění začátku chlazení"
@@ -262,19 +262,19 @@
                 "name": "Minimální vstupní teplota zdroje tepla"
             },
             "heating_flow_out_temperature_target": {
-                "name": "Manuální cílová teplota výstupní vody"
+                "name": "Ruční požadovaná teplota zpátečky"
             },
             "pump_vent_timer_h": {
                 "name": "Doba provozu odvzdušňování"
             },
             "dhw_manual_frequency": {
-                "name": "DHW extra frekvence"
+                "name": "Cílová frekvence TUV"
             },
             "extra_dhw_target_temperature": {
-                "name": "Extra Warmwasser Solltemperatur"
+                "name": "Požadovaná teplota extra TUV"
             },
             "extra_dhw_duration": {
-                "name": "Extra Warmwasser Dauer"
+                "name": "Doba trvání extra TUV"
             },
             "smart_grid_heating_reduction": {
                 "name": "Smart Grid snížení vytápění"
@@ -292,7 +292,7 @@
                 "state": {
                     "heating": "Vytápění",
                     "hot_water": "Ohřev TUV",
-                    "swimming_pool_solar": "Bazén / Solární",
+                    "swimming_pool_solar": "Bazén / Solár",
                     "evu": "Blokace HDO",
                     "defrost": "Odmrazování",
                     "heating_external_source": "Vytápění z externího zdroje",
@@ -318,19 +318,19 @@
                     "702": "Nízkotlakový zámek - RESET automaticky",
                     "703": "Ochrana proti mrazu\nProsím, volejte technika",
                     "704": "Porucha horkého plynu\n Reset automaticky za hh:mm",
-                    "705": "Ochrana ventilátoru motoru\nProsím, volejte technika",
+                    "705": "Ochrana motoru ventilátoru\nProsím, volejte technika",
                     "706": "Ochrana motoru oběhového čerpadla\nProsím, volejte technika",
                     "707": "Kódování tepelného čerpadla\nProsím, volejte technika",
                     "708": "Snímač zpátečky\nProsím, volejte technika",
-                    "709": "Snímač průtoku\nProsím, volejte technika",
+                    "709": "Snímač přívodu\nProsím, volejte technika",
                     "710": "Snímač horkého plynu\nProsím, volejte technika",
                     "711": "Snímač venkovní teploty\nProsím, volejte technika",
                     "712": "Snímač TUV\nProsím, volejte technika",
-                    "713": "Snímač zdroje tepla - Zapnuto\nProsím, volejte technika",
+                    "713": "Snímač zdroje tepla - vstup\nProsím, volejte technika",
                     "714": "Horký plyn pro ohřev vody - Reset automaticky za hh:mm",
                     "715": "Vypnutí vysokého tlaku - RESET automaticky",
                     "716": "Porucha vysokého tlaku\nProsím, volejte technika",
-                    "717": "Průtokový snímač tepla\nProsím, volejte technika",
+                    "717": "Průtok zdroje tepla\nProsím, volejte technika",
                     "718": "Max. venkovní teplota - RESET automaticky za hh:mm",
                     "719": "Min. venkovní teplota - RESET automaticky za hh:mm",
                     "720": "Teplota zdroje tepla - RESET automaticky za hh:mm",
@@ -340,10 +340,10 @@
                     "724": "Rozdíl teploty odmrazování\nProsím, volejte technika",
                     "725": "Chyba v systému ohřevu vody\nProsím, volejte technika",
                     "726": "Snímač směšovacího okruhu 1\nProsím, volejte technika",
-                    "727": "Tlak roztoku\nProsím, volejte technika",
-                    "728": "Snímač vypnutí zdroje tepla\nProsím, volejte technika",
+                    "727": "Tlak solanky\nProsím, volejte technika",
+                    "728": "Snímač zdroje tepla - výstup\nProsím, volejte technika",
                     "729": "Chyba fáze\nProsím, volejte technika",
-                    "730": "Výkon vytápění\nProsím, volejte technika",
+                    "730": "Nedostatečný výkon programu vysoušení potěru\nProsím, volejte technika",
                     "732": "Porucha chlazení\nProsím, volejte technika",
                     "733": "Porucha anody\nProsím, volejte technika",
                     "734": "Porucha anody\nProsím, volejte technika",
@@ -356,13 +356,13 @@
                     "752": "Chyba monitorování průtoku",
                     "755": "Ztráta spojení se Slave čerpadlem\nProsím, volejte technika",
                     "756": "Ztráta spojení s Master čerpadlem\nProsím, volejte technika",
-                    "757": "Porucha nízkého tlaku u ohřívače vody",
+                    "757": "Porucha nízkého tlaku u zařízení W/W",
                     "758": "Porucha odmrazování",
                     "759": "Zpráva o termální dezinfekci",
                     "760": "Porucha odmrazování",
                     "761": "Přerušené LIN spojení",
-                    "762": "Snímač sacího kompresoru",
-                    "763": "Snímač sacího výparníku",
+                    "762": "Snímač sání kompresoru",
+                    "763": "Snímač sání výparníku",
                     "764": "Snímač ohřevu kompresoru",
                     "765": "Přehřátí",
                     "766": "Hranice použití kompresoru",
@@ -385,7 +385,7 @@
                     "783": "Komunikace SEC-Inverter",
                     "784": "VSS uzamčeno",
                     "785": "Porucha desky SEC",
-                    "786": "Komunikace SEC-Inverter",
+                    "786": "Komunikace SEC-HZ/IO",
                     "787": "Výstraha VD",
                     "788": "Závažná chyba měniče",
                     "789": "LIN/Kódování není k dispozici",
@@ -427,60 +427,60 @@
                         "state": {
                             "701": "Nízkotlakový přepínač v chladicím okruhu reagoval vícekrát (LW) nebo déle než 20 sekund (SW).",
                             "702": "Pouze u L/W zařízení možné: Nízký tlak v chladicím okruhu reagoval. Po určité době automatický restart tepelného čerpadla.",
-                            "703": "Pouze u L/W zařízení možné: Pokud tepelné čerpadlo běží a teplota v předstihu je menší než 5 °C, rozpoznáno jako ochrana proti mrazu.",
+                            "703": "Pouze u L/W zařízení možné: Pokud tepelné čerpadlo běží a teplota přívodu je menší než 5 °C, rozpoznáno jako ochrana proti mrazu.",
                             "704": "Překročena maximální teplota v horkém plynovém okruhu. Automatický restart tepelného čerpadla za hh:mm.",
-                            "705": "Pouze u L/W zařízení možné: Spuštěn ochranný ventilátoru motoru.",
-                            "706": "Pouze u S/W a W/W zařízení možné: Spuštěna ochrana čerpadla solanky nebo studené vody nebo kompresoru.",
+                            "705": "Pouze u L/W zařízení možné: Zareagovala ochrana motoru ventilátoru.",
+                            "706": "Pouze u S/W a W/W zařízení možné: Zareagovala ochrana motoru oběhového čerpadla solanky nebo studniční vody nebo kompresoru.",
                             "707": "Přerušení nebo zkrat v kódovacím mostu v tepelném čerpadle po prvním spuštění.",
-                            "708": "Přerušení nebo zkrat v snímači zpátečky.",
-                            "709": "Přerušení nebo zkrat v snímači předehřátí.\nŽádné vypnutí poruchy u S/W a W/W zařízení.",
-                            "710": "Přerušení nebo zkrat v snímači horkého plynu v chladicím okruhu.",
-                            "711": "Přerušení nebo zkrat v snímači venkovní teploty.\nŽádné vypnutí poruchy. Konstantní hodnota na -5 °C.",
-                            "712": "Přerušení nebo zkrat v snímači teplé vody.\nŽádné vypnutí poruchy.",
-                            "713": "Přerušení nebo zkrat v snímači teplého zdroje (Vstup).",
+                            "708": "Přerušení nebo zkrat ve snímači zpátečky.",
+                            "709": "Přerušení nebo zkrat ve snímači přívodu.\nŽádné vypnutí poruchy u S/W a W/W zařízení.",
+                            "710": "Přerušení nebo zkrat ve snímači horkého plynu v chladicím okruhu.",
+                            "711": "Přerušení nebo zkrat ve snímači venkovní teploty.\nŽádné vypnutí poruchy. Konstantní hodnota na -5 °C.",
+                            "712": "Přerušení nebo zkrat ve snímači teplé vody.\nŽádné vypnutí poruchy.",
+                            "713": "Přerušení nebo zkrat ve snímači zdroje tepla (vstup).",
                             "714": "Tepelná hranice použití tepelného čerpadla překročena.\nPříprava teplé vody je uzamčena po hh:mm.",
                             "715": "Vysokotlakový přepínač v chladicím okruhu reagoval. Po určité době automatický restart tepelného čerpadla.",
                             "716": "Vysokotlakový přepínač v chladicím okruhu reagoval opakovaně.",
                             "717": "Průtokový spínač u W/W zařízení reagoval během předplachovací doby nebo provozu.",
                             "718": "Pouze u L/W zařízení možné: Venkovní teplota překročila povolenou maximální hodnotu.",
                             "719": "Pouze u L/W zařízení možné: Venkovní teplota klesla pod povolenou minimální hodnotu.",
-                            "720": "Pouze u S/W a W/W zařízení možné: Teplota na výstupu z parníku několikrát klesla pod bezpečnostní hodnotu. Automatický restart tepelného čerpadla po hh:mm.",
+                            "720": "Pouze u S/W a W/W zařízení možné: Teplota na výstupu z výparníku na straně zdroje tepla několikrát klesla pod bezpečnostní hodnotu. Automatický restart tepelného čerpadla po hh:mm.",
                             "721": "Nízkotlakový přepínač v chladicím okruhu reagoval. Po určité době automatický restart tepelného čerpadla (SW a WW).",
                             "722": "Teplotní diference při topné činnosti je negativní (=chybné).",
                             "723": "Teplotní diference při ohřevu teplé vody je negativní (=chybné).",
                             "724": "Teplotní diference v topné smyčce během odmrazování > 15 K (nebezpečí mrazu).",
                             "725": "Porucha ohřevu teplé vody, požadovaná teplota zásobníku je podstatně nižší.",
-                            "726": "Přerušení nebo zkrat v snímači směšovací smyčky 1.",
-                            "727": "Nízkotlakový přepínač solanky reagoval během předplachovací doby nebo provozu.",
-                            "728": "Přerušení nebo zkrat v snímači vypnutí teplého zdroje.",
+                            "726": "Přerušení nebo zkrat ve snímači směšovacího okruhu.",
+                            "727": "Tlakový spínač solanky reagoval během předplachovací doby nebo provozu.",
+                            "728": "Přerušení nebo zkrat ve snímači zdroje tepla na výstupu.",
                             "729": "Kompresor bez výkonu po zapnutí.",
-                            "730": "Program vyhřívání nedokázal dosáhnout teplotní úrovně VZ v daném časovém intervalu. Program vyhřívání pokračuje.",
+                            "730": "Program vysoušení potěru nedokázal dosáhnout stupně teploty přívodu v daném časovém intervalu. Program vysoušení potěru pokračuje.",
                             "732": "Topná voda byla několikrát pod 16 °C.",
-                            "733": "Vstupní signál zámku cizího proudu reagoval.",
+                            "733": "Zareagoval poruchový vstup anody s cizím proudem.",
                             "734": "Chyba 733 trvá déle než dva týdny a ohřev teplé vody je uzamčen.",
                             "735": "Pouze s vestavěnou deskou Comfort-/rozšířením možné: Přerušení nebo zkrat ve snímači externího zdroje energie.",
                             "736": "Pouze s vestavěnou deskou Comfort-/rozšířením možné: Přerušení nebo zkrat ve snímači solárního kolektoru.",
                             "737": "Pouze s vestavěnou deskou Comfort-/rozšířením možné: Přerušení nebo zkrat ve snímači solární nádrže.",
                             "738": "Pouze s vestavěnou deskou Comfort-/rozšířením možné: Přerušení nebo zkrat ve snímači směšovací smyčky 2.",
-                            "750": "Přerušení nebo zkrat ve snímači externího zpátečky.",
+                            "750": "Přerušení nebo zkrat ve snímači externí zpátečky.",
                             "751": "Fázové relé reagovalo.",
                             "752": "Fázové relé nebo průtokový spínač reagoval.",
                             "755": "Slave neodpovídá déle než 5 minut.",
                             "756": "Master neodpovídá déle než 5 minut.",
-                            "757": "Nízkotlakový přepínač u zařízení s ohřevem vody reagoval vícekrát nebo déle než 20 sekund.",
-                            "758": "Odmrazování bylo 5krát v řadě ukončeno kvůli příliš nízké teplotě předstihu.",
+                            "757": "Nízkotlakový přepínač u zařízení W/W reagoval vícekrát nebo déle než 20 sekund.",
+                            "758": "Odmrazování bylo 5krát v řadě ukončeno kvůli příliš nízké teplotě přívodu.",
                             "759": "Termální dezinfekce nemohla být provedena správně 3krát v řadě.",
                             "760": "Odmrazování bylo 5krát v řadě ukončeno po maximální době (silný vítr narazil na výparník).",
                             "761": "LIN-Time out",
-                            "762": "Chyba snímače sacího kompresoru.",
-                            "763": "Chyba snímače sacího výparníku.",
+                            "762": "Chyba snímače sání kompresoru.",
+                            "763": "Chyba snímače sání výparníku.",
                             "764": "Chyba snímače ohřevu kompresoru.",
                             "765": "Přehřátí trvající déle než 5 minut pod 2K.",
                             "766": "Provoz 5 minut mimo rozsah použití kompresoru.",
                             "767": "STB ohřívače na SEC bylo aktivováno.",
-                            "770": "Přehřátí trvající déle než dlouhou dobu pod mezní hodnotou.",
-                            "771": "Přehřátí trvající déle než dlouhou dobu nad mezní hodnotou.",
-                            "776": "Kompresor pracuje déle než dlouhou dobu mimo své meze použití.",
+                            "770": "Přehřátí je po delší dobu pod mezní hodnotou.",
+                            "771": "Přehřátí je po delší dobu nad mezní hodnotou.",
+                            "776": "Kompresor pracuje po delší dobu mimo své meze použití.",
                             "777": "Expanzní ventil je vadný.",
                             "778": "Snímač nízkého tlaku je vadný.",
                             "779": "Snímač vysokého tlaku je vadný.",
@@ -496,7 +496,7 @@
                             "789": "Ovládací panel nemohl detekovat žádné kódování. Buď je přerušeno LIN spojení, nebo odpor kódování není rozpoznán.",
                             "790": "Chyba ve zdroji napájení Inverteru / Kompresoru.",
                             "791": "Deska SEC není delší dobu dostupná. 791 se spustí, pokud byla nalezena deska HZIO (bez samostatného kódování), ale není na ní rozpoznána žádná deska SEC.",
-                            "792": "Nelze najít žádný základní panel a žádná konfigurace.",
+                            "792": "Nelze najít žádnou základní desku ani žádnou jinou konfiguraci.",
                             "793": "Chyba teploty v Inverteru.",
                             "minus_1": "Neznámá chyba",
                             "731": "Teplota potřebná pro termální dezinfekci nebyla dosažena v nastaveném časovém intervalu.",
@@ -522,33 +522,33 @@
                             "701": "Kontrola tepelného čerpadla na únik, spínače tlaku, odmrazování a minimální teplotu vzduchu.",
                             "702": "Kontrola tepelného čerpadla na únik, spínače tlaku, odmrazování a minimální teplotu vzduchu.",
                             "703": "Kontrola výkonu tepelného čerpadla, odmrazovacího ventilu a topného systému.",
-                            "704": "Kontrola množství chladiva, výparu, přehřátí předehřátého, návratového proudu a minimální teploty vody.",
+                            "704": "Kontrola množství chladiva, vypařování, přehřátí, přívodu, zpátečky a minimální teploty zdroje tepla.",
                             "705": "Kontrola ventilátoru.",
                             "706": "Kontrola nastavených hodnot, kompresoru, BOSUP.",
-                            "707": "Kontrola odporu kódování v tepelném čerpadle, konektoru a připojovacím vedení.",
-                            "708": "Kontrola zpětného chladiče, konektoru a připojovacím vedení.",
-                            "709": "Kontrola předehřívače, konektoru a připojovacím vedení.",
-                            "710": "Kontrola čidla horkého plynu, konektoru a připojovacím vedení.",
-                            "711": "Kontrola čidla venkovní teploty, konektoru a připojovacím vedení.",
-                            "712": "Kontrola čidla teplé vody, konektoru a připojovacím vedení.",
-                            "713": "Kontrola čidla zdroje tepla, konektoru a připojovacím vedení.",
+                            "707": "Kontrola odporu kódování v tepelném čerpadle, konektoru a připojovacího vedení.",
+                            "708": "Kontrola čidla zpátečky, konektoru a připojovacího vedení.",
+                            "709": "Kontrola čidla přívodu, konektoru a připojovacího vedení.",
+                            "710": "Kontrola čidla horkého plynu, konektoru a připojovacího vedení.",
+                            "711": "Kontrola čidla venkovní teploty, konektoru a připojovacího vedení.",
+                            "712": "Kontrola čidla teplé vody, konektoru a připojovacího vedení.",
+                            "713": "Kontrola čidla zdroje tepla, konektoru a připojovacího vedení.",
                             "714": "Kontrola průtoku teplé vody, výměníku tepla, teploty teplé vody a oběhového čerpadla teplé vody.",
-                            "715": "Kontrola průtoku teplé vody, odtokového potrubí, teploty a kondenzace.",
-                            "716": "Kontrola průtoku teplé vody, odtokového potrubí, teploty a kondenzace.",
-                            "717": "Kontrola průtoku, spínače bodu rosy, filtru, volného vzduchu.",
+                            "715": "Kontrola průtoku topné vody, přepouštěcího ventilu, teploty a kondenzace.",
+                            "716": "Kontrola průtoku topné vody, přepouštěcího ventilu, teploty a kondenzace.",
+                            "717": "Kontrola průtoku, spínacího bodu DFS, filtru, odvzdušnění.",
                             "718": "Kontrola venkovní teploty a nastavené hodnoty.",
                             "719": "Kontrola venkovní teploty a nastavené hodnoty.",
-                            "720": "Kontrola průtoku, filtru, volného vzduchu, teploty.",
-                            "721": "Kontrola spínače tlaku, průtoku strany WQ.",
-                            "722": "Kontrola funkce a umístění čidel před a za odběrem.",
-                            "723": "Kontrola funkce a umístění čidel před a za odběrem.",
-                            "724": "Kontrola funkce a umístění čidel před a za odběrem, výkonu HUP, přepadu a topných okruhů.",
+                            "720": "Kontrola průtoku, filtru, odvzdušnění, teploty.",
+                            "721": "Kontrola spínacího bodu tlakového spínače, průtoku na straně zdroje tepla.",
+                            "722": "Kontrola funkce a umístění čidel přívodu a zpátečky.",
+                            "723": "Kontrola funkce a umístění čidel přívodu a zpátečky.",
+                            "724": "Kontrola funkce a umístění čidel přívodu a zpátečky, výkonu HUP, přepouštěcího ventilu a topných okruhů.",
                             "725": "Kontrola oběhového čerpadla teplé vody, plnění zásobníku, uzávěrky a trojcestného ventilu. Odvzdušnění topné vody a teplé vody.",
-                            "726": "Kontrola čidla míchacího okruhu, konektoru a připojovacím vedení.",
-                            "727": "Kontrola tlaku solárního kolektoru a tlakového spínače solárního kolektoru.",
-                            "728": "Kontrola čidla zdroje tepla, konektoru a připojovacím vedení.",
-                            "729": "Kontrola otáček a kompresoru.",
-                            "730": "Kontrola spotřeby výkonu během ohřevu.",
+                            "726": "Kontrola čidla směšovacího okruhu, konektoru a připojovacího vedení.",
+                            "727": "Kontrola tlaku solanky a tlakového spínače solanky.",
+                            "728": "Kontrola čidla zdroje tepla, konektoru a připojovacího vedení.",
+                            "729": "Kontrola točivého pole a kompresoru.",
+                            "730": "Kontrola potřeby výkonu během vysoušení potěru.",
                             "732": "Kontrola směšovače a oběhového čerpadla pro vytápění.",
                             "733": "Kontrola připojovacího vedení anody a potenciostatu. Naplnění zásobníku teplé vody.",
                             "734": "Dočasné potvrzení chyby pro obnovení přípravy teplé vody. Opravte chybu 733.",
@@ -556,21 +556,21 @@
                             "736": "Kontrola čidla solárního kolektoru, konektoru a připojovacího vedení.",
                             "737": "Kontrola čidla solárního zásobníku, konektoru a připojovacího vedení.",
                             "738": "Kontrola čidla směšovacího okruhu 2, konektoru a připojovacího vedení.",
-                            "750": "Kontrola externího zpětného chladiče, konektoru a připojovacího vedení.",
-                            "751": "Kontrola otáček a relé pořadí fází.",
+                            "750": "Kontrola čidla externí zpátečky, konektoru a připojovacího vedení.",
+                            "751": "Kontrola točivého pole a relé pořadí fází.",
                             "752": "Viz chyby č. 751 a č. 717.",
                             "755": "Kontrola síťového připojení, přepínače a IP adres. Případně znovu spusťte hledání tepelného čerpadla.",
                             "756": "Kontrola síťového připojení, přepínače a IP adres. Případně znovu spusťte hledání tepelného čerpadla.",
                             "757": "Při třikrát opakovaném výskytu této poruchy může být zařízení odemčeno pouze autorizovaným servisním personálem!",
-                            "758": "Kontrola průtoku a čidla předehřátého.",
+                            "758": "Kontrola průtoku a čidla přívodu.",
                             "759": "Kontrola nastavení druhého zdroje tepla a bezpečnostního teplotního omezovače.",
                             "760": "Ochrana ventilátoru a výparníku před silným větrem.",
                             "761": "Kontrola kabelu/kontaktu.",
                             "762": "Kontrola čidla, případně jeho výměna.",
                             "763": "Kontrola čidla, případně jeho výměna.",
                             "764": "Kontrola čidla, případně jeho výměna.",
-                            "765": "Při prvním zapnutí. Kontrola otáček, jinak kontaktujte servis.",
-                            "766": "Kontrola otáček.",
+                            "765": "Při prvním zapnutí: kontrola točivého pole, jinak kontaktujte servis.",
+                            "766": "Kontrola točivého pole.",
                             "767": "Kontrola topného tělesa a znovu zasunutí pojistky.",
                             "770": "Kontrola teplotního čidla, tlakového snímače a expanzního ventilu.",
                             "771": "Kontrola teplotního čidla, tlakového snímače, naplnění a expanzního ventilu.",
@@ -599,7 +599,7 @@
                             "739": "Kontrola čidla „směšovací okruh 3“, konektoru a propojovacího vedení.",
                             "794": "Kontrola napájení invertoru.",
                             "795": "Kontrola napájení invertoru.",
-                            "796": "Případ 1: kontrola invertoru. Odstranění poruchy. Případ 2: kontrola průtoku topné vody, přepadu, čidla teploty na výstupu a čidla vysokého tlaku. Odstranění poruchy. Případ 3: nutné ruční vypnutí a opětovné zajištění.",
+                            "796": "Případ 1: kontrola invertoru. Odstranění poruchy. Případ 2: kontrola průtoku topné vody, přepadu, čidla teploty přívodu a čidla vysokého tlaku. Odstranění poruchy. Případ 3: nutné ruční vypnutí a opětovné zapnutí jističe.",
                             "798": "Kontrola kabeláže ModBus ventilátoru.",
                             "799": "Kontrola kabeláže ModBus desky ASB.",
                             "800": "Odebrání energie ze zásobníku desuperheateru. Jakmile teplota klesne pod 80 °C, lze zařízení znovu spustit.",
@@ -652,7 +652,7 @@
                     "24": "LPC",
                     "25": "Restart",
                     "26": "Maximální zvýšení teploty zpátečky",
-                    "27": "Maximální teplota výstupu"
+                    "27": "Maximální teplota přívodu"
                 },
                 "state_attributes": {
                     "timestamp": {
@@ -688,7 +688,7 @@
                             "24": "LPC",
                             "25": "Restart",
                             "26": "Maximální zvýšení teploty zpátečky",
-                            "27": "Maximální teplota výstupu"
+                            "27": "Maximální teplota přívodu"
                         }
                     },
                     "timestamp_1": {
@@ -724,14 +724,14 @@
                             "24": "LPC",
                             "25": "Restart",
                             "26": "Maximální zvýšení teploty zpátečky",
-                            "27": "Maximální teplota výstupu"
+                            "27": "Maximální teplota přívodu"
                         }
                     },
                     "timestamp_2": {
                         "name": "Předpředposlední časový okamžik"
                     },
                     "code_3": {
-                        "name": "Třetí předposlední důvod vypnutí",
+                        "name": "Čtvrté vypnutí od konce",
                         "state": {
                             "0": "Porucha tepelného čerpadla",
                             "1": "Porucha zařízení",
@@ -760,14 +760,14 @@
                             "24": "LPC",
                             "25": "Restart",
                             "26": "Maximální zvýšení teploty zpátečky",
-                            "27": "Maximální teplota výstupu"
+                            "27": "Maximální teplota přívodu"
                         }
                     },
                     "timestamp_3": {
-                        "name": "Čtvrtý předposlední časový okamžik"
+                        "name": "Čtvrtý časový okamžik od konce"
                     },
                     "code_4": {
-                        "name": "Páté předposlední vypnutí",
+                        "name": "Páté vypnutí od konce",
                         "state": {
                             "0": "Porucha tepelného čerpadla",
                             "1": "Porucha zařízení",
@@ -796,11 +796,11 @@
                             "24": "LPC",
                             "25": "Restart",
                             "26": "Maximální zvýšení teploty zpátečky",
-                            "27": "Maximální teplota výstupu"
+                            "27": "Maximální teplota přívodu"
                         }
                     },
                     "timestamp_4": {
-                        "name": "Pátý předposlední časový okamžik"
+                        "name": "Pátý časový okamžik od konce"
                     }
                 }
             },
@@ -812,7 +812,7 @@
                     "heatpump_coming": "Tepelné čerpadlo se spouští",
                     "heatpump_shutdown": "Tepelné čerpadlo vypíná",
                     "errorcode_slot_0": "Porucha",
-                    "pump_forerun": "Předehřev čerpadla",
+                    "pump_forerun": "Předběh čerpadla",
                     "defrost": "Odmrazování",
                     "waiting_on_lin_connection": "Čekání na připojení LIN",
                     "compressor_heating_up": "Kompresor se zahřívá",
@@ -834,16 +834,16 @@
                     "heating": "vytápění",
                     "defrost": "odmrazování",
                     "cooling": "chlazení",
-                    "pump_forerun": "předehřev čerpadla",
+                    "pump_forerun": "předběh čerpadla",
                     "thermal_desinfection": "tepelná dezinfekce",
-                    "swimming_pool_solar": "bazén/soláry",
+                    "swimming_pool_solar": "bazén/solár",
                     "no_request": "žádný požadavek",
                     "cycle_lock": "blokování cyklu",
                     "lock_time": "čas blokace",
                     "domestic_water": "nahřívání TUV",
                     "flow_monitoring": "kontrola průtoku",
                     "grid_switch_on_delay": "zpoždění při zapnutí sítě",
-                    "info_bake_out_program": "informace z programu pečení",
+                    "info_bake_out_program": "informace z programu vysoušení potěru",
                     "heating_external_energy_source": "ohřev z externího zdroje energie",
                     "domestic_water_external_energy_source": "TUV z externího zdroje energie",
                     "second_heat_generator_1_active": "druhý generátor tepla 1 aktivní",
@@ -854,7 +854,7 @@
                 }
             },
             "heat_source_input_temperature": {
-                "name": "Teplota vstupu vytápění"
+                "name": "Teplota na vstupu zdroje tepla"
             },
             "outdoor_temperature": {
                 "name": "Venkovní teplota"
@@ -887,19 +887,19 @@
                 "name": "Teplota horkého plynu"
             },
             "suction_compressor_temperature": {
-                "name": "Teplota sacího kompresoru"
+                "name": "Teplota sání kompresoru"
             },
             "suction_evaporator_temperature": {
-                "name": "Teplota sacího vypařovače"
+                "name": "Teplota sání výparníku"
             },
             "compressor_heating_temperature": {
                 "name": "Teplota ohřevu kompresoru"
             },
             "overheating_temperature": {
-                "name": "Přetápěcí teplota"
+                "name": "Přehřátí"
             },
             "overheating_target_temperature": {
-                "name": "požadovaná přetápěcí teplota"
+                "name": "Požadované přehřátí"
             },
             "high_pressure": {
                 "name": "Vysoký tlak"
@@ -920,7 +920,7 @@
                 "name": "Analogový výstup 2"
             },
             "current_heat_output": {
-                "name": "Aktuální výkon"
+                "name": "Aktuální tepelný výkon"
             },
             "current_power_consumption": {
                 "name": "Aktuální spotřeba energie"
@@ -946,7 +946,7 @@
                 "name": "Množství tepla dodatečného zdroje"
             },
             "heat_source_output_temperature": {
-                "name": "Teplota výstupu tepla"
+                "name": "Teplota na výstupu zdroje tepla"
             },
             "pump_frequency": {
                 "name": "Frekvence kompresoru"
@@ -976,7 +976,7 @@
                 "name": "Teplota kapalinového potrubí TFL2"
             },
             "flow_in_temperature_target": {
-                "name": "Požadovaná teplota vstupu"
+                "name": "Požadovaná teplota přívodu"
             },
             "dhw_temperature": {
                 "name": "Teplota TUV"
@@ -997,7 +997,7 @@
                 "name": "COP"
             },
             "flow_in_temperature": {
-                "name": "Teplota vstupu"
+                "name": "Teplota přívodu"
             },
             "flow_in_circuit1_temperature": {
                 "name": "Teplota přívodu"
@@ -1021,7 +1021,7 @@
                 "name": "Teplota zpátečky"
             },
             "flow_out_temperature_target": {
-                "name": "požadovaná teplota zpátečky"
+                "name": "Požadovaná teplota zpátečky"
             },
             "operation_hours_heating": {
                 "name": "Hodiny provozu topení"
@@ -1045,13 +1045,13 @@
                 "name": "Množství tepla kompresor 2"
             },
             "heat_amount_flow_rate": {
-                "name": "Množství tepla"
+                "name": "Průtok topného okruhu"
             },
             "heat_source_flow_rate": {
-                "name": "Průtok zdroje vytápění"
+                "name": "Průtok zdroje tepla"
             },
             "heat_source_flow_rate_estimated": {
-                "name": "Průtok zdroje vytápění (odhad)"
+                "name": "Průtok zdroje tepla (odhad)"
             },
             "heat_energy_input": {
                 "name": "Spotřebovaná energie pro topení"
@@ -1060,7 +1060,7 @@
                 "name": "COP"
             },
             "flow_out_temperature_external": {
-                "name": "Teplota vnějšího zpátečky"
+                "name": "Teplota externí zpátečky"
             },
             "solar_collector_temperature": {
                 "name": "Teplota kolektoru"
@@ -1087,7 +1087,7 @@
                 "name": "Teplota termostatu místnosti"
             },
             "room_thermostat_temperature_target": {
-                "name": "požadovaná teplota termostatu místnosti"
+                "name": "Požadovaná teplota termostatu místnosti"
             },
             "room_thermostat_type": {
                 "name": "Typ pokojového termostatu",
@@ -1578,9 +1578,9 @@
                 "description": "Zjištěná zařízení již nakonfigurována: {configured}",
                 "data": {
                     "host": "Host",
-                    "port": "Network Port",
-                    "timeout": "Network socket timeout (Sec.)",
-                    "max_data_length": "Max data package length"
+                    "port": "Síťový port",
+                    "timeout": "Časový limit síťového socketu (s)",
+                    "max_data_length": "Maximální délka datového paketu"
                 },
                 "data_description": {
                     "host": "Název hostitele nebo IP adresa",
@@ -1633,7 +1633,7 @@
                     "ha_sensor_indoor_temperature": "Termostat pro řízení vytápění je vytvořen v Home Assistant. Skutečná teplota je nastavena senzorem Home Assistant.\nPokud je Luxtronik připojen k hardwarovému pokojovému termostatu, ponechte toto pole prázdné.",
                     "ha_sensor_current_power_consumption": "Pokud je vestavěné měření aktuální spotřeby energie tepelného čerpadla nepřesné, lze pro výpočty COP (vytápění/TUV) místo toho použít externí senzor výkonu Home Assistant (např. chytrou zásuvku). Toto nezmění hodnotu zobrazovanou samotným senzorem aktuální spotřeby energie.\nPonechte prázdné pro použití vestavěného měření tepelného čerpadla.",
                     "update_interval": "Jak často se má tepelné čerpadlo dotazovat na nová data.",
-                    "rbe_calculated_room_target": "Cíl termostatu vytápění se stane teplotou místnosti. Home Assistant upravuje korekci topné křivky (Teplota +/-) tak, aby se tepelné čerpadlo chovalo, jako by byl kolečko RBE nastaven na tento cíl. Cíl se smí od kolečka RBE lišit nejvýše o 5 K dělené faktorem vlivu prostorové teploty. Vlastní útlumový program RBE je přepsán. Tepelné čerpadlo reguluje podle vlastního měření teploty místnosti v RBE: výše zvolený senzor vnitřní teploty se pouze zobrazuje na kartě a pro tuto funkci se nepoužívá."
+                    "rbe_calculated_room_target": "Cíl termostatu vytápění se stane teplotou místnosti. Home Assistant upravuje korekci topné křivky (Teplota +/-) tak, aby se tepelné čerpadlo chovalo, jako by bylo kolečko RBE nastaveno na tento cíl. Cíl se smí od kolečka RBE lišit nejvýše o 5 K dělené faktorem vlivu prostorové teploty. Vlastní útlumový program RBE je přepsán. Tepelné čerpadlo reguluje podle vlastního měření teploty místnosti v RBE: výše zvolený senzor vnitřní teploty se pouze zobrazuje na kartě a pro tuto funkci se nepoužívá."
                 },
                 "sections": {
                     "timer_schedules": {
@@ -1673,7 +1673,7 @@
             "message": "Za posledních sedm dnů nebyla nalezena použitelná historie provozního stavu. Plán EVU nebyl změněn."
         },
         "readonly_firmware": {
-            "message": "Zápis je zablokován: firmware Luxtronik {firmware} při příkazech zápisu zhavaruje řídicí jednotku, proto je integrace pouze pro čtení"
+            "message": "Zápis je zablokován: firmware Luxtronik {firmware} způsobuje při příkazech zápisu pád řídicí jednotky, proto je integrace pouze pro čtení"
         },
         "invalid_parameter_name": {
             "message": "Neplatný název parametru: {parameter}"
@@ -1724,7 +1724,7 @@
     "issues": {
         "readonly_firmware": {
             "title": "Integrace Luxtronik je pouze pro čtení (vadný firmware)",
-            "description": "Tepelné čerpadlo hlásí firmware **{firmware}**. Verze firmwaru V1.90.0 a V2.90.0 mají kritickou chybu: každý příkaz zápisu na portu 8889 zhavaruje celé řízení Luxtronik ([hlášení]({forum_url})).\n\nPro ochranu tepelného čerpadla je integrace **pouze pro čtení**: všechny zápisy (přepínače, čísla, výběry, klima, ohřev vody, časové plány, služby) jsou blokovány. Senzory fungují dál.\n\nVerze firmwaru V1.90.1 a V2.90.1 tuto chybu opravují. Aktualizujte řídicí jednotku na opravené vydání její vlastní řady (V1.90.1 u V1.x, V2.90.1 u V2.x) a používejte pouze obraz firmwaru vlastní řady. Ovládání se automaticky znovu povolí, jakmile tepelné čerpadlo nahlásí firmware, kterého se chyba netýká."
+            "description": "Tepelné čerpadlo hlásí firmware **{firmware}**. Verze firmwaru V1.90.0 a V2.90.0 mají kritickou chybu: každý příkaz zápisu na portu 8889 způsobí pád celého řízení Luxtronik ([hlášení]({forum_url})).\n\nPro ochranu tepelného čerpadla je integrace **pouze pro čtení**: všechny zápisy (přepínače, čísla, výběry, klima, ohřev vody, časové plány, služby) jsou blokovány. Senzory fungují dál.\n\nVerze firmwaru V1.90.1 a V2.90.1 tuto chybu opravují. Aktualizujte řídicí jednotku na opravené vydání její vlastní řady (V1.90.1 u V1.x, V2.90.1 u V2.x) a používejte pouze obraz firmwaru vlastní řady. Ovládání se automaticky znovu povolí, jakmile tepelné čerpadlo nahlásí firmware, kterého se chyba netýká."
         }
     }
 }
