@@ -99,8 +99,8 @@ Click the button below to open the integration directly in HACS:
 
 ### Add your heat pump
 
-1. **Auto-discovery:** Home Assistant should automatically discover your heat pump. Check the **Settings -> Devices & Services** page and click **Configure**.
-2. **Manual Addition:** If auto-discovery fails, click **Add Integration** in the bottom right corner, search for **Luxtronik**, and enter the IP address of your heat pump manually. *(Tip: Ensure the heat pump has a static IP in your router).*
+1. **Auto-discovery:** Home Assistant can discover your heat pump by itself. It then appears under **Discovered** on the **Settings -> Devices & Services** page: click **Add** and confirm, or choose **Ignore** if you don't want it in this Home Assistant. A heat pump with a fixed IP address set on the controller itself may never appear there (see [§6 Known Limitations](#6-known-limitations)).
+2. **Manual Addition:** If the heat pump doesn't appear, click **Add Integration** in the bottom right corner and search for **Luxtronik**. This searches your network for heat pumps. If it finds none, enter the IP address manually. *(Tip: reserve a fixed IP address for the heat pump in your router.)*
 
 ### Configure the integration options (optional)
 
@@ -464,6 +464,7 @@ The integration talks to the heat pump's controller directly, over your local ne
 
 - **What the integration finds at startup is what you get.** Entities and devices are created when the integration starts. After fitting new hardware (a ventilation module, a second mixing circuit), or once a feature has run for the first time (the energy input or pool counters), **reload the integration** (Settings → Devices & Services → Luxtronik → ⋮ → Reload) to make its entities appear.
 - **Not every entity exists on every unit.** Entities that depend on hardware or firmware are only created where the controller supports them (see the note at the top of [§2](#2-using-luxtronik)). The controller's own visibility flags can't be relied on for this: they read 0 on units where the hardware is present.
+- **Auto-discovery depends on your network.** Home Assistant recognizes the heat pump by its MAC address, which it learns when the heat pump requests an IP address from your router (DHCP), from an hourly network scan that only finds devices your router's DNS has a name for, or from a router integration. With a fixed IP address set on the controller itself, the heat pump makes no such request and may never be discovered. Add it with **Add Integration** instead, or let the controller use DHCP and reserve its address in the router.
 - **A circulation pump can't be detected.** The controller only reports how its circulation output is configured, not whether a pump is connected. If you have none, disable the *Hot water circulation* device (under the DHW device).
 - **Extra DHW can't be started from this integration.** The controller only lets you start and end it over its Smart Home Interface (Modbus TCP), which this integration doesn't use. This integration does offer the *Extra DHW target temperature* and *Extra DHW duration* settings. If you need the start button, the separate community integration [Luxtronik SHI (Modbus)](https://github.com/Bankaifan/ha-luxtronik-shi) offers it (firmware V3.92.0 or later). Running both side by side hasn't been tested. If you try it, use SHI only for the extra DHW buttons and disable its other writing entities (#867).<br>
   **Note:** The Luxtronik SHI (Modbus) integration is not maintained or supported by us. Please ask any questions about it directly to [its author](https://github.com/Bankaifan/ha-luxtronik-shi/issues/new/choose).

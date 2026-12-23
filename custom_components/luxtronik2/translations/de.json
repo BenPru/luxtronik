@@ -1615,6 +1615,10 @@
                     "select_device_to_configure": "Wählen Sie das Gerät aus, das Sie konfigurieren möchten"
                 }
             },
+            "discovery_confirm": {
+                "title": "Wärmepumpe gefunden",
+                "description": "Möchten Sie {name} zu Home Assistant hinzufügen?"
+            },
             "reconfigure": {
                 "title": "Luxtronik-Verbindung neu konfigurieren",
                 "description": "Aktualisieren Sie die Verbindungseinstellungen für die Luxtronik-Wärmepumpe.",

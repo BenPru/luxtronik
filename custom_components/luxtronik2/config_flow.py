@@ -7,7 +7,11 @@ from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.components import network
-from homeassistant.config_entries import ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_DHCP,
+    ConfigEntryState,
+    ConfigFlowResult,
+)
 from homeassistant.const import (
     CONF_HOST,
     CONF_PORT,
@@ -19,6 +23,7 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import selector
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+from homeassistant.util.network import is_ip_address
 
 from .const import (
     CONF_DISABLED_ENTITY_GROUPS,
@@ -66,8 +71,9 @@ def _unsupported_core_abort(
     Home Assistant 2026.8 serializes forms with voluptuous_serialize, which
     cannot convert the probatio schemas, so any form there ends in a generic
     "Unknown error". Setup refuses the same cores with the same message.
-    DHCP discovery is left alone: it creates the entry without a form, and
-    setup then shows the message, where an aborted discovery would be silent.
+    DHCP discovery is left alone: its confirmation form has no fields to
+    convert, and setup then shows the message, where an aborted discovery
+    would be silent.
     """
     if (MAJOR_VERSION, MINOR_VERSION) >= MIN_HA_VERSION:
         return None
@@ -95,6 +101,9 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         super().__init__()
         self._all_devices: list[dict[str, Any]] = []
         self._available_devices: list[dict[str, Any]] = []
+        # Set by `async_step_dhcp` for its confirmation step.
+        self._discovered_title = ""
+        self._discovered_config: dict[str, Any] = {}
 
     def _build_config(
         self,
@@ -142,7 +151,9 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
         try:
-            await self.async_set_unique_id(serial_unique_id)
+            # A discovered heat pump waiting for confirmation holds the same
+            # unique ID. Home Assistant closes that flow once this one adds it.
+            await self.async_set_unique_id(serial_unique_id, raise_on_progress=False)
             self._abort_if_unique_id_configured()
             return None
         except AbortFlow:
@@ -201,23 +212,20 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
+    @staticmethod
+    def _entry_title_and_data(
+        config: dict[str, Any], coordinator: LuxtronikCoordinator
+    ) -> tuple[str, dict[str, Any]]:
+        manufacturer = coordinator.manufacturer or "Luxtronik"
+        title = f"{manufacturer} @ {config[CONF_HOST]}:{config[CONF_PORT]}"
+        prefix = f"luxtronik_{coordinator.unique_id}"
+        return title, {CONF_HA_SENSOR_PREFIX: prefix, **config}
+
     def _create_entry(
         self, config: dict[str, Any], coordinator: LuxtronikCoordinator
     ) -> ConfigFlowResult:
-        if CONF_HA_SENSOR_PREFIX not in config:
-            config[CONF_HA_SENSOR_PREFIX] = f"luxtronik_{coordinator.unique_id}"
-
-        if coordinator.manufacturer is not None:
-            title = (
-                f"{coordinator.manufacturer} @ {config[CONF_HOST]}:{config[CONF_PORT]}"
-            )
-        else:
-            title = f"Luxtronik @ {config[CONF_HOST]}:{config[CONF_PORT]}"
-
-        return self.async_create_entry(
-            title=title,
-            data=config,
-        )
+        title, data = self._entry_title_and_data(config, coordinator)
+        return self.async_create_entry(title=title, data=data)
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -389,12 +397,18 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 discovery_info.ip,
             )
 
-            configured_hosts = {
-                entry.data.get(CONF_HOST) for entry in self._async_current_entries()
-            }
+            configured = [
+                entry
+                for entry in self._async_current_entries()
+                if entry.data.get(CONF_HOST) == discovery_info.ip
+            ]
 
             # Check if IP is already configured
-            if discovery_info.ip in configured_hosts:
+            if configured:
+                for entry in configured:
+                    # The heat pump is back: don't wait for the next retry.
+                    if entry.state is ConfigEntryState.SETUP_RETRY:
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
                 LOGGER.debug(
                     "DHCP IP '%s' is already configured as Luxtronik device, aborting.",
                     discovery_info.ip,
@@ -422,7 +436,9 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     port,
                 )
             else:
-                LOGGER.warning(
+                # Debug: the MAC prefixes in the manifest also match other
+                # devices, which end up here on every Home Assistant start.
+                LOGGER.debug(
                     "DHCP IP: %s was not discovered as being a Luxtronik device. Will try to connect anyway, using default port %s",
                     discovery_info.ip,
                     DEFAULT_PORT,
@@ -442,7 +458,18 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
 
             try:
-                await self.async_set_unique_id(coordinator.unique_id)
+                # An older discovery still waiting for confirmation has an
+                # outdated address, and Home Assistant won't report the new
+                # one again. Without this, this flow is the one that aborts.
+                for flow in self._async_in_progress(
+                    include_uninitialized=True,
+                    match_context={
+                        "source": SOURCE_DHCP,
+                        "unique_id": coordinator.unique_id,
+                    },
+                ):
+                    self.hass.config_entries.flow.async_abort(flow["flow_id"])
+                existing_entry = await self.async_set_unique_id(coordinator.unique_id)
             except LuxtronikSerialNumberError as err:
                 LOGGER.error(
                     "Could not identify DHCP-discovered device at %s: %s", host, err
@@ -451,8 +478,15 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     reason="cannot_identify",
                     description_placeholders={"host": host, "error": str(err)},
                 )
+            # Follow the heat pump to a new IP address, but leave a hostname
+            # alone: that is the user's choice and survives an IP change.
+            keep_address = existing_entry is not None and not is_ip_address(
+                str(existing_entry.data.get(CONF_HOST))
+            )
             self._abort_if_unique_id_configured(
-                updates={CONF_HOST: host, CONF_PORT: int(port or DEFAULT_PORT)},
+                updates=None
+                if keep_address
+                else {CONF_HOST: host, CONF_PORT: int(port or DEFAULT_PORT)},
                 # Our own update listener (see __init__.py) already reloads the
                 # entry on any data/options change, so core scheduling its own
                 # reload here as well is redundant and triggers a deprecation
@@ -461,13 +495,41 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 reload_on_update=False,
             )
 
-            return self._create_entry(config, coordinator)
+            self._discovered_title, self._discovered_config = (
+                self._entry_title_and_data(config, coordinator)
+            )
+            # The form can stay open for weeks; don't keep a connection to a
+            # heat pump that may never be added here.
+            await coordinator.async_shutdown()
+            return await self.async_step_discovery_confirm()
 
         except AbortFlow:
             raise
         except Exception as err:
             LOGGER.error("Unhandled DHCP discovery error", exc_info=err)
             return self.async_abort(reason="unknown")
+
+    async def async_step_discovery_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask before adding a discovered heat pump.
+
+        Creating the entry straight away also brought a deleted heat pump
+        back: Home Assistant rediscovers a device when its entry is removed.
+        """
+        if user_input is not None:
+            # Another entry may have identified itself as this heat pump since.
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=self._discovered_title, data=self._discovered_config
+            )
+
+        placeholders = {"name": self._discovered_title}
+        # The name on the card under "Discovered".
+        self.context["title_placeholders"] = placeholders
+        return self.async_show_form(
+            step_id="discovery_confirm", description_placeholders=placeholders
+        )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
