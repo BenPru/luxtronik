@@ -568,9 +568,14 @@ _LIN_UNIQUE_IDS = {
     "sensor.luxtronik2_overheating_target_temperature",
     "binary_sensor.luxtronik2_compressor_heater",
 }
+_COMPRESSOR_HEATER_UNIQUE_IDS = {
+    "sensor.luxtronik2_compressor_heating_temperature",
+    "binary_sensor.luxtronik2_compressor_heater",
+}
 _COMPRESSOR2_UNIQUE_IDS = {
     "sensor.luxtronik2_compressor2_operation_hours",
     "sensor.luxtronik2_compressor2_impulses",
+    "binary_sensor.luxtronik2_compressor2",
 }
 _CHARGING_PUMP_UNIQUE_ID = "binary_sensor.luxtronik2_dhw_charging_pump"
 _HEAT_SOURCE_INPUT_UNIQUE_ID = "sensor.luxtronik2_heat_source_input_temperature"
@@ -670,7 +675,11 @@ class TestNewlyGatedEntities:
 
     def test_keeps_the_lin_group_with_a_pressure_reading(self):
         coord = _rule_coordinator(
-            calculations={**_LIN_CALCULATIONS, "ID_WEB_LIN_HD": 8.9}
+            calculations={
+                **_LIN_CALCULATIONS,
+                "ID_WEB_LIN_HD": 8.9,
+                "ID_WEB_LIN_VDH": 22.0,
+            }
         )
         assert _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == set()
 
@@ -686,9 +695,28 @@ class TestNewlyGatedEntities:
         Only the series 1 signature, low pressure at 0.0 too, removes."""
         calculations = {
             k: v for k, v in _LIN_CALCULATIONS.items() if k != "ID_WEB_LIN_ND"
-        }
+        } | {"ID_WEB_LIN_VDH": 22.0}
         coord = _rule_coordinator(calculations={**calculations, **low_pressure})
         assert _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == set()
+
+    @pytest.mark.parametrize(
+        ("heater_on", "removed"),
+        [
+            pytest.param(False, _COMPRESSOR_HEATER_UNIQUE_IDS, id="no_sensor"),
+            # A compressor really at 0.0 degrees has its heater running.
+            pytest.param(True, set(), id="freezing"),
+        ],
+    )
+    def test_removes_the_compressor_heater_without_a_sensor(self, heater_on, removed):
+        coord = _rule_coordinator(
+            calculations={
+                **_LIN_CALCULATIONS,
+                "ID_WEB_LIN_HD": 11.3,
+                "ID_WEB_LIN_ND": 9.7,
+                "ID_WEB_LIN_VDH_out": heater_on,
+            }
+        )
+        assert _removed_by(coord, NEWLY_GATED_ENTITIES, _LIN_UNIQUE_IDS) == removed
 
     def test_removes_heat_source_input_without_a_sensor(self):
         coord = _rule_coordinator(calculations={"ID_WEB_Temperatur_TWE": -50.0})
@@ -824,6 +852,33 @@ _POWER_LIMIT_UNIQUE_IDS = {
 }
 _SILENT_MODE_UNIQUE_ID = "switch.luxtronik2_silent_mode"
 _KEPT_UNIQUE_ID = "switch.luxtronik2_heating"
+
+
+@pytest.mark.parametrize(
+    ("model", "removed"),
+    [
+        pytest.param(
+            "MSW4-16",
+            {
+                "binary_sensor.luxtronik2_defrost_valve",
+                "sensor.luxtronik2_suction_evaporator_temperature",
+            },
+            id="brine",
+        ),
+        pytest.param("LD9V", set(), id="air"),
+        pytest.param(None, set(), id="unknown_model"),
+    ],
+)
+def test_refrigerant_circuit_leftovers_go_by_model(model, removed):
+    calculations = {"ID_WEB_SoftStand": "V3.92.3"}
+    if model is not None:
+        calculations["ID_WEB_Code_WP_akt"] = model
+    coord = _rule_coordinator(calculations=calculations)
+    registered = {
+        "binary_sensor.luxtronik2_defrost_valve",
+        "sensor.luxtronik2_suction_evaporator_temperature",
+    }
+    assert _removed_by(coord, UNSUPPORTED_ENTITIES, registered) == removed
 
 
 class TestRemoveUnsupportedEntities:

@@ -374,8 +374,9 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # entities, whose registers (P1158 and up) a controller with a shorter
 # parameter block never sends; on those they sit on "unavailable" for good.
 # The model-gated ones (Silent Mode outside SILENT_MODE_MODELS; the DHW
-# frequency and thermal power limits outside their inverter control, #941)
-# are the same once the model rules them out, and so are the entities a
+# frequency and thermal power limits outside their inverter control, #941;
+# and the defrost valve and suction (evaporator) sensor on models without
+# them) are the same once the model rules them out, and so are the entities a
 # controller generation never uses (the power limit and the pump settings on
 # series 1 and 2, the extra hot water settings on series 1 and 4, the Smart
 # Grid offsets on series 4). None of these can change while the integration
@@ -470,7 +471,10 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # The pump spreads and the HUP PWM joined with #965: only the MAX-IO board
 # fills them, so they read 0 on every unit without one. The pump PWM (C0183)
 # joined for series 1 and 2, which never write it.
+# The compressor 2 state joined after 2026.12.22, and the compressor heater's
+# gate now also wants its temperature sensor.
 _NEWLY_GATED_KEYS: Final = (
+    SK.COMPRESSOR2,
     SK.COMPRESSOR2_OPERATION_HOURS,
     SK.COMPRESSOR2_IMPULSES,
     SK.DHW_CHARGING_PUMP,
@@ -499,6 +503,8 @@ _NEWLY_GATED_KEYS: Final = (
 # the way a gate is, and each must also fail (a returned "no") to remove.
 _REMOVAL_CONFIRMED_BY: Final[dict[LP | LC, tuple[EntityActiveCondition, ...]]] = {
     LC.C0180_HIGH_PRESSURE: ((LC.C0181_LOW_PRESSURE, "!= 0.0"),),
+    # A compressor really at 0.0 degrees has its heater running.
+    LC.C0177_COMPRESSOR_HEATING_TEMPERATURE: ((LC.C0182_COMPRESSOR_HEATER, "== True"),),
 }
 
 
