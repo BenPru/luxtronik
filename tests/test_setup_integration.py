@@ -667,11 +667,15 @@ async def test_reconfigure_loads_an_entry_that_is_retrying_setup(
     used at the next setup retry.
     """
     client = FakeLuxtronikClient("192.168.1.100", 8889, 30, 10000)
-    client.fail_read = True
     _patch_client(monkeypatch, client)
     entry = _make_entry()
     entry.add_to_hass(hass)
-    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.unique_id is not None
+
+    client.fail_read = True
+    await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.SETUP_RETRY
 
