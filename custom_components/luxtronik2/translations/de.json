@@ -7,10 +7,25 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "Sperrzeit Freigabe"
+                "name": "EVU",
+                "state": {
+                    "on": "Freigegeben",
+                    "off": "Gesperrt"
+                }
+            },
+            "evu1_smart_grid": {
+                "name": "EVU1",
+                "state": {
+                    "on": "Geschlossen",
+                    "off": "Offen"
+                }
             },
             "evu2": {
-                "name": "EVU2"
+                "name": "EVU2",
+                "state": {
+                    "on": "Geschlossen",
+                    "off": "Offen"
+                }
             },
             "compressor": {
                 "name": "Verdichter"
@@ -25,7 +40,7 @@
                 "name": "Verdichterheizung"
             },
             "defrost_valve": {
-                "name": "Abtau Ventil"
+                "name": "Abtauventil"
             },
             "additional_heat_generator": {
                 "name": "Zusätzlicher Wärmeerzeuger"
@@ -55,7 +70,7 @@
                 "name": "Freigabe"
             },
             "defrost_end_flow_okay": {
-                "name": "Abtauung wird beendet / Durchfluss in Ordnung"
+                "name": "Abtauende / Soledruck / Durchfluss OK"
             },
             "motor_protection": {
                 "name": "Motorschutz"
@@ -145,7 +160,7 @@
                 "name": "Heizgrenze"
             },
             "heating_target_correction": {
-                "name": "Ziel Korrektur"
+                "name": "Sollwertkorrektur"
             },
             "heating_min_flow_out_temperature": {
                 "name": "Min. Soll Rücklauf"
@@ -193,7 +208,7 @@
                 "name": "Soll (Deckung WP)"
             },
             "dhw_thermal_desinfection_target": {
-                "name": "Thermische Desinfektion Soll Temperatur"
+                "name": "Thermische Desinfektion Solltemperatur"
             },
             "solar_pump_max_temperature_collector": {
                 "name": "Max. Temperatur Kollektor"
@@ -211,22 +226,22 @@
                 "name": "Hysterese"
             },
             "dhw_manual_frequency": {
-                "name": "DHW Zieldrehzahl"
+                "name": "Warmwasser Zielfrequenz"
             },
             "heating_room_temperature_impact_factor": {
-                "name": "Raum Temperatur Einflussfaktor"
+                "name": "Raumtemperatur-Einflussfaktor"
             },
             "heating_maximum_circulation_pump_speed": {
                 "name": "Maximale Drehzahl Heizungsumwälzpumpe"
             },
             "heating_max_flow_out_increase_temperature": {
-                "name": "Max. Soll Rücklauferhöhung"
+                "name": "Max. Rücklauferhöhung"
             },
             "heating_hysteresis": {
                 "name": "Hysterese Heizungsregler"
             },
             "heating_night_lowering_to_temperature": {
-                "name": "Absenkung bis Aussentemperatur"
+                "name": "Absenkung bis Außentemperatur"
             },
             "efficiency_pump_nominal_voltage": {
                 "name": "Effizienzpumpe Nominal Spannung"
@@ -241,22 +256,22 @@
                 "name": "Effizienzpumpe Minimal Prozent"
             },
             "cooling_threshold_temperature": {
-                "name": "minimale Außentemperatur"
+                "name": "Minimale Außentemperatur"
             },
             "cooling_start_delay_hours": {
-                "name": "Start Verzögerung"
+                "name": "Startverzögerung"
             },
             "cooling_stop_delay_hours": {
-                "name": "Ende Verzögerung"
+                "name": "Stoppverzögerung"
             },
             "cooling_target_temperature_mk1": {
-                "name": "Kühlung Ziel"
+                "name": "Kühlung Solltemperatur"
             },
             "cooling_target_temperature_mk2": {
-                "name": "Kühlung Ziel"
+                "name": "Kühlung Solltemperatur"
             },
             "cooling_target_temperature_mk3": {
-                "name": "Kühlung Ziel"
+                "name": "Kühlung Solltemperatur"
             },
             "cooling_min_flow_out_temperature": {
                 "name": "Kühlung minimale Vorlauftemperatur"
@@ -265,7 +280,7 @@
                 "name": "Wärmequelle Eingang Minimum"
             },
             "heating_flow_out_temperature_target": {
-                "name": "Manuelle Rücklauf Soll Temperatur"
+                "name": "Manuelle Rücklauf-Solltemperatur"
             },
             "pump_vent_timer_h": {
                 "name": "Entlüftung Laufzeit"
@@ -317,22 +332,22 @@
                     "701": "Niederdruckstörung",
                     "702": "Niederdrucksperre - RESET automatisch",
                     "703": "Frostschutz",
-                    "704": "Heissgasstörung - Reset automatisch nach Zeitsperre",
+                    "704": "Heißgasstörung - Reset automatisch nach Zeitsperre",
                     "705": "Motorschutz Ventilator",
                     "706": "Motorschutz Sole- oder Brunnenwasserumwälzpumpe",
                     "707": "Codierung Wärmepumpe",
                     "708": "Fühler Rücklauf",
                     "709": "Fühler Vorlauf",
-                    "710": "Fühler Heissgas",
-                    "711": "Fühler Aussentemp.",
+                    "710": "Fühler Heißgas",
+                    "711": "Fühler Außentemp.",
                     "712": "Fühler Warmwasser",
                     "713": "Fühler Wärmequelle-Ein",
-                    "714": "Heissgas Brauchwasser - Reset automatisch nach Zeitsperre",
+                    "714": "Heißgas Brauchwasser - Reset automatisch nach Zeitsperre",
                     "715": "Hochdruck-Abschaltung - RESET automatisch",
                     "716": "Hochdruckstörung - Bitte Inst rufen",
                     "717": "Durchfluss-Wärmequelle",
-                    "718": "Max. Aussentemperatur - RESET automatisch",
-                    "719": "Min. Aussentemperatur - RESET automatisch",
+                    "718": "Max. Außentemperatur - RESET automatisch",
+                    "719": "Min. Außentemperatur - RESET automatisch",
                     "720": "Wärmequelle-Temperatur - RESET automatisch nach Zeitsperre",
                     "721": "Niederdruckabschaltung - RESET automatisch",
                     "722": "Tempdiff Heizwasser",
@@ -356,7 +371,7 @@
                     "752": "Phasenüberwachungs / Durchflussfehler",
                     "755": "Verbindung zu Slave verloren",
                     "756": "Verbindung zu Master verloren",
-                    "757": "Niederdruck-Störung bei Brauchwasser-Gerät",
+                    "757": "Niederdruck-Störung bei W/W-Gerät",
                     "758": "Störung Abtauung",
                     "759": "Meldung thermische Desinfektion",
                     "760": "Störung Abtauung",
@@ -364,11 +379,11 @@
                     "762": "Fühler Ansaug-Verdichter",
                     "763": "Fühler Ansaug-Verdampfer",
                     "764": "Fühler Verdichterheizung",
-                    "765": "überhitzung",
+                    "765": "Überhitzung",
                     "766": "Einsatzgrenzen-Verdichter",
                     "767": "Sicherheitstemperaturbegrenzer Heizstab",
-                    "770": "Niedrige überhitzung",
-                    "771": "Hohe überhitzung",
+                    "770": "Niedrige Überhitzung",
+                    "771": "Hohe Überhitzung",
                     "772": "Einsatzgrenze zu niedrige Kondensation",
                     "773": "Einsatzgrenze zu hohe Kondensation",
                     "774": "Einsatzgrenze zu niedrige Verdampfung",
@@ -383,7 +398,7 @@
                     "783": "Kommunikation SEC-Inverter",
                     "784": "VSS gesperrt",
                     "785": "SEC-Board defekt",
-                    "786": "Kommunikation SEC-Inverter",
+                    "786": "Kommunikation SEC-HZ/IO",
                     "787": "VD Alarm",
                     "788": "Schwerw. Inverter Fehler",
                     "789": "LIN/Kodierung nicht vorhanden",
@@ -428,22 +443,22 @@
                             "701": "Niederdruckpressostat im Kältekreis hat mehrmals angesprochen (LW) oder länger als 20 Sekunden (SW).",
                             "702": "Nur bei L/W-Geräten möglich: Niederdruck im Kältekreis hat angesprochen. Nach einiger Zeit automatischer WP-Neuanlauf.",
                             "703": "Nur bei L/W-Geräten möglich: Läuft die Wärmepumpe und wird die Temperatur im Vorlauf < 5 °C, wird auf Frostschutz erkannt.",
-                            "704": "Maximale Temperatur im Heissgas-Kältekreis überschritten. Automatischer WP-Neuanlauf nach hh:mm.",
+                            "704": "Maximale Temperatur im Heißgas-Kältekreis überschritten. Automatischer WP-Neuanlauf nach hh:mm.",
                             "705": "Nur bei L/W-Geräten möglich: Motorschutz des Ventilators hat angesprochen.",
                             "706": "Nur bei S/W- und W/W-Geräten möglich: Motorschutz der Sole- oder Brunnenwasserumwälzpumpe oder des Verdichters hat angesprochen.",
                             "707": "Bruch oder Kurzschluss der Kodierungsbrücke in WP nach der Ersteinschaltung.",
                             "708": "Bruch oder Kurzschluss des Rücklauffühlers.",
                             "709": "Bruch oder Kurzschluss des Vorlauffühlers.\nKeine Störabschaltung bei S/W- und W/W-Geräten.",
-                            "710": "Bruch oder Kurzschluss des Heissgasfühlers im Kältekreis.",
-                            "711": "Bruch oder Kurzschluss des Aussentemperaturfühlers.\nKeine Störabschaltung. Festwert auf -5 °C.",
+                            "710": "Bruch oder Kurzschluss des Heißgasfühlers im Kältekreis.",
+                            "711": "Bruch oder Kurzschluss des Außentemperaturfühlers.\nKeine Störabschaltung. Festwert auf -5 °C.",
                             "712": "Bruch oder Kurzschluss des Warmwasserfühlers.\nKeine Störabschaltung.",
                             "713": "Bruch oder Kurzschluss des Wärmequellenfühlers (Eintritt).",
                             "714": "Thermische Einsatzgrenze der WP überschritten.\nWarmwasserbereitung gesperrt für hh:mm.",
                             "715": "Hochdruckpressostat im Kältekreis hat angesprochen. Nach einiger Zeit automatischer WP-Neuanlauf.",
                             "716": "Hochdruckpressostat im Kältekreis hat mehrfach angesprochen.",
                             "717": "Durchflussschalter bei W/W-Geräten hat während der Vorspülzeit oder des Betriebs angesprochen.",
-                            "718": "Nur bei L/W-Geräten möglich: Aussentemperatur hat zulässigen Maximalwert überschritten.",
-                            "719": "Nur bei L/W-Geräten möglich: Aussentemperatur hat zulässigen Minimalwert unterschritten.",
+                            "718": "Nur bei L/W-Geräten möglich: Außentemperatur hat zulässigen Maximalwert überschritten.",
+                            "719": "Nur bei L/W-Geräten möglich: Außentemperatur hat zulässigen Minimalwert unterschritten.",
                             "720": "Nur bei S/W- und W/W-Geräten möglich: Temperatur am Verdampferaustritt ist auf WQ-Seite mehrfach unter den Sicherheitswert gefallen. Automatischer WP-Neuanlauf nach hh:mm.",
                             "721": "Niederdruckpressostat im Kältekreis hat angesprochen. Nach einiger Zeit automatischer WP-Neuanlauf (SW und WW).",
                             "722": "Temperaturspreizung im Heizbetrieb ist negativ (=fehlerhaft).",
@@ -467,7 +482,7 @@
                             "752": "Phasenfolgerelais oder Durchflussschalter hat angesprochen.",
                             "755": "Ein Slave hat für mehr als 5 Minuten nicht geantwortet.",
                             "756": "Ein Master hat für mehr als 5 Minuten nicht geantwortet.",
-                            "757": "Niederdruckpressostat bei WW-Gerät hat mehrmals oder länger als 20 Sekunden angesprochen.",
+                            "757": "Niederdruckpressostat bei W/W-Gerät hat mehrmals oder länger als 20 Sekunden angesprochen.",
                             "758": "Die Abtauung wurde 5mal in Folge über zu niedrige Vorlauftemperatur beendet.",
                             "759": "Thermische Desinfektion konnte 3mal in Folge nicht korrekt durchgeführt werden.",
                             "760": "Abtauung wurde 5mal in Folge über Maximalzeit beendet (starker Wind trifft auf Verdampfer).",
@@ -528,21 +543,21 @@
                             "707": "Kodierungswiderstand in WP, Stecker und Verbindungsleitung überprüfen.",
                             "708": "Rücklauffühler, Stecker und Verbindungsleitung überprüfen.",
                             "709": "Vorlauffühler, Stecker und Verbindungsleitung überprüfen.",
-                            "710": "Heissgasfühler, Stecker und Verbindungsleitung überprüfen.",
-                            "711": "Aussentemperaturfühler, Stecker und Verbindungsleitung überprüfen.",
+                            "710": "Heißgasfühler, Stecker und Verbindungsleitung überprüfen.",
+                            "711": "Außentemperaturfühler, Stecker und Verbindungsleitung überprüfen.",
                             "712": "Warmwasserfühler, Stecker und Verbindungsleitung überprüfen.",
                             "713": "Wärmequellenfühler, Stecker und Verbindungsleitung überprüfen",
                             "714": "Durchfluss Warmwasser, Wärmetauscher, Warmwasser-Temperatur und Umwälzpumpe Warmwasser überprüfen.",
-                            "715": "Durchfluss HW, überströmer, Temperatur und Kondensation überprüfen.",
-                            "716": "Durchfluss HW, überströmer, Temperatur und Kondensation überprüfen.",
+                            "715": "Durchfluss HW, Überströmer, Temperatur und Kondensation überprüfen.",
+                            "716": "Durchfluss HW, Überströmer, Temperatur und Kondensation überprüfen.",
                             "717": "Durchfluss, Schaltpunkt DFS, Filter, Luftfreiheit überprüfen",
-                            "718": "Aussentemperatur und eingestellten Wert überprüfen.",
-                            "719": "Aussentemperatur und eingestellten Wert überprüfen.",
+                            "718": "Außentemperatur und eingestellten Wert überprüfen.",
+                            "719": "Außentemperatur und eingestellten Wert überprüfen.",
                             "720": "Durchfluss, Filter, Luftfreiheit, Temperatur überprüfen.",
                             "721": "Schaltpunkt Pressostat, Durchfluss WQ-Seite überprüfen.",
                             "722": "Funktion und Platzierung der Vor- und Rücklauffühler überprüfen.",
                             "723": "Funktion und Platzierung der Vor- und Rücklauffühler überprüfen.",
-                            "724": "Funktion und Platzierung der Vor- und Rücklauffühler, Förderleistung HUP, überströmer und Heizkreise überprüfen.",
+                            "724": "Funktion und Platzierung der Vor- und Rücklauffühler, Förderleistung HUP, Überströmer und Heizkreise überprüfen.",
                             "725": "Umwälzpumpe WW, Speicherfüllung, Absperrschieber und 3-Wege-Ventil überprüfen. Heizwasser und WW entlüften.",
                             "726": "Mischkreisfühler, Stecker und Verbindungsleitung überprüfen.",
                             "727": "Soledruck und Soledruckpressostat überprüfen.",
@@ -557,11 +572,11 @@
                             "737": "Fühler Solarspeicher, Stecker und Verbindungsleitung überprüfen.",
                             "738": "Fühler Mischkreis2, Stecker und Verbindungsleitung überprüfen.",
                             "750": "Externer Rücklauffühler, Stecker und Verbindungsleitung überprüfen.",
-                            "751": "überprüfung Drehfeld und Phasenfolgerelais.",
+                            "751": "Überprüfung Drehfeld und Phasenfolgerelais.",
                             "752": "siehe Fehler Nr. 751 und Nr. 717",
-                            "755": "Netzwerkverbindung, Switch und IPAdressen prüfen. Gegebenenfalls WP-Suche erneut ausführen.",
-                            "756": "Netzwerkverbindung, Switch und IPAdressen prüfen. Gegebenenfalls WP-Suche erneut ausführen.",
-                            "757": "Bei 3maligem Auftreten dieser Störung kann die Anlage nur vom authorisierten Servicepersonal freigeschaltet werden!",
+                            "755": "Netzwerkverbindung, Switch und IP-Adressen prüfen. Gegebenenfalls WP-Suche erneut ausführen.",
+                            "756": "Netzwerkverbindung, Switch und IP-Adressen prüfen. Gegebenenfalls WP-Suche erneut ausführen.",
+                            "757": "Bei 3maligem Auftreten dieser Störung kann die Anlage nur vom autorisierten Servicepersonal freigeschaltet werden!",
                             "758": "Durchfluss und Vorlaufsensor prüfen",
                             "759": "Einstellung Zweiter Wärmeerzeuger und Sicherheitstemperaturbegrenzer prüfen",
                             "760": "Ventilator und Verdampfer vor starkem Wind schützen",
@@ -593,8 +608,8 @@
                             "788": "Inverter prüfen",
                             "789": "Verbindungskabel LIN / Kodierwiderstand prüfen",
                             "790": "Verkabelung, Inverter und Verdichter prüfen",
-                            "791": "Sofern es sich um die SECKonfiguration handelt, das ModBus-Kabel zwischen HZIO und SEC Board prüfen. Ebenso das SEC-Board prüfen, ob alles blinkt, wie es soll. Falls es KEINE Konfiguration mit SEC-Board ist (z.B., weil es sich um ein P184-Gerät handelt), dann den Kodierungswiderstand der HZIO prüfen.",
-                            "792": "Kodierungsstecker auf LINPlatine(n) prüfen",
+                            "791": "Sofern es sich um die SEC-Konfiguration handelt, das ModBus-Kabel zwischen HZIO und SEC Board prüfen. Ebenso das SEC-Board prüfen, ob alles blinkt, wie es soll. Falls es KEINE Konfiguration mit SEC-Board ist (z.B., weil es sich um ein P184-Gerät handelt), dann den Kodierungswiderstand der HZIO prüfen.",
+                            "792": "Kodierungsstecker auf LIN-Platine(n) prüfen",
                             "793": "Fehler behebt sich selbst",
                             "739": "Fühler „Mischkreis3“, Stecker und Verbindungsleitung überprüfen.",
                             "768": "Durchfluss HW und Überströmer überprüfen. Fehler beheben.",
@@ -626,11 +641,11 @@
                 "name": "Abschaltung",
                 "state": {
                     "0": "Wärmepumpe Störung",
-                    "1": "Anlagen Störung",
+                    "1": "Anlagenstörung",
                     "2": "Betriebsart Zweiter Wärmeerzeuger",
                     "3": "EVU-Sperre",
                     "4": "",
-                    "5": "Lauftabtau (nur LW-Geräte)",
+                    "5": "Luftabtau (nur LW-Geräte)",
                     "6": "Temperatur Einsatzgrenze maximal",
                     "7": "Temperatur Einsatzgrenze minimal",
                     "8": "Untere Einsatzgrenze",
@@ -659,14 +674,14 @@
                         "name": "Zeitpunkt"
                     },
                     "code_1": {
-                        "name": "Vorletze Abschaltung",
+                        "name": "Vorletzte Abschaltung",
                         "state": {
                             "0": "Wärmepumpe Störung",
-                            "1": "Anlagen Störung",
+                            "1": "Anlagenstörung",
                             "2": "Betriebsart Zweiter Wärmeerzeuger",
                             "3": "EVU-Sperre",
                             "4": "",
-                            "5": "Lauftabtau (nur LW-Geräte)",
+                            "5": "Luftabtau (nur LW-Geräte)",
                             "6": "Temperatur Einsatzgrenze maximal",
                             "7": "Temperatur Einsatzgrenze minimal",
                             "8": "Untere Einsatzgrenze",
@@ -695,14 +710,14 @@
                         "name": "Vorletzter Zeitpunkt"
                     },
                     "code_2": {
-                        "name": "Vorvorletze Abschaltung",
+                        "name": "Vorvorletzte Abschaltung",
                         "state": {
                             "0": "Wärmepumpe Störung",
-                            "1": "Anlagen Störung",
+                            "1": "Anlagenstörung",
                             "2": "Betriebsart Zweiter Wärmeerzeuger",
                             "3": "EVU-Sperre",
                             "4": "",
-                            "5": "Lauftabtau (nur LW-Geräte)",
+                            "5": "Luftabtau (nur LW-Geräte)",
                             "6": "Temperatur Einsatzgrenze maximal",
                             "7": "Temperatur Einsatzgrenze minimal",
                             "8": "Untere Einsatzgrenze",
@@ -734,11 +749,11 @@
                         "name": "Viertletzte Abschaltung",
                         "state": {
                             "0": "Wärmepumpe Störung",
-                            "1": "Anlagen Störung",
+                            "1": "Anlagenstörung",
                             "2": "Betriebsart Zweiter Wärmeerzeuger",
                             "3": "EVU-Sperre",
                             "4": "",
-                            "5": "Lauftabtau (nur LW-Geräte)",
+                            "5": "Luftabtau (nur LW-Geräte)",
                             "6": "Temperatur Einsatzgrenze maximal",
                             "7": "Temperatur Einsatzgrenze minimal",
                             "8": "Untere Einsatzgrenze",
@@ -770,11 +785,11 @@
                         "name": "Fünftletzte Abschaltung",
                         "state": {
                             "0": "Wärmepumpe Störung",
-                            "1": "Anlagen Störung",
+                            "1": "Anlagenstörung",
                             "2": "Betriebsart Zweiter Wärmeerzeuger",
                             "3": "EVU-Sperre",
                             "4": "",
-                            "5": "Lauftabtau (nur LW-Geräte)",
+                            "5": "Luftabtau (nur LW-Geräte)",
                             "6": "Temperatur Einsatzgrenze maximal",
                             "7": "Temperatur Einsatzgrenze minimal",
                             "8": "Untere Einsatzgrenze",
@@ -857,13 +872,13 @@
                 "name": "Wärmequelle Eingang"
             },
             "outdoor_temperature": {
-                "name": "Aussen Temperatur"
+                "name": "Außentemperatur"
             },
             "status_time": {
-                "name": "Status Zeit"
+                "name": "Statuszeit"
             },
             "outdoor_temperature_average": {
-                "name": "Mittel Aussen Temperatur"
+                "name": "Mittlere Außentemperatur"
             },
             "compressor1_impulses": {
                 "name": "Impulse Verdichter 1"
@@ -884,16 +899,16 @@
                 "name": "Zähler Wärmemenge"
             },
             "hot_gas_temperature": {
-                "name": "Heissgas Temperatur"
+                "name": "Heißgastemperatur"
             },
             "suction_compressor_temperature": {
-                "name": "Ansaug Verdichter Temperatur"
+                "name": "Ansaugtemperatur Verdichter"
             },
             "suction_evaporator_temperature": {
-                "name": "Ansaug Verdampfer Temperatur"
+                "name": "Ansaugtemperatur Verdampfer"
             },
             "compressor_heating_temperature": {
-                "name": "Verdichter"
+                "name": "Temperatur Verdichterheizung"
             },
             "overheating_temperature": {
                 "name": "Überhitzung"
@@ -911,13 +926,13 @@
                 "name": "Zusätzlicher Wärmeerzeuger Betriebsstunden"
             },
             "additional_heat_generator2_operation_hours": {
-                "name": "Zusätzlicher Wärmeerzeuger2 Betriebsstunden"
+                "name": "Zusätzlicher Wärmeerzeuger 2 Betriebsstunden"
             },
             "analog_out1": {
-                "name": "Analog Ausgang 1"
+                "name": "Analogausgang 1"
             },
             "analog_out2": {
-                "name": "Analog Ausgang 2"
+                "name": "Analogausgang 2"
             },
             "current_heat_output": {
                 "name": "Leistung Ist"
@@ -973,7 +988,7 @@
                 "name": "Flüssigkeitsleitung TFL2"
             },
             "flow_in_temperature_target": {
-                "name": "Vorlauf Soll Temperatur"
+                "name": "Vorlauf-Solltemperatur"
             },
             "dhw_temperature": {
                 "name": "Brauchwasser"
@@ -994,31 +1009,31 @@
                 "name": "COP"
             },
             "flow_in_temperature": {
-                "name": "Vorlauf Temperatur"
+                "name": "Vorlauftemperatur"
             },
             "flow_in_circuit1_temperature": {
-                "name": "Vorlauf Temperatur"
+                "name": "Vorlauftemperatur"
             },
             "flow_in_circuit2_temperature": {
-                "name": "Vorlauf Temperatur"
+                "name": "Vorlauftemperatur"
             },
             "flow_in_circuit3_temperature": {
-                "name": "Vorlauf Temperatur"
+                "name": "Vorlauftemperatur"
             },
             "flow_in_circuit1_target_temperature": {
-                "name": "Vorlauf Soll Temperatur"
+                "name": "Vorlauf-Solltemperatur"
             },
             "flow_in_circuit2_target_temperature": {
-                "name": "Vorlauf Soll Temperatur"
+                "name": "Vorlauf-Solltemperatur"
             },
             "flow_in_circuit3_target_temperature": {
-                "name": "Vorlauf Soll Temperatur"
+                "name": "Vorlauf-Solltemperatur"
             },
             "flow_out_temperature": {
-                "name": "Rücklauf Temperatur"
+                "name": "Rücklauftemperatur"
             },
             "flow_out_temperature_target": {
-                "name": "Rücklauf Soll Temperatur"
+                "name": "Rücklauf-Solltemperatur"
             },
             "operation_hours_heating": {
                 "name": "Betriebsstunden"
@@ -1042,13 +1057,13 @@
                 "name": "Zähler Wärmemenge Verdichter 2"
             },
             "heat_amount_flow_rate": {
-                "name": "Zähler Wärmemenge Durchfluss"
+                "name": "Durchfluss Heizkreis"
             },
             "heat_source_flow_rate": {
-                "name": "Zähler Wärmequelle Durchfluss"
+                "name": "Durchfluss Wärmequelle"
             },
             "heat_source_flow_rate_estimated": {
-                "name": "Zähler Wärmequelle Durchfluss (geschätzt)"
+                "name": "Durchfluss Wärmequelle (geschätzt)"
             },
             "heat_energy_input": {
                 "name": "Eingesetzte Energie Heizung"
@@ -1057,7 +1072,7 @@
                 "name": "COP"
             },
             "flow_out_temperature_external": {
-                "name": "Rücklauf Temperatur extern"
+                "name": "Rücklauftemperatur extern"
             },
             "solar_collector_temperature": {
                 "name": "Kollektor"
@@ -1072,10 +1087,10 @@
                 "name": "Betriebsstunden"
             },
             "room_thermostat_temperature": {
-                "name": "Raum Thermostat"
+                "name": "Raumthermostat"
             },
             "room_thermostat_temperature_target": {
-                "name": "Raum Thermostat Soll"
+                "name": "Raumthermostat Soll"
             },
             "room_thermostat_type": {
                 "name": "Raumthermostat-Typ",
@@ -1377,9 +1392,9 @@
                 }
             },
             "heating_control_circuit_mode": {
-                "name": "Heizkreis Kontroll Modus",
+                "name": "Heizkreis-Regelungsmodus",
                 "state": {
-                    "heating_curve_control": "Laut Heizkurve steuern - Aussentemperatur-abhaengige Regelung",
+                    "heating_curve_control": "Laut Heizkurve steuern - außentemperaturabhängige Regelung",
                     "fixed_temperature": "Manuell gesetzte Temperatur",
                     "analog_in": "AIn"
                 }
@@ -1425,7 +1440,7 @@
                 }
             },
             "pv_mode_selector": {
-                "name": "PV Modus",
+                "name": "PV-Modus",
                 "state": {
                     "automatic": "Automatisch",
                     "pv_off": "PV aus",
@@ -1551,8 +1566,8 @@
     },
     "config": {
         "abort": {
-            "cannot_connect": "Verbindung zu Luxtronik unter {host} fehlgeschlagen.\\nFehler: {connect_error}",
-            "cannot_identify": "Verbindung zum Gerät unter {host} hergestellt, aber die Seriennummer zur Identifizierung konnte nicht gelesen werden.\\nFehler: {error}",
+            "cannot_connect": "Verbindung zu Luxtronik unter {host} fehlgeschlagen.\nFehler: {connect_error}",
+            "cannot_identify": "Verbindung zum Gerät unter {host} hergestellt, aber die Seriennummer zur Identifizierung konnte nicht gelesen werden.\nFehler: {error}",
             "already_configured": "Dieses Gerät ist bereits konfiguriert.",
             "already_configured_serial": "Die Wärmepumpe unter {host} meldet die Seriennummer {serial}, die bereits als {existing_title} ({existing_host}) konfiguriert ist. Beide Adressen erreichen dieselbe Wärmepumpe - prüfe bei zwei erwarteten Geräten die Portweiterleitungen auf Duplikate.",
             "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
@@ -1578,9 +1593,9 @@
                 "description": "Entdeckte Geräte bereits konfiguriert: {configured}",
                 "data": {
                     "host": "Host",
-                    "port": "Network Port",
-                    "timeout": "Network socket timeout (Sec.)",
-                    "max_data_length": "Max data package length"
+                    "port": "Netzwerk-Port",
+                    "timeout": "Netzwerk-Socket-Timeout (Sek.)",
+                    "max_data_length": "Maximale Datenpaketlänge"
                 },
                 "data_description": {
                     "host": "Hostname oder IP-Adresse",
@@ -1631,7 +1646,7 @@
                 },
                 "data_description": {
                     "ha_sensor_indoor_temperature": "Ein Thermostat zur Heizungssteuerung wird in Home Assistant erstellt. Die tatsächliche Temperatur wird von einem Home Assistant-Sensor gesetzt.\nWenn Luxtronik mit einem Hardware-Raumthermostat verbunden ist, sollte dieses Feld leer bleiben.",
-                    "ha_sensor_current_power_consumption": "Wenn die eingebaute Messung des aktuellen Stromverbrauchs der Wärmepumpe ungenau ist, kann stattdessen ein externer Home Assistant-Stromsensor (z. B. eine Smart-Steckdose) für die COP-Berechnungen (Heizung/Warmwasser) verwendet werden. Dies ändert nicht, was der Sensor für den aktuellen Stromverbrauch selbst anzeigt.\nLeer lassen, um die eingebaute Messung der Wärmepumpe zu verwenden.",
+                    "ha_sensor_current_power_consumption": "Wenn die eingebaute Messung des aktuellen Stromverbrauchs der Wärmepumpe ungenau ist, kann stattdessen ein externer Home Assistant-Leistungssensor (z. B. eine Smart-Steckdose) für die COP-Berechnungen (Heizung/Warmwasser) verwendet werden. Dies ändert nicht, was der Sensor für den aktuellen Stromverbrauch selbst anzeigt.\nLeer lassen, um die eingebaute Messung der Wärmepumpe zu verwenden.",
                     "update_interval": "Wie oft die Wärmepumpe nach neuen Daten abgefragt wird.",
                     "rbe_calculated_room_target": "Der Sollwert des Heizungsthermostats wird zu einer Raumtemperatur. Home Assistant passt die Heizkurvenkorrektur (Temperatur +/-) so an, dass sich die Wärmepumpe verhält, als wäre das RBE-Rad auf diesen Wert eingestellt. Der Sollwert darf höchstens 5 K geteilt durch den Raumeinflussfaktor vom RBE-Rad abweichen. Das eigene Absenkprogramm des RBE wird übersteuert. Die Wärmepumpe regelt auf die eigene Raumtemperatur des RBE: ein oben gewählter Innentemperatursensor wird nur auf der Karte angezeigt und hierfür nicht verwendet."
                 },

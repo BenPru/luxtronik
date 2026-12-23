@@ -3,6 +3,7 @@
 # region Imports
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
@@ -14,7 +15,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import LuxtronikConfigEntry
 from .base import LuxtronikEntity, active_descriptions
 from .binary_sensor_entities_predefined import BINARY_SENSORS
-from .common import entity_unique_id, get_sensor_data, read_smart_grid_inputs
+from .common import (
+    entity_unique_id,
+    get_sensor_data,
+    read_smart_grid_inputs,
+    smart_grid_enabled,
+)
 from .const import CONF_HA_SENSOR_PREFIX, LOGGER, DeviceKey, SensorKey
 from .coordinator import LuxtronikCoordinator, LuxtronikCoordinatorData
 from .model import LuxtronikBinarySensorEntityDescription
@@ -58,7 +64,13 @@ class LuxtronikBinarySensorEntity(  # type: ignore  # pyright: ignore[reportInco
         description: LuxtronikBinarySensorEntityDescription,
         device_info_ident: DeviceKey,
     ) -> None:
-        """Init Luxtronik Switch."""
+        """Init Luxtronik binary sensor."""
+        if description.key == SensorKey.EVU_UNLOCKED and smart_grid_enabled(
+            coordinator.data
+        ):
+            # "Released"/"Locked" only holds for a plain EVU contact. As SG1 its
+            # effect depends on the mode and SG2, so show the contact instead.
+            description = replace(description, translation_key_name="evu1_smart_grid")
         super().__init__(
             coordinator=coordinator,
             description=description,

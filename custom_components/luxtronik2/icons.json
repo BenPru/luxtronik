@@ -208,6 +208,7 @@
     },
     "binary_sensor": {
       "evu_unlocked": { "default": "mdi:numeric-1-circle" },
+      "evu1_smart_grid": { "default": "mdi:numeric-1-circle" },
       "evu2": { "default": "mdi:numeric-2-circle" },
       "compressor": { "default": "mdi:arrow-collapse-all" },
       "compressor2": { "default": "mdi:arrow-collapse-all" },

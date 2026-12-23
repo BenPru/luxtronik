@@ -354,8 +354,9 @@ def read_smart_grid_inputs(
     relying on anyone's reading of the display is C0080, the controller's own
     operating state: across all seven dumps from that unit it reports `evu`
     (EVU lock active) in exactly the dumps where calc 31 is True, and
-    `no request` in exactly those where it is False. So True means locked, the
-    EVU1=1 row of the table, and the register is passed through as-is.
+    `no request` in exactly those where it is False. So with Smart Grid on,
+    True is the EVU1=1 (contact closed) row of the table, and the register is
+    passed through as-is.
 
     The EVU1=1 + EVU2=1 corner used to look wrong here: the two dumps sitting
     there report C0080 `evu` rather than the increased operation the "+/-"

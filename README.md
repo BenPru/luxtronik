@@ -188,15 +188,15 @@ Advanced entities:
 | Name | Entity Type | Units | Description |
 | :--- | :--- | :--- | :--- |
 | **Hysteresis** | Number | °C | The difference between the *DHW Current Temperature* and *DHW Target Temperature* before the water is heated up gain to the *DHW Target Temperature*. |
-| **Thermal Desinfection Target Temperature** | Number | °C | Target temperature for Thermal Disinfection cycle. |
-| **Thermal Desinfection Day** | Select | Day | The day on which the thermal disinfection cycle is performed, or `continuous` to make every DHW heating cycle eligible (see the on-demand trick below). The heat pump runs the cycle at its own fixed nightly time on that day — this integration cannot change *when* it runs, only *which day(s)*. |
+| **Thermal Disinfection Target Temperature** | Number | °C | Target temperature for Thermal Disinfection cycle. |
+| **Thermal Disinfection Day** | Select | Day | The day on which the thermal disinfection cycle is performed, or `continuous` to make every DHW heating cycle eligible (see the on-demand trick below). The heat pump runs the cycle at its own fixed nightly time on that day — this integration cannot change *when* it runs, only *which day(s)*. |
 | **DHW Manual Frequency** | Number | Hz | MSW brine inverters only. Forces the compressor to a fixed frequency during DHW heating instead of the heat pump's own automatic choice (`0` = Automatic). Useful for solar self-consumption — see [Advanced Features: DHW Manual Frequency](ADVANCED_FEATURES.md#dhw-manual-frequency-matching-compressor-power-to-solar-surplus). |
 | **Away/Holiday Start & End Date** | Date | - | Pre-schedule a future DHW Holiday period (auto start and return), independent of the Heating device's own dates — see [Advanced Features: Away / Holiday Scheduling](ADVANCED_FEATURES.md#away--holiday-scheduling). |
 | **Hot water timer program** | Select | - | Which blocking-time schedule shape the controller uses: *Whole week*, *Weekdays + weekend*, or *Per day*. Switching it swaps which schedule entities are present — see [TIMER_SCHEDULES.md](TIMER_SCHEDULES.md). |
 | **Circulation pump timer program** & **Circulation Pump Release Times** | Select / Text | - | The circulation pump's own weekly schedule of release windows, on the *Hot water circulation* device — only with a circulation pump (*Warmwasser 2* = ZIP). Rewriting it from an automation is how to run the pump on demand — see [Advanced Features: Circulation Pump Control](ADVANCED_FEATURES.md#circulation-pump-control). |
 | **Circulation pump run time / pause per cycle** | Number | min | How the pump cycles inside a release window; a pause of `0` runs it continuously. |
 
-> **ℹ️ Note:** It is not possible to trigger a thermal disinfection cycle on demand, or move it off its fixed nightly time, using the *Thermal Desinfection Day* select alone. It can be emulated at a time of your choosing by temporarily setting *Thermal Desinfection Day* to `continuous` and raising the *DHW Target Temperature* to the *Thermal Desinfection Target Temperature* value — this makes the heat pump's normal (immediate) heating logic reach disinfection temperature right away, instead of waiting for its own nightly schedule. See the *Legionella prevention using solar power* example below. The **Thermal Desinfection Target Temperature** entity also exposes a `last_thermal_desinfection` timestamp attribute (last time the DHW temperature rose above that target), handy for gating an automation like the example to "at most once a week".
+> **ℹ️ Note:** It is not possible to trigger a thermal disinfection cycle on demand, or move it off its fixed nightly time, using the *Thermal Disinfection Day* select alone. It can be emulated at a time of your choosing by temporarily setting *Thermal Disinfection Day* to `continuous` and raising the *DHW Target Temperature* to the *Thermal Disinfection Target Temperature* value — this makes the heat pump's normal (immediate) heating logic reach disinfection temperature right away, instead of waiting for its own nightly schedule. See the *Legionella prevention using solar power* example below. The **Thermal Disinfection Target Temperature** entity also exposes a `last_thermal_desinfection` timestamp attribute (last time the DHW temperature rose above that target), handy for gating an automation like the example to "at most once a week".
 
 If your system has an integrated **solar thermal collector** feeding the DHW tank, extra temperature/pump entities appear automatically — see [Advanced Features: Solar Thermal Collector](ADVANCED_FEATURES.md#solar-thermal-collector).
 
@@ -352,7 +352,7 @@ action:
 <details>
 <summary>⚙️ Example: Legionella prevention (thermal disinfection) using solar power instead of midnight</summary>
 
-The heat pump's built-in thermal disinfection cycle always runs at a fixed nightly time on whichever *Thermal Desinfection Day* is configured — there's no entity to change *when* it runs. This automation instead triggers a disinfection-grade heating cycle around midday, when solar production is typically highest, by temporarily switching *Thermal Desinfection Day* to `continuous` and raising the *DHW Target Temperature* to the disinfection target — which makes the heat pump's normal, immediate heating logic do the work instead of waiting for the nightly schedule. It uses the `last_thermal_desinfection` attribute (on the *Thermal Desinfection Target Temperature* entity) to only run once a week, and reverts both settings afterwards so normal DHW operation resumes.
+The heat pump's built-in thermal disinfection cycle always runs at a fixed nightly time on whichever *Thermal Disinfection Day* is configured — there's no entity to change *when* it runs. This automation instead triggers a disinfection-grade heating cycle around midday, when solar production is typically highest, by temporarily switching *Thermal Disinfection Day* to `continuous` and raising the *DHW Target Temperature* to the disinfection target — which makes the heat pump's normal, immediate heating logic do the work instead of waiting for the nightly schedule. It uses the `last_thermal_desinfection` attribute (on the *Thermal Disinfection Target Temperature* entity) to only run once a week, and reverts both settings afterwards so normal DHW operation resumes.
 
 > **ℹ️ Note:** The weekly-gate condition treats a never-yet-recorded `last_thermal_desinfection` (i.e. its value is empty/unknown) as "overdue," not "skip." If you built this before ever running it once, `last_thermal_desinfection` starts out empty and stays that way until the very first successful run — an `and`-style condition that *requires* a real timestamp before proceeding would never let that first run happen at all.
 
@@ -383,7 +383,7 @@ action:
     target:
       entity_id: number.luxtronik2_dhw_target_temperature
     data:
-      value: 57  # match your Thermal Desinfection Target Temperature
+      value: 57  # match your Thermal Disinfection Target Temperature
   - wait_for_trigger:
       - platform: numeric_state
         entity_id: sensor.luxtronik2_dhw_temperature
@@ -406,7 +406,7 @@ action:
       value: 50  # restore your normal DHW target temperature
 ```
 
-> **ℹ️ Note:** The `57`/`50` values above must match your own *Thermal Desinfection Target Temperature* and normal *DHW Target Temperature* settings. The `wait_for_trigger` has a 5-hour timeout so the automation still reverts the temporary settings even if the target is never reached (e.g. insufficient solar that day).
+> **ℹ️ Note:** The `57`/`50` values above must match your own *Thermal Disinfection Target Temperature* and normal *DHW Target Temperature* settings. The `wait_for_trigger` has a 5-hour timeout so the automation still reverts the temporary settings even if the target is never reached (e.g. insufficient solar that day).
 
 </details>
 

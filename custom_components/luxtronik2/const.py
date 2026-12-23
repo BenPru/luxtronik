@@ -847,11 +847,10 @@ class LuxCalculation(StrEnum):
     C0026_SOLAR_COLLECTOR_TEMPERATURE = "calculations.ID_WEB_Temperatur_TSK"
     C0027_SOLAR_BUFFER_TEMPERATURE = "calculations.ID_WEB_Temperatur_TSS"
     C0029_DEFROST_END_FLOW_OKAY = "calculations.ID_WEB_ASDin"
-    # Misnomer kept for compatibility: True means the EVU lock is *active*,
-    # not released. C0080 reads `evu` in exactly the dumps where this is True
-    # (all seven from the #669 unit), which is what refuted the short-lived
-    # EVU1 inversion in read_smart_grid_inputs. The user-facing string is
-    # correct already ("Locktime"); only this identifier reads backwards.
+    # The raw EVU contact. With Smart Grid off, True means released (manual:
+    # "Off = Off-time"; units heat with it True). With Smart Grid on it is the
+    # SG1 contact, where True meant locked on the #669 unit, see
+    # read_smart_grid_inputs. The binary sensor's labels follow that.
     C0031_EVU_UNLOCKED = "calculations.ID_WEB_EVUin"
     # C0032_HIGH_PRESSURE_OKAY: Final = "calculations.ID_WEB_HDin"  # True/False -> Hochdruck OK
     C0033_MOTOR_PROTECTION = "calculations.ID_WEB_MOTin"

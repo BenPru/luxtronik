@@ -59,13 +59,13 @@ Two things worth knowing before relying on this:
 
 The **Heating circuit control mode** select entity (`select.<prefix>_heating_control_circuit_mode`, disabled by default, Config category) lets you change *how* the heat pump decides its flow/return target temperature for heating, with three options:
 - **Heating curve control - Controlled by outside temperature** (the normal/default mode): the heat pump calculates its own target from the heating curve parameters and current outdoor temperature — this is what the rest of this README assumes.
-- **Manual set temperature**: ignores the heating curve and outdoor temperature entirely, and instead uses a fixed target you set yourself via the **Manual target flow out temperature** Number entity (also disabled by default, 20–70°C).
+- **Manual set temperature**: ignores the heating curve and outdoor temperature entirely, and instead uses a fixed target you set yourself via the **Manual return target temperature** Number entity (also disabled by default, 20–70°C).
 - **Analog in**: the target is driven by an external analog input wired to the controller — not further configurable from Home Assistant.
 
 This exists specifically for setups **without a room thermostat** that want to run the heat pump at a fixed flow/return temperature and build their own control logic on top (e.g. adjusting the manual target based on an indoor sensor and available solar power), instead of relying on the built-in outside-temperature-based curve. See [GitHub issue #482](https://github.com/BenPru/luxtronik/issues/482) for the original request and discussion this was built from.
 
 A few things worth knowing before using it:
-- **The Manual target flow out temperature (Number) and the Flow out target temperature (Sensor) are two different parameters.** The Number entity is what you write; the Sensor is the heat pump's own *calculated* current target, and it only catches up once the heat pump re-evaluates internally on its next poll (default every 60s — see [Integration Options](#integration-options) to poll faster if you need quicker feedback while testing). Seeing the sensor lag behind right after a change, or right after switching modes, is expected, not a sync bug.
+- **The Manual return target temperature (Number) and the Return target temperature (Sensor) are two different parameters.** The Number entity is what you write; the Sensor is the heat pump's own *calculated* current target, and it only catches up once the heat pump re-evaluates internally on its next poll (default every 60s — see [Integration Options](#integration-options) to poll faster if you need quicker feedback while testing). Seeing the sensor lag behind right after a change, or right after switching modes, is expected, not a sync bug.
 - **The heat pump still enforces its own configured maximum flow temperature** (set on the physical/installer panel) regardless of what you request through the Number entity — so this cannot push the system past whatever ceiling was configured during commissioning.
 - Because this fully replaces the built-in heating-curve regulation, treat it like the heating-curve parameters elsewhere in this README: avoid changing it frequently or aggressively via automations, since heat pumps are slow-reacting systems.
 - **The state values changed.** This entity used to report the raw digits `0` / `1` / `2`; it now reports `heating_curve_control` / `fixed_temperature` / `analog_in`, which is what the displayed names already said. An automation comparing the old digits, or calling `select.select_option` with one, needs updating.
@@ -147,6 +147,16 @@ target:
 Use your actual Status entity ID, which may have a different prefix or have been renamed. Recorder must be enabled and must include this sensor; only history retained within the last seven days can be used. Empty or entirely unavailable history raises an error and leaves the existing schedule unchanged. Valid history without EVU events clears the old schedule. Transitions across `unknown`/`unavailable` gaps are not inferred. The times are observations, limited by the polling interval, not exact switching times supplied by the utility. Different schedules on individual weekdays are represented by the same two time windows, as before.
 
 **Smart Grid Status** is a related but separate sensor: it only reports a value while *Smart Grid mode* (see [Smart Grid & Power Limitation](#smart-grid--power-limitation) below) is set to something other than `Off`, and derives an SG-ready state from the heat pump's two EVU input signals. **Which state a given pair of signals means depends on the selected mode** — the controller keeps a separate state table for `+/-`, `SG 1.0` and `SG 1.1`, so for example both contacts closed is `Increased operation` under `+/-`, a `Start command` under `SG 1.0`, and `Power limitation` under `SG 1.1`.
+
+The **EVU** and **EVU2** binary sensors show the raw utility contacts. The labels of the first depend on *Smart Grid mode*:
+
+| Smart Grid mode | Sensor | `on` | `off` |
+|---|---|---|---|
+| `Off` | **EVU** | Released | Locked |
+| anything else | **EVU1** (SG1) | Closed | Open |
+| any | **EVU2** (SG2) | Closed | Open |
+
+With Smart Grid on, one contact alone doesn't say whether the heat pump is locked, so look at Smart Grid Status for that. The entity ID (`binary_sensor.<prefix>_evu_unlocked`) and the `on`/`off` values used in automations are the same in both cases. After turning Smart Grid on or off, reload the integration: until then the sensor keeps its old labels, which can be wrong (for example "Released" while the contact now means a lock).
 
 ### EVU2 input (manual): MSW2-9S only
 
@@ -396,7 +406,7 @@ The controller's menu also lists other pumps (BUP, ZIP, the brine/fan pump, mixe
 
 ## Defrost (De-icing)
 
-Air-source heat pumps periodically defrost their outdoor unit by briefly reversing the refrigerant cycle. Two binary sensors reflect this: **Defrost Valve** (the reversing valve is open) and **Defrost End / Flow OK** (the defrost cycle completed with acceptable flow). Seeing these toggle, or the heat pump's Status sensor briefly showing "Defrost", is normal periodic behavior on air/water systems — not a fault — and typically lasts a few minutes. Brine/water and water/water heat pumps don't defrost: most of them have no **Defrost Valve** sensor, and on them **Defrost End / Flow OK** shows whether the brine pressure or flow is sufficient.
+Air-source heat pumps periodically defrost their outdoor unit by briefly reversing the refrigerant cycle. Two binary sensors reflect this: **Defrost Valve** (the reversing valve is open) and **Defrost end / brine pressure / flow OK** (the defrost cycle completed with acceptable flow). Seeing these toggle, or the heat pump's Status sensor briefly showing "Defrost", is normal periodic behavior on air/water systems — not a fault — and typically lasts a few minutes. Brine/water and water/water heat pumps don't defrost: most of them have no **Defrost Valve** sensor, and on them **Defrost end / brine pressure / flow OK** shows whether the brine pressure or flow is sufficient.
 
 On series-3 (firmware V3.x) air inverters, **Defrost demand** shows how close the next defrost is, as the controller's web interface does: 0 % right after a defrost, rising to 100 % when the next one is due. It is computed from the controller's countdown to the next defrost, which starts at 3 hours on these units; its *Remaining time* attribute shows that countdown as h:mm. On every unit, the raw countdown in seconds is also the `Abtauen in ID_WEB_Time_AbtIn` attribute of the **Status time** sensor (hidden by default). These units also get a **Last defrost** timestamp sensor. If Defrost demand doesn't match your web interface, please report it in [#882](https://github.com/BenPru/luxtronik/issues/882).
 

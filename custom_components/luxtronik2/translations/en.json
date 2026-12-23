@@ -7,10 +7,25 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "Locktime"
+                "name": "EVU",
+                "state": {
+                    "on": "Released",
+                    "off": "Locked"
+                }
+            },
+            "evu1_smart_grid": {
+                "name": "EVU1",
+                "state": {
+                    "on": "Closed",
+                    "off": "Open"
+                }
             },
             "evu2": {
-                "name": "EVU2"
+                "name": "EVU2",
+                "state": {
+                    "on": "Closed",
+                    "off": "Open"
+                }
             },
             "compressor": {
                 "name": "Compressor"
@@ -31,7 +46,7 @@
                 "name": "Additional heat generator"
             },
             "disturbance_output": {
-                "name": "Systemhealth"
+                "name": "System health"
             },
             "circulation_pump_heating": {
                 "name": "Heating circulating pump (HUP)"
@@ -55,7 +70,7 @@
                 "name": "Approval"
             },
             "defrost_end_flow_okay": {
-                "name": "Defrost end / Flow okay"
+                "name": "Defrost end / brine pressure / flow OK"
             },
             "motor_protection": {
                 "name": "Motor protection"
@@ -84,7 +99,7 @@
                 "name": "Pump heat control"
             },
             "heating": {
-                "name": "Heatingmode automatic"
+                "name": "Heating mode automatic"
             },
             "pump_optimization": {
                 "name": "Pump optimization"
@@ -148,7 +163,7 @@
                 "name": "Target correction"
             },
             "heating_min_flow_out_temperature": {
-                "name": "Min. target flow out"
+                "name": "Min. return target temperature"
             },
             "heating_curve_end_temperature": {
                 "name": "Heating curve end point"
@@ -193,7 +208,7 @@
                 "name": "Target (heat pump coverage)"
             },
             "dhw_thermal_desinfection_target": {
-                "name": "Thermal desinfection target temperature"
+                "name": "Thermal disinfection target temperature"
             },
             "solar_pump_max_temperature_collector": {
                 "name": "Max. collector temperature"
@@ -220,13 +235,13 @@
                 "name": "Maximum heating circulating pump speed"
             },
             "heating_max_flow_out_increase_temperature": {
-                "name": "Max. target flow out increase"
+                "name": "Max. return temperature increase"
             },
             "heating_hysteresis": {
                 "name": "Hysteresis heating"
             },
             "heating_night_lowering_to_temperature": {
-                "name": "Heating night lowering to temperature"
+                "name": "Night setback down to outdoor temperature"
             },
             "efficiency_pump_nominal_voltage": {
                 "name": "Efficiency pump nominal voltage"
@@ -265,7 +280,7 @@
                 "name": "Heat source input minimum"
             },
             "heating_flow_out_temperature_target": {
-                "name": "Manual target flow out temperature"
+                "name": "Manual return target temperature"
             },
             "pump_vent_timer_h": {
                 "name": "Venting runtime"
@@ -316,7 +331,7 @@
                 "state": {
                     "701": "Error low pressure.",
                     "702": "Low pressure stop\nRESET autom.",
-                    "703": "Antifreeze\nPlease call fitter",
+                    "703": "Frost protection\nPlease call fitter",
                     "704": "Error hot gas\nReset in hh:mm",
                     "705": "Motor protection VEN\nPlease call fitter",
                     "706": "Motor protection BCP\nPlease call fitter",
@@ -326,7 +341,7 @@
                     "710": "Hot gas sensor\nPlease call fitter",
                     "711": "External temp. sensor\nPlease call fitter",
                     "712": "Domestic hot water sensor.\nPlease call fitter",
-                    "713": "HS-on sensor\nPlease call fitter",
+                    "713": "Heat source inlet sensor\nPlease call fitter",
                     "714": "Hot gas DHW\nReset in hh:mm",
                     "715": "High-pressure switch-off\nRESET autom.",
                     "716": "High-pressure fault\nPlease call fitter",
@@ -341,15 +356,15 @@
                     "725": "System error DHW\nPlease call fitter",
                     "726": "Sensor mixing circ 1\nPlease call fitter",
                     "727": "Brine pressure\nPlease call fitter",
-                    "728": "Sensor HS Off\nPlease call fitter",
+                    "728": "Heat source outlet sensor\nPlease call fitter",
                     "729": "Rotating field error\nPlease call fitter",
                     "732": "Cooling fault\nPlease call fitter",
                     "733": "Anode fault\nPlease call fitter",
                     "734": "Anode fault\nPlease call fitter",
-                    "735": "Error Ext. En\nPlease call fitter",
-                    "736": "Error solar collector\nPlease call fitter",
-                    "737": "Error solar tank\nPlease call fitter",
-                    "738": "Error mixing circle 2\nPlease call fitter",
+                    "735": "Sensor external energy source\nPlease call fitter",
+                    "736": "Sensor solar collector\nPlease call fitter",
+                    "737": "Sensor solar tank\nPlease call fitter",
+                    "738": "Sensor mixing circ 2\nPlease call fitter",
                     "750": "Return sensor external\nPlease call fitter",
                     "751": "Phase monitoring fault",
                     "752": "Flow error",
@@ -363,7 +378,7 @@
                     "762": "sensor (compressor intake)",
                     "763": "sensor (evaporator intake)",
                     "764": "Sensor Compressor heater",
-                    "765": "Overheating",
+                    "765": "Superheat too low",
                     "766": "compressor's functional range",
                     "767": "STB E-Rod",
                     "768": "Flow monitoring",
@@ -393,7 +408,7 @@
                     "793": "Inverter temperature",
                     "730": "Screed heating error\nPlease call fitter",
                     "731": "Timeout TDI",
-                    "739": "Error mixing circle 3\nPlease call fitter",
+                    "739": "Sensor mixing circ 3\nPlease call fitter",
                     "786": "Communication SEC - HZ/IO",
                     "794": "Overvoltage",
                     "795": "Undervoltage",
@@ -477,13 +492,13 @@
                             "762": "Tu sensor error (compressor intake).",
                             "763": "Tu1 sensor error (evaporator intake).",
                             "764": "Sensor error compressor heater.",
-                            "765": "Overheating longer than 5 minutes below 2K.",
+                            "765": "Superheat below 2 K for longer than 5 minutes.",
                             "766": "Operation for 5 minutes outside the compressor's functional range.",
                             "767": "STB of the heating element has been activated.",
                             "768": "Insufficient flow in defrost cycle.",
                             "769": "After 10 sec compressor runtime excessively low flow.",
-                            "770": "Overheating lies below the limit value for a lengthy period.",
-                            "771": "Overheating lies above the limit value for a lengthy period.",
+                            "770": "Superheat is below the limit value for a lengthy period.",
+                            "771": "Superheat is above the limit value for a lengthy period.",
                             "776": "Compressor operates outside its use limits for a lengthy period.",
                             "777": "Expansion valve is defective.",
                             "778": "Low-pressure sensor is defective.",
@@ -522,7 +537,7 @@
                             "701": "Check HP for leakage, switching point pressure state, defrosting and T-outd.min.",
                             "702": "Check HP for leakage, switching point pressure state, defrosting and T-outd.min.",
                             "703": "Check HP power, defrost valve and heating system.",
-                            "704": "Check coolant quantity, evaporation, overheating flow, return and HS-min.",
+                            "704": "Check coolant quantity, evaporation, superheat, flow, return and HS-min.",
                             "705": "Check set value and ventilator / BCP.",
                             "706": "Check set values, compressor, BOS.",
                             "707": "Coding resistance in HP, check plug and connection line.",
@@ -601,7 +616,7 @@
                             "793": "Fault acknowledges itself.",
                             "794": "Check the inverter voltage supply.",
                             "795": "Check the inverter voltage supply.",
-                            "796": "Case 1: Check inverter. Remedy fault. Case 2: Check HW throughflow, overflow, flow temperature sensor and high-pressure sensor. Remedy fault. Case 3: It must be turned off and resecured manually.",
+                            "796": "Case 1: Check inverter. Remedy fault. Case 2: Check HW throughflow, overflow, flow temperature sensor and high-pressure sensor. Remedy fault. Case 3: The circuit breaker must be switched off and on again manually.",
                             "798": "Check ModBus - Fan wiring.",
                             "799": "Check ModBus - ASB board wiring.",
                             "800": "Remove energy from desuperheater memory. The machine can be restarted as soon as the temperature falls < 80 degC.",
@@ -636,7 +651,7 @@
                     "8": "Lower limitation of use",
                     "9": "no request",
                     "10": "External energy source",
-                    "11": "flow rate",
+                    "11": "Heat source flow rate",
                     "12": "Low pressure pause",
                     "13": "Superheating pause",
                     "14": "Inverter pause",
@@ -646,7 +661,7 @@
                     "18": "Minimum flow cooling",
                     "19": "PV max",
                     "20": "Hot gas pause",
-                    "21": "Overheating hot gas pause",
+                    "21": "Hot gas superheat pause",
                     "22": "no request",
                     "23": "Minimum heat source outlet cooling",
                     "24": "LPC",
@@ -672,7 +687,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -682,7 +697,7 @@
                             "18": "Minimum flow cooling",
                             "19": "PV max",
                             "20": "Hot gas pause",
-                            "21": "Overheating hot gas pause",
+                            "21": "Hot gas superheat pause",
                             "22": "no request",
                             "23": "Minimum heat source outlet cooling",
                             "24": "LPC",
@@ -708,7 +723,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -718,7 +733,7 @@
                             "18": "Minimum flow cooling",
                             "19": "PV max",
                             "20": "Hot gas pause",
-                            "21": "Overheating hot gas pause",
+                            "21": "Hot gas superheat pause",
                             "22": "no request",
                             "23": "Minimum heat source outlet cooling",
                             "24": "LPC",
@@ -744,7 +759,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -754,7 +769,7 @@
                             "18": "Minimum flow cooling",
                             "19": "PV max",
                             "20": "Hot gas pause",
-                            "21": "Overheating hot gas pause",
+                            "21": "Hot gas superheat pause",
                             "22": "no request",
                             "23": "Minimum heat source outlet cooling",
                             "24": "LPC",
@@ -780,7 +795,7 @@
                             "8": "Lower limitation of use",
                             "9": "no request",
                             "10": "External energy source",
-                            "11": "flow rate",
+                            "11": "Heat source flow rate",
                             "12": "Low pressure pause",
                             "13": "Superheating pause",
                             "14": "Inverter pause",
@@ -790,7 +805,7 @@
                             "18": "Minimum flow cooling",
                             "19": "PV max",
                             "20": "Hot gas pause",
-                            "21": "Overheating hot gas pause",
+                            "21": "Hot gas superheat pause",
                             "22": "no request",
                             "23": "Minimum heat source outlet cooling",
                             "24": "LPC",
@@ -835,7 +850,7 @@
                     "defrost": "Defrost",
                     "cooling": "Cooling",
                     "pump_forerun": "Pump forerun",
-                    "thermal_desinfection": "Thermal desinfection",
+                    "thermal_desinfection": "Thermal disinfection",
                     "swimming_pool_solar": "swimming pool/solar",
                     "no_request": "no request",
                     "cycle_lock": "cycle lock",
@@ -843,7 +858,7 @@
                     "domestic_water": "Domestic water",
                     "flow_monitoring": "flow monitoring",
                     "grid_switch_on_delay": "grid switch on delay",
-                    "info_bake_out_program": "info bake out program",
+                    "info_bake_out_program": "screed heating program info",
                     "heating_external_energy_source": "heating external energy source",
                     "domestic_water_external_energy_source": "Domestic water external energy source",
                     "second_heat_generator_1_active": "second heat generator 1 active",
@@ -887,19 +902,19 @@
                 "name": "Hot gas temperature"
             },
             "suction_compressor_temperature": {
-                "name": "Suction compressor temperature"
+                "name": "Compressor suction temperature"
             },
             "suction_evaporator_temperature": {
-                "name": "Suction evaporator temperature"
+                "name": "Evaporator suction temperature"
             },
             "compressor_heating_temperature": {
-                "name": "Compressor"
+                "name": "Compressor heater temperature"
             },
             "overheating_temperature": {
-                "name": "Overheating"
+                "name": "Superheat"
             },
             "overheating_target_temperature": {
-                "name": "Overheating target"
+                "name": "Superheat target"
             },
             "high_pressure": {
                 "name": "High pressure"
@@ -1018,10 +1033,10 @@
                 "name": "Flow target temperature"
             },
             "flow_out_temperature": {
-                "name": "Flow out temperature"
+                "name": "Return temperature"
             },
             "flow_out_temperature_target": {
-                "name": "Flow out target temperature"
+                "name": "Return target temperature"
             },
             "operation_hours_heating": {
                 "name": "Operation hours"
@@ -1045,13 +1060,13 @@
                 "name": "Heat amount counter compressor 2"
             },
             "heat_amount_flow_rate": {
-                "name": "Heating heat amount flow rate"
+                "name": "Heating circuit flow rate"
             },
             "heat_source_flow_rate": {
-                "name": "Heating heat source flow rate"
+                "name": "Heat source flow rate"
             },
             "heat_source_flow_rate_estimated": {
-                "name": "Heating heat source flow rate (estimated)"
+                "name": "Heat source flow rate (estimated)"
             },
             "heat_energy_input": {
                 "name": "Energy input heating"
@@ -1060,7 +1075,7 @@
                 "name": "COP"
             },
             "flow_out_temperature_external": {
-                "name": "Flow out temperature external"
+                "name": "External return temperature"
             },
             "solar_collector_temperature": {
                 "name": "Collector"
@@ -1363,7 +1378,7 @@
         },
         "select": {
             "thermal_desinfection_day": {
-                "name": "Thermal Desinfection Day",
+                "name": "Thermal disinfection day",
                 "state": {
                     "none": "None",
                     "monday": "Monday",
@@ -1551,8 +1566,8 @@
     },
     "config": {
         "abort": {
-            "cannot_connect": "Failed to connect to Luxtronik at {host}.\\nError: {connect_error}",
-            "cannot_identify": "Connected to the device at {host}, but could not read its serial number to identify it.\\nError: {error}",
+            "cannot_connect": "Failed to connect to Luxtronik at {host}.\nError: {connect_error}",
+            "cannot_identify": "Connected to the device at {host}, but could not read its serial number to identify it.\nError: {error}",
             "already_configured": "This device is already configured.",
             "already_configured_serial": "The heat pump at {host} reports serial number {serial}, which is already configured as {existing_title} ({existing_host}). Both addresses reach the same heat pump - if you expected two separate units, check for a duplicate port forward.",
             "reconfigure_successful": "Configuration updated successfully.",
