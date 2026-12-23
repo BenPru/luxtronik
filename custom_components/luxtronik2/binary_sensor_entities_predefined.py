@@ -3,6 +3,7 @@
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 
 from .const import (
+    NON_REVERSING_BRINE_MODELS,
     DeviceKey,
     LuxCalculation as LC,
     LuxParameter as LP,
@@ -34,6 +35,8 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.COMPRESSOR2,
         luxtronik_key=LC.C0045_COMPRESSOR2,
+        # As its counters (#957): a compressor 2 that never ran is not there.
+        exists_when=((LC.C0058_COMPRESSOR2_OPERATION_HOURS, "!= 0"),),
         device_class=BinarySensorDeviceClass.RUNNING,
     ),
     LuxtronikBinarySensorEntityDescription(
@@ -44,13 +47,18 @@ BINARY_SENSORS: list[LuxtronikBinarySensorEntityDescription] = [
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.COMPRESSOR_HEATER,
         luxtronik_key=LC.C0182_COMPRESSOR_HEATER,
-        # The LIN group gate, see `_LIN_GATE` in sensor_entities_predefined.
-        exists_when=((LC.C0180_HIGH_PRESSURE, "!= 0.0"),),
+        # As the heater's temperature, see `_COMPRESSOR_HEATER_GATE` in
+        # sensor_entities_predefined. Not air-only: the MSW inverters have it.
+        exists_when=(
+            (LC.C0180_HIGH_PRESSURE, "!= 0.0"),
+            (LC.C0177_COMPRESSOR_HEATING_TEMPERATURE, "!= 0.0"),
+        ),
         device_class=BinarySensorDeviceClass.RUNNING,
     ),
     LuxtronikBinarySensorEntityDescription(
         key=SensorKey.DEFROST_VALVE,
         luxtronik_key=LC.C0037_DEFROST_VALVE,
+        exists_when=((LC.C0078_MODEL_CODE, f"not_in {NON_REVERSING_BRINE_MODELS}"),),
         device_class=BinarySensorDeviceClass.OPENING,
     ),
     LuxtronikBinarySensorEntityDescription(

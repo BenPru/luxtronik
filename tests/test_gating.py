@@ -15,10 +15,14 @@ from custom_components.luxtronik2 import gating
 # ===========================================================================
 # Helpers
 # ===========================================================================
+from custom_components.luxtronik2.binary_sensor_entities_predefined import (
+    BINARY_SENSORS,
+)
 from custom_components.luxtronik2.const import (
     CONF_DISABLED_ENTITY_GROUPS,
     HPGEN2_MODELS,
     MSW_INVERTER_MODELS,
+    NON_REVERSING_BRINE_MODELS,
     DeviceKey,
     EntityGroup,
     LuxCalculation as LC,
@@ -1218,7 +1222,9 @@ class TestInverterControlGates:
         for key in self._THERMAL_LIMIT_KEYS:
             assert self._active(model, key) is thermal_limit, key
 
-    @pytest.mark.parametrize("models", [MSW_INVERTER_MODELS, HPGEN2_MODELS])
+    @pytest.mark.parametrize(
+        "models", [MSW_INVERTER_MODELS, HPGEN2_MODELS, NON_REVERSING_BRINE_MODELS]
+    )
     def test_lists_pair_each_code_with_its_name(self, models):
         """A gate matches the raw code or the decoded name, so each list
         carries both: the names a unit decodes to, and nothing else."""
@@ -1229,6 +1235,40 @@ class TestInverterControlGates:
         listed_codes = {int(item) for item in items if item.isdigit()}
         listed_names = {item for item in items if not item.isdigit()}
         assert {codes[code] for code in listed_codes} == listed_names
+
+
+class TestRefrigerantCircuitByModel:
+    """The reversing valve and the suction (evaporator) sensor per model."""
+
+    @pytest.mark.parametrize(
+        ("model", "defrost_valve", "suction_evaporator"),
+        [
+            pytest.param("MSW4-16", False, False, id="msw_inverter"),
+            pytest.param(60, False, False, id="msw_10_raw_code"),
+            pytest.param("SWC", False, False, id="series_1_brine"),
+            # May be reversible, so it keeps the valve.
+            pytest.param("SP6V", True, False, id="newer_brine"),
+            pytest.param("LP8V", True, False, id="newer_air"),
+            pytest.param("LD9V", True, True, id="air"),
+            pytest.param("LWC407", True, True, id="series_1_air"),
+        ],
+    )
+    def test_model_decides(self, model, defrost_valve, suction_evaporator):
+        coord = make_coordinator(
+            calculations={
+                "ID_WEB_SoftStand": "V3.92.3",
+                "ID_WEB_Code_WP_akt": model,
+                "ID_WEB_AVout": False,
+                "ID_WEB_LIN_HD": 8.9,
+                "ID_WEB_LIN_ANSAUG_VERDAMPFER": 0.0,
+            }
+        )
+        valve = next(d for d in BINARY_SENSORS if d.key == SensorKey.DEFROST_VALVE)
+        suction = next(
+            d for d in SENSORS if d.key == SensorKey.SUCTION_EVAPORATOR_TEMPERATURE
+        )
+        assert coord.entity_active(valve) is defrost_valve
+        assert coord.entity_active(suction) is suction_evaporator
 
 
 class TestSeries3And4OnlySettings:
