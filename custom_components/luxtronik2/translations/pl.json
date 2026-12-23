@@ -7,7 +7,7 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "Zezwolenie EVU"
+                "name": "EVU"
             },
             "evu2": {
                 "name": "EVU2"
@@ -265,10 +265,10 @@
                 "name": "Czas pracy odpowietrzania"
             },
             "extra_dhw_target_temperature": {
-                "name": "Extra docelowa temperatura CW"
+                "name": "Docelowa temperatura dodatkowej ciepłej wody"
             },
             "extra_dhw_duration": {
-                "name": "Extra czas CW"
+                "name": "Czas trwania dodatkowej ciepłej wody"
             },
             "heat_source_input_temperature_min": {
                 "name": "Minimalna temperatura wejścia źródła ciepła"
@@ -295,7 +295,7 @@
                     "swimming_pool_solar": "Basen / Solar",
                     "evu": "Blokada sieci - brak zasilania",
                     "defrost": "Rozmrażanie",
-                    "heating_external_source": "Zewnętrzne źródło ogrzewania",
+                    "heating_external_source": "Ogrzewanie z zewnętrznego źródła",
                     "cooling": "Chłodzenie",
                     "no_request": "Brak zapotrzebowania"
                 }
@@ -328,7 +328,7 @@
                     "712": "Czujnik ciepłej wody użytkowej.\nProszę wezwać instalatora",
                     "713": "Czujnik źródła ciepła - wejście\nProszę wezwać instalatora",
                     "714": "Gorący gaz c.w.u.\nRESET za gg:mm",
-                    "715": "Wyłączenie wysokiego ciśnienia\nRESET auto.",
+                    "715": "Wyłączenie przy wysokim ciśnieniu\nRESET auto.",
                     "716": "Usterka wysokiego ciśnienia\nProszę wezwać instalatora",
                     "717": "Przepływ źródła ciepła\nProszę wezwać instalatora",
                     "718": "Maks. temp. zew.\nRESET auto. za gg:mm",
@@ -393,7 +393,7 @@
                     "793": "Temperatura falownika",
                     "730": "Błąd programu wygrzewania jastrychu\nProszę wezwać instalatora",
                     "731": "Przekroczenie czasu TDI",
-                    "739": "Czujnik obwodu mieszającego 3\nProszę wezwać instalatora",
+                    "739": "Czujnik obiegu mieszającego 3\nProszę wezwać instalatora",
                     "786": "Komunikacja SEC - HZ/IO",
                     "794": "Przepięcie",
                     "795": "Zbyt niskie napięcie",
@@ -500,7 +500,7 @@
                             "793": "Błąd temperatury w falowniku.",
                             "minus_1": "Nieznany błąd",
                             "731": "Temperatura wymagana do dezynfekcji termicznej nie została osiągnięta w ustawionym czasie przełączania.",
-                            "739": "Tylko przy zamontowanej płytce rozszerzeń: przerwa lub zwarcie czujnika „obwodu mieszającego 3”.",
+                            "739": "Tylko przy zamontowanej płytce rozszerzeń: przerwa lub zwarcie czujnika obiegu mieszającego 3.",
                             "794": "Przepięcie na falowniku.",
                             "795": "Zbyt niskie napięcie na falowniku.",
                             "796": "Uruchomiono wejście bezpieczeństwa. Przypadek 1: usterka falownika. Reset automatyczny. Przypadek 2: zadziałały presostaty wysokiego ciśnienia w obiegu chłodniczym. Reset automatyczny. Przypadek 3: tylko komunikat LWDV spowodowany wahaniami napięcia przekraczającymi dopuszczalną normę.",
@@ -533,8 +533,8 @@
                             "712": "Sprawdź czujnik ciepłej wody, wtyczkę i przewód połączeniowy.",
                             "713": "Sprawdź czujnik źródła ciepła, wtyczkę i przewód połączeniowy.",
                             "714": "Sprawdź przepływ ciepłej wody, wymiennik ciepła, temperaturę ciepłej wody i pompę obiegową ciepłej wody.",
-                            "715": "Sprawdź przepływ wody grzewczej, przepływ nadmiarowy, temperaturę i kondensację.",
-                            "716": "Sprawdź przepływ wody grzewczej, przepływ nadmiarowy, temperaturę i kondensację.",
+                            "715": "Sprawdź przepływ wody grzewczej, zawór nadmiarowo-upustowy, temperaturę i kondensację.",
+                            "716": "Sprawdź przepływ wody grzewczej, zawór nadmiarowo-upustowy, temperaturę i kondensację.",
                             "717": "Sprawdź przepływ, punkt przełączania DFS, filtr, odpowietrzenie.",
                             "718": "Sprawdź temperaturę zewnętrzną i ustawioną wartość.",
                             "719": "Sprawdź temperaturę zewnętrzną i ustawioną wartość.",
@@ -542,7 +542,7 @@
                             "721": "Sprawdź punkt przełączania presostatu, przepływ po stronie źródła ciepła.",
                             "722": "Sprawdź działanie i umiejscowienie czujników zasilania i powrotu.",
                             "723": "Sprawdź działanie i umiejscowienie czujników zasilania i powrotu.",
-                            "724": "Sprawdź działanie i umiejscowienie czujników zasilania i powrotu, wydajność HUP, przepływ nadmiarowy i obiegi grzewcze.",
+                            "724": "Sprawdź działanie i umiejscowienie czujników zasilania i powrotu, wydajność HUP, zawór nadmiarowo-upustowy i obiegi grzewcze.",
                             "725": "Sprawdź pompę obiegową CWU, napełnienie zasobnika, zawory odcinające i zawór trójdrożny. Odpowietrz wodę grzewczą i CWU.",
                             "726": "Sprawdź czujnik obiegu mieszającego, wtyczkę i przewód połączeniowy.",
                             "727": "Sprawdź ciśnienie solanki i presostat ciśnienia solanki.",
@@ -596,10 +596,10 @@
                             "791": "Jeśli dotyczy konfiguracji SEC, sprawdź kabel ModBus między HZIO a płytą SEC. Sprawdź również płytę SEC, czy wszystko miga prawidłowo. Jeśli to NIE jest konfiguracja z płytą SEC (np. urządzenie P184), sprawdź rezystor kodujący HZIO.",
                             "792": "Sprawdź wtyczkę kodującą na płycie LIN.",
                             "793": "Błąd usuwa się samoczynnie.",
-                            "739": "Sprawdź czujnik „obwodu mieszającego 3”, wtyczkę i przewód połączeniowy.",
+                            "739": "Sprawdź czujnik obiegu mieszającego 3, wtyczkę i przewód połączeniowy.",
                             "794": "Sprawdź zasilanie falownika.",
                             "795": "Sprawdź zasilanie falownika.",
-                            "796": "Przypadek 1: sprawdź falownik. Usuń usterkę. Przypadek 2: sprawdź przepływ wody grzewczej, przelewy, czujnik temperatury zasilania i czujnik wysokiego ciśnienia. Usuń usterkę. Przypadek 3: należy ręcznie wyłączyć i ponownie zabezpieczyć.",
+                            "796": "Przypadek 1: sprawdź falownik. Usuń usterkę. Przypadek 2: sprawdź przepływ wody grzewczej, zawór nadmiarowo-upustowy, czujnik temperatury zasilania i czujnik wysokiego ciśnienia. Usuń usterkę. Przypadek 3: należy ręcznie wyłączyć i ponownie włączyć bezpiecznik.",
                             "798": "Sprawdź okablowanie ModBus wentylatora.",
                             "799": "Sprawdź okablowanie ModBus płytki ASB.",
                             "800": "Odbierz energię z zasobnika desuperheatera. Urządzenie można ponownie uruchomić, gdy tylko temperatura spadnie poniżej 80°C.",
@@ -616,7 +616,7 @@
                             "813": "Proszę wezwać instalatora.",
                             "814": "Proszę wezwać instalatora.",
                             "815": "Reset automatyczny.",
-                            "768": "Sprawdź przepływ wody grzewczej i przelewy. Usuń usterkę.",
+                            "768": "Sprawdź przepływ wody grzewczej i zawór nadmiarowo-upustowy. Usuń usterkę.",
                             "769": "Sprawdź okablowanie obciążenia i sterowanie pompy obiegowej. Usuń usterkę."
                         }
                     }
@@ -823,7 +823,7 @@
                 "name": "Stan 2",
                 "state": {
                     "since": "od",
-                    "in": "w",
+                    "in": "za",
                     "unknown": "nieznany",
                     "fault": "awaria"
                 }
@@ -845,7 +845,7 @@
                     "grid_switch_on_delay": "opóźnienie włączenia sieci",
                     "info_bake_out_program": "informacje z programu wygrzewania jastrychu",
                     "heating_external_energy_source": "ogrzewanie z zewnętrznego źródła energii",
-                    "domestic_water_external_energy_source": "Zewnętrzne źródło energii ciepłej wody",
+                    "domestic_water_external_energy_source": "ciepła woda z zewnętrznego źródła energii",
                     "second_heat_generator_1_active": "drugi generator ciepła 1 aktywny",
                     "fault": "Awaria",
                     "compressor_heater": "Grzałka sprężarki",
@@ -1551,8 +1551,8 @@
     },
     "config": {
         "abort": {
-            "cannot_connect": "Nie udało się połączyć z Luxtronik pod adresem {host}.\\nBłąd: {connect_error}",
-            "cannot_identify": "Połączono z urządzeniem pod adresem {host}, ale nie udało się odczytać jego numeru seryjnego w celu identyfikacji.\\nBłąd: {error}",
+            "cannot_connect": "Nie udało się połączyć z Luxtronik pod adresem {host}.\nBłąd: {connect_error}",
+            "cannot_identify": "Połączono z urządzeniem pod adresem {host}, ale nie udało się odczytać jego numeru seryjnego w celu identyfikacji.\nBłąd: {error}",
             "already_configured": "To urządzenie jest już skonfigurowane.",
             "already_configured_serial": "Pompa ciepła pod adresem {host} zgłasza numer seryjny {serial}, który jest już skonfigurowany jako {existing_title} ({existing_host}). Oba adresy prowadzą do tej samej pompy ciepła - jeśli spodziewano się dwóch osobnych urządzeń, sprawdź przekierowanie portów pod kątem duplikatów.",
             "reconfigure_successful": "Konfiguracja została pomyślnie zaktualizowana.",

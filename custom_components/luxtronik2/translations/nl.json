@@ -7,7 +7,7 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "EVU-vrijgave"
+                "name": "EVU"
             },
             "evu2": {
                 "name": "EVU2"
@@ -133,13 +133,13 @@
                 "name": "Vermogenslimiet"
             },
             "thermal_power_limitation_heating": {
-                "name": "Thermisch vermogenslimiet: Verwarming"
+                "name": "Thermische vermogenslimiet: Verwarming"
             },
             "thermal_power_limitation_water": {
-                "name": "Thermisch vermogenslimiet: Water"
+                "name": "Thermische vermogenslimiet: Water"
             },
             "thermal_power_limitation_cooling": {
-                "name": "Thermisch vermogenslimiet: Koeling"
+                "name": "Thermische vermogenslimiet: Koeling"
             },
             "heating_threshold": {
                 "name": "Verwarmingslimiet"
@@ -426,7 +426,7 @@
                         "name": "Oorzaak",
                         "state": {
                             "701": "Lagedrukpressostaat in het koelcircuit heeft (LW) meerdere keren of (SW) langer dan 20 seconden geactiveerd.",
-                            "702": "Alleen mogelijk bij L/W-apparaten: Lage druk in het koelcircuit is aangesproken. Na enige tijd automatische herstart van de WP.",
+                            "702": "Alleen mogelijk bij L/W-apparaten: Lagedrukbeveiliging in het koelcircuit heeft gereageerd. Na enige tijd automatische herstart van de WP.",
                             "703": "Alleen mogelijk met L/W-apparaten: Als de warmtepomp draait en de temperatuur in de aanvoer < 5 °C is, wordt vorstbeveiliging gedetecteerd.",
                             "704": "Maximumtemperatuur in het heetgaskoelcircuit overschreden. Automatische herstart van de WP na hh:mm.",
                             "705": "Alleen mogelijk met L/W-apparaten: Motorbeveiliging van de ventilator heeft gereageerd.",
@@ -500,7 +500,7 @@
                             "793": "Temperatuurfout in omvormer",
                             "minus_1": "Onbekende fout",
                             "731": "De voor de thermische desinfectie nodige temperatuur kon binnen de ingestelde schakeltijden niet bereikt worden.",
-                            "739": "Alleen mogelijk bij ingebouwde uitbreidingsprintplaat: breuk of kortsluiting in de voeler “menggroep3”.",
+                            "739": "Alleen mogelijk bij ingebouwde uitbreidingsprintplaat: breuk of kortsluiting van de voeler mengcircuit 3.",
                             "768": "Onvoldoende doorstroming bij LW160H(A)V tijdens de ontdooiing.",
                             "769": "Na 10 s compressorlooptijd te geringe doorstroming.",
                             "794": "Overspanning op de inverter.",
@@ -596,12 +596,12 @@
                             "791": "Als het de SEC-configuratie is, controleer dan de ModBus-kabel tussen HZIO en SEC-bord. Controleer ook het SEC-bord om te zien of alles knippert zoals het zou moeten. Als er GEEN configuratie is met SEC-bord is (b.v. omdat het een P184-apparaat is), controleer dan de coderingsweerstand van de HZIO.",
                             "792": "Controleer codeerstekker op LIN-kaart",
                             "793": "Fout corrigeert zichzelf",
-                            "739": "Voeler “menggroep3”, stekker en verbindingskabel controleren.",
+                            "739": "Voeler mengcircuit 3, stekker en verbindingskabel controleren.",
                             "768": "Hydrauliek controleren, pomp controleren, doorstroming controleren.",
                             "769": "PWM-kabel controleren, pomp controleren.",
                             "794": "Stroomvoorziening inverter controleren.",
                             "795": "Stroomvoorziening inverter controleren.",
-                            "796": "Geval 1: Inverter controleren. Storing verhelpen. Geval 2: Debiet HW, overstromer, aanvoertemperatuursensor en hogedruksensor controleren. Storing verhelpen. Geval 3: Er moet handmatig uit- en weer ingeschakeld worden.",
+                            "796": "Geval 1: Inverter controleren. Storing verhelpen. Geval 2: Doorstroming verwarmingswater, overstroomventiel, aanvoertemperatuursensor en hogedruksensor controleren. Storing verhelpen. Geval 3: De zekering moet handmatig uit- en weer ingeschakeld worden.",
                             "798": "Kabelverbinding tussen ModBus en ventilator controleren.",
                             "799": "Kabelverbinding tussen ModBus en ASB-printplaat controleren.",
                             "800": "Energie uit onthitter-buffer afnemen. Zodra de temperatuur < 80°C daalt, kan de machine weer gestart worden.",
@@ -822,8 +822,8 @@
             "status_line_2": {
                 "name": "Status 2",
                 "state": {
-                    "since": "Sinds",
-                    "in": "In",
+                    "since": "sinds",
+                    "in": "over",
                     "unknown": "Onbekend",
                     "fault": "Storing"
                 }
@@ -1439,7 +1439,7 @@
                 "state": {
                     "off": "Uit",
                     "automatic": "Automatisch",
-                    "second_heatsource": "Tweede warmtebron",
+                    "second_heatsource": "Tweede warmteopwekker",
                     "party": "Party",
                     "holidays": "Vakantie"
                 }
@@ -1449,7 +1449,7 @@
                 "state": {
                     "off": "Uit",
                     "automatic": "Automatisch",
-                    "second_heatsource": "Tweede warmtebron",
+                    "second_heatsource": "Tweede warmteopwekker",
                     "party": "Party",
                     "holidays": "Vakantie"
                 }
@@ -1566,7 +1566,7 @@
             "unsupported_ha_version": "Deze versie van Luxtronik vereist Home Assistant {min_version} of nieuwer; je gebruikt {ha_version}. Werk Home Assistant bij, of installeer de laatste release die jouw versie ondersteunt: 2026.10.06 voor Home Assistant 2026.8, 2026.08.29 voor 2026.7 en ouder."
         },
         "error": {
-            "address": "Ongeldig extern adres. Het adres moet een IP-adres of een oplosbare hostnaam zijn.",
+            "address": "Ongeldig extern adres. Het adres moet een IP-adres zijn of een hostnaam die naar een IP-adres kan worden omgezet.",
             "address_in_use": "De gekozen poort is al in gebruik op dit systeem.",
             "cannot_connect": "Verbinding mislukt. Controleer de host en poort.",
             "cannot_identify": "Verbonden met het apparaat, maar het serienummer kon niet worden gelezen om het te identificeren.",
@@ -1631,7 +1631,7 @@
                 },
                 "data_description": {
                     "ha_sensor_indoor_temperature": "Een thermostaat voor verwarmingsregeling wordt aangemaakt in Home Assistant. De werkelijke temperatuur wordt ingesteld door een Home Assistant-sensor.\nAls Luxtronik is verbonden met een hardware kamerthermostaat, laat dit veld dan leeg.",
-                    "ha_sensor_current_power_consumption": "Als de ingebouwde meting van het huidige stroomverbruik van de warmtepomp onnauwkeurig is, kan in plaats daarvan een externe Home Assistant-stroomsensor (bijvoorbeeld een slimme stekker) worden gebruikt voor de COP-berekeningen (verwarming/warm water). Dit verandert niet wat de sensor voor het huidige stroomverbruik zelf weergeeft.\nLaat leeg om de ingebouwde meting van de warmtepomp te gebruiken.",
+                    "ha_sensor_current_power_consumption": "Als de ingebouwde meting van het huidige stroomverbruik van de warmtepomp onnauwkeurig is, kan in plaats daarvan een externe Home Assistant-vermogenssensor (bijvoorbeeld een slimme stekker) worden gebruikt voor de COP-berekeningen (verwarming/warm water). Dit verandert niet wat de sensor voor het huidige stroomverbruik zelf weergeeft.\nLaat leeg om de ingebouwde meting van de warmtepomp te gebruiken.",
                     "update_interval": "Hoe vaak de warmtepomp wordt bevraagd voor nieuwe gegevens.",
                     "rbe_calculated_room_target": "Het doel van de verwarmingsthermostaat wordt een kamertemperatuur. Home Assistant past de stooklijncorrectie (Temperatuur +/-) zo aan dat de warmtepomp zich gedraagt alsof de RBE-knop op dat doel staat. Het doel mag hoogstens 5 K gedeeld door de ruimte-invloedsfactor van de RBE-knop afwijken. Het eigen verlagingsprogramma van de RBE wordt overschreven. De warmtepomp regelt op de eigen kamertemperatuur van de RBE: een hierboven gekozen binnentemperatuursensor wordt alleen op de kaart getoond en hiervoor niet gebruikt."
                 },

@@ -7,7 +7,7 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "EVU-Freigabe"
+                "name": "EVU"
             },
             "evu2": {
                 "name": "EVU2"
@@ -1379,7 +1379,7 @@
             "heating_control_circuit_mode": {
                 "name": "Heizkreis-Regelungsmodus",
                 "state": {
-                    "heating_curve_control": "Laut Heizkurve steuern - Außentemperatur-abhaengige Regelung",
+                    "heating_curve_control": "Laut Heizkurve steuern - außentemperaturabhängige Regelung",
                     "fixed_temperature": "Manuell gesetzte Temperatur",
                     "analog_in": "AIn"
                 }
@@ -1551,8 +1551,8 @@
     },
     "config": {
         "abort": {
-            "cannot_connect": "Verbindung zu Luxtronik unter {host} fehlgeschlagen.\\nFehler: {connect_error}",
-            "cannot_identify": "Verbindung zum Gerät unter {host} hergestellt, aber die Seriennummer zur Identifizierung konnte nicht gelesen werden.\\nFehler: {error}",
+            "cannot_connect": "Verbindung zu Luxtronik unter {host} fehlgeschlagen.\nFehler: {connect_error}",
+            "cannot_identify": "Verbindung zum Gerät unter {host} hergestellt, aber die Seriennummer zur Identifizierung konnte nicht gelesen werden.\nFehler: {error}",
             "already_configured": "Dieses Gerät ist bereits konfiguriert.",
             "already_configured_serial": "Die Wärmepumpe unter {host} meldet die Seriennummer {serial}, die bereits als {existing_title} ({existing_host}) konfiguriert ist. Beide Adressen erreichen dieselbe Wärmepumpe - prüfe bei zwei erwarteten Geräten die Portweiterleitungen auf Duplikate.",
             "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
@@ -1631,7 +1631,7 @@
                 },
                 "data_description": {
                     "ha_sensor_indoor_temperature": "Ein Thermostat zur Heizungssteuerung wird in Home Assistant erstellt. Die tatsächliche Temperatur wird von einem Home Assistant-Sensor gesetzt.\nWenn Luxtronik mit einem Hardware-Raumthermostat verbunden ist, sollte dieses Feld leer bleiben.",
-                    "ha_sensor_current_power_consumption": "Wenn die eingebaute Messung des aktuellen Stromverbrauchs der Wärmepumpe ungenau ist, kann stattdessen ein externer Home Assistant-Stromsensor (z. B. eine Smart-Steckdose) für die COP-Berechnungen (Heizung/Warmwasser) verwendet werden. Dies ändert nicht, was der Sensor für den aktuellen Stromverbrauch selbst anzeigt.\nLeer lassen, um die eingebaute Messung der Wärmepumpe zu verwenden.",
+                    "ha_sensor_current_power_consumption": "Wenn die eingebaute Messung des aktuellen Stromverbrauchs der Wärmepumpe ungenau ist, kann stattdessen ein externer Home Assistant-Leistungssensor (z. B. eine Smart-Steckdose) für die COP-Berechnungen (Heizung/Warmwasser) verwendet werden. Dies ändert nicht, was der Sensor für den aktuellen Stromverbrauch selbst anzeigt.\nLeer lassen, um die eingebaute Messung der Wärmepumpe zu verwenden.",
                     "update_interval": "Wie oft die Wärmepumpe nach neuen Daten abgefragt wird.",
                     "rbe_calculated_room_target": "Der Sollwert des Heizungsthermostats wird zu einer Raumtemperatur. Home Assistant passt die Heizkurvenkorrektur (Temperatur +/-) so an, dass sich die Wärmepumpe verhält, als wäre das RBE-Rad auf diesen Wert eingestellt. Der Sollwert darf höchstens 5 K geteilt durch den Raumeinflussfaktor vom RBE-Rad abweichen. Das eigene Absenkprogramm des RBE wird übersteuert. Die Wärmepumpe regelt auf die eigene Raumtemperatur des RBE: ein oben gewählter Innentemperatursensor wird nur auf der Karte angezeigt und hierfür nicht verwendet."
                 },
