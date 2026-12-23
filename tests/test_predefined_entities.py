@@ -421,6 +421,7 @@ class TestVisibilityReplacementGates:
                 LuxCalculation.C0058_COMPRESSOR2_OPERATION_HOURS,
             ),
             (SensorKey.COMPRESSOR2_IMPULSES, LuxCalculation.C0059_COMPRESSOR2_IMPULSES),
+            (SensorKey.COMPRESSOR2, LuxCalculation.C0058_COMPRESSOR2_OPERATION_HOURS),
         ):
             gate = _descr(key).exists_when
             assert (register, "!= 0") in gate, key
@@ -436,6 +437,17 @@ class TestVisibilityReplacementGates:
             assert (LuxCalculation.C0180_HIGH_PRESSURE, "!= 0.0") in _descr(
                 key
             ).exists_when, key
+
+    def test_compressor_heater_needs_its_temperature_sensor(self):
+        """The MSW 10-30 and the LW SEC 2 have no such sensor and read 0.0."""
+        for key in (
+            SensorKey.COMPRESSOR_HEATING_TEMPERATURE,
+            SensorKey.COMPRESSOR_HEATER,
+        ):
+            assert (
+                LuxCalculation.C0177_COMPRESSOR_HEATING_TEMPERATURE,
+                "!= 0.0",
+            ) in _descr(key).exists_when, key
 
     def test_heat_source_input_needs_a_wired_sensor(self):
         assert (

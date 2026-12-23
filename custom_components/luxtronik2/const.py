@@ -530,6 +530,19 @@ HPGEN2_MODELS: Final = (
 # The brine models of that generation. They run on the HZIO board like the air
 # units, not on the MAX-IO board of the MSW brine inverters (#965).
 HPGEN2_BRINE_MODELS: Final = "97,98,99,100,SP4V,SP6V,SP12V,SP16V"
+# Brine and water source models whose refrigerant cycle never reverses: every
+# such model in the firmware's type table (V3.92.3) except the SP...V. They
+# don't defrost, and firmware V3.89.3 switches the reversing valve for active
+# cooling only on units it marks reversible, which these never are. The SP...V
+# were not traced, so they are left out. P0975 cannot stand in for this
+# list: the SWC and WZS read "air" there, and a Buderus LWC407 reads "brine".
+NON_REVERSING_BRINE_MODELS: Final = (
+    "1,2,3,4,9,11,14,23,24,26,30,43,44,45,54,57,58,59,60,61,62,63,64,65,66,67,68,"
+    "69,70,71,72,73,74,75,78,79,80,86,SW1,SW2,WW1,WW2,KSW,SWC,WZS,WWC1,WWC2,WZW,"
+    "WZWD,SW 37_45,SW 58_69,SW 29_56,SW 291,MSW 4,MSW 6,MSW 8,MSW 10,MSW 12,MSW 14,"
+    "MSW 17,MSW 19,MSW 23,MSW 26,MSW 30,MSW 4S,MSW 6S,MSW 8S,MSW 10S,MSW 12S,"
+    "MSW 16S,MSW2-6S,MSW4-16,MSW3-12,MSW3-12S,MSW2-9S,MSW1-4S"
+)
 # endregion Lux Definitions
 
 
