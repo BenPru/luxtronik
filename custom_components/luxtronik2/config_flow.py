@@ -524,18 +524,28 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                         coordinator.unique_id,
                     )
                     await self.async_set_unique_id(coordinator.unique_id)
+                    # On a loaded entry our update listener (see __init__.py)
+                    # does the reload; a second one from the flow is redundant
+                    # and logs a deprecation warning. An entry whose setup
+                    # failed (the usual case after an IP change) has no
+                    # listener, so there the flow has to reload it.
+                    update_and_abort = (
+                        self.async_update_and_abort
+                        if reconfigure_entry.update_listeners
+                        else self.async_update_reload_and_abort
+                    )
                     if reconfigure_entry.unique_id is None:
                         LOGGER.debug(
                             "Reconfigure updating entry without existing unique_id"
                         )
-                        return self.async_update_reload_and_abort(
+                        return update_and_abort(
                             reconfigure_entry,
                             unique_id=coordinator.unique_id,
                             data_updates=config,
                         )
                     self._abort_if_unique_id_mismatch()
                     LOGGER.debug("Reconfigure unique_id matches; updating entry")
-                    return self.async_update_reload_and_abort(
+                    return update_and_abort(
                         reconfigure_entry,
                         unique_id=coordinator.unique_id,
                         data_updates=config,
