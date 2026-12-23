@@ -148,14 +148,15 @@ Use your actual Status entity ID, which may have a different prefix or have been
 
 **Smart Grid Status** is a related but separate sensor: it only reports a value while *Smart Grid mode* (see [Smart Grid & Power Limitation](#smart-grid--power-limitation) below) is set to something other than `Off`, and derives an SG-ready state from the heat pump's two EVU input signals. **Which state a given pair of signals means depends on the selected mode** — the controller keeps a separate state table for `+/-`, `SG 1.0` and `SG 1.1`, so for example both contacts closed is `Increased operation` under `+/-`, a `Start command` under `SG 1.0`, and `Power limitation` under `SG 1.1`.
 
-The **EVU** binary sensor shows the raw utility contact, and its labels depend on *Smart Grid mode*:
+The **EVU** and **EVU2** binary sensors show the raw utility contacts. The labels of the first depend on *Smart Grid mode*:
 
 | Smart Grid mode | Sensor | `on` | `off` |
 |---|---|---|---|
 | `Off` | **EVU** | Released | Locked |
 | anything else | **EVU1** (SG1) | Closed | Open |
+| any | **EVU2** (SG2) | Closed | Open |
 
-With Smart Grid on, one contact alone doesn't say whether the heat pump is locked, so look at Smart Grid Status for that. The entity ID (`binary_sensor.<prefix>_evu_unlocked`) and the `on`/`off` values used in automations are the same in both cases. After changing *Smart Grid mode*, reload the integration to switch the labels.
+With Smart Grid on, one contact alone doesn't say whether the heat pump is locked, so look at Smart Grid Status for that. The entity ID (`binary_sensor.<prefix>_evu_unlocked`) and the `on`/`off` values used in automations are the same in both cases. After turning Smart Grid on or off, reload the integration: until then the sensor keeps its old labels, which can be wrong (for example "Released" while the contact now means a lock).
 
 ### EVU2 input (manual): MSW2-9S only
 

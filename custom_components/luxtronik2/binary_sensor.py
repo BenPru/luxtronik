@@ -64,7 +64,7 @@ class LuxtronikBinarySensorEntity(  # type: ignore  # pyright: ignore[reportInco
         description: LuxtronikBinarySensorEntityDescription,
         device_info_ident: DeviceKey,
     ) -> None:
-        """Init Luxtronik Switch."""
+        """Init Luxtronik binary sensor."""
         if description.key == SensorKey.EVU_UNLOCKED and smart_grid_enabled(
             coordinator.data
         ):
