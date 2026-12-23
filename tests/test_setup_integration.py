@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
@@ -26,6 +26,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
@@ -620,6 +621,65 @@ async def test_setup_retry_leaves_the_logging_to_home_assistant(
         and r.levelno >= logging.WARNING
     ]
     assert ours == []
+
+
+async def _reconfigure_host(
+    hass: HomeAssistant, entry: MockConfigEntry, host: str
+) -> None:
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: host, CONF_PORT: DEFAULT_PORT}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+
+
+async def test_reconfigure_reloads_a_loaded_entry_once(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The update listener reloads the entry, so the flow must not do it too."""
+    _patch_client(monkeypatch, FakeLuxtronikClient("192.168.1.100", 8889, 30, 10000))
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload:
+        await _reconfigure_host(hass, entry, "192.168.1.200")
+
+    assert entry.data[CONF_HOST] == "192.168.1.200"
+    assert entry.state is ConfigEntryState.LOADED
+    assert reload.call_count == 1
+    assert "has an update listener" not in caplog.text
+
+
+async def test_reconfigure_loads_an_entry_that_is_retrying_setup(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After an IP change setup has failed, so no update listener is registered.
+
+    The flow has to reload the entry itself, or the new host would only be
+    used at the next setup retry.
+    """
+    client = FakeLuxtronikClient("192.168.1.100", 8889, 30, 10000)
+    client.fail_read = True
+    _patch_client(monkeypatch, client)
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+    client.fail_read = False
+    await _reconfigure_host(hass, entry, "192.168.1.200")
+
+    assert entry.data[CONF_HOST] == "192.168.1.200"
+    assert entry.state is ConfigEntryState.LOADED
 
 
 async def test_unload_disconnects_client_and_keeps_actions(

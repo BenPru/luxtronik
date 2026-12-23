@@ -1127,6 +1127,7 @@ class TestAsyncStepReconfigure:
         flow = LuxtronikFlowHandler()
         flow.hass = MagicMock()
         entry = MagicMock()
+        entry.update_listeners = []
         entry.data = {
             CONF_HOST: "1.2.3.4",
             CONF_PORT: 8889,
@@ -1158,6 +1159,7 @@ class TestAsyncStepReconfigure:
         flow = LuxtronikFlowHandler()
         flow.hass = MagicMock()
         entry = MagicMock()
+        entry.update_listeners = []
         entry.data = {
             CONF_HOST: "1.2.3.4",
             CONF_PORT: 8889,
