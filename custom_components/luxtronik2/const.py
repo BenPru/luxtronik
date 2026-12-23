@@ -837,7 +837,7 @@ class LuxCalculation(StrEnum):
     # The raw EVU contact. With Smart Grid off, True means released (manual:
     # "Off = Off-time"; units heat with it True). With Smart Grid on it is the
     # SG1 contact, where True meant locked on the #669 unit, see
-    # read_smart_grid_inputs. The display name is therefore just "EVU".
+    # read_smart_grid_inputs. The binary sensor's labels follow that.
     C0031_EVU_UNLOCKED = "calculations.ID_WEB_EVUin"
     # C0032_HIGH_PRESSURE_OKAY: Final = "calculations.ID_WEB_HDin"  # True/False -> Hochdruck OK
     C0033_MOTOR_PROTECTION = "calculations.ID_WEB_MOTin"

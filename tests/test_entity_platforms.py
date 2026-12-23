@@ -428,6 +428,31 @@ class TestLuxtronikBinarySensorEntity:
             },
         )
 
+    @pytest.mark.parametrize(
+        ("smart_grid", "translation_key"),
+        [(None, "evu_unlocked"), (0, "evu_unlocked"), (1, "evu1_smart_grid")],
+    )
+    def test_evu_labels_depend_on_smart_grid(self, smart_grid, translation_key):
+        """A plain EVU contact is released/locked, but as SG1 its effect depends
+        on the mode and SG2, so only the contact itself is named (#669)."""
+        from custom_components.luxtronik2.binary_sensor import (
+            LuxtronikBinarySensorEntity,
+        )
+
+        desc = LuxtronikBinarySensorEntityDescription(
+            key=SK.EVU_UNLOCKED,
+            luxtronik_key=LC.C0031_EVU_UNLOCKED,
+            device_key=DeviceKey.energy_management,
+        )
+        coord = _mock_coordinator(self._evu2_data(smart_grid=smart_grid))
+        with patch("homeassistant.helpers.frame.report_usage"):
+            entity = LuxtronikBinarySensorEntity(
+                MagicMock(), _mock_entry(), coord, desc, DeviceKey.energy_management
+            )
+
+        assert entity.translation_key == translation_key
+        assert entity.entity_id == f"binary_sensor.{DOMAIN}_{SK.EVU_UNLOCKED}"
+
     def test_evu2_follows_hzio_register(self):
         entity = self._make_evu2_sensor()
         entity._handle_coordinator_update(self._evu2_data(hzio_evu2=1))

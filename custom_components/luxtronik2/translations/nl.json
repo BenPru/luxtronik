@@ -7,10 +7,25 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "EVU"
+                "name": "EVU",
+                "state": {
+                    "on": "Vrijgegeven",
+                    "off": "Geblokkeerd"
+                }
+            },
+            "evu1_smart_grid": {
+                "name": "EVU1",
+                "state": {
+                    "on": "Gesloten",
+                    "off": "Open"
+                }
             },
             "evu2": {
-                "name": "EVU2"
+                "name": "EVU2",
+                "state": {
+                    "on": "Gesloten",
+                    "off": "Open"
+                }
             },
             "compressor": {
                 "name": "Compressor"

@@ -7,10 +7,25 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "EVU"
+                "name": "EVU",
+                "state": {
+                    "on": "Praca dozwolona",
+                    "off": "Blokada"
+                }
+            },
+            "evu1_smart_grid": {
+                "name": "EVU1",
+                "state": {
+                    "on": "Zwarty",
+                    "off": "Rozwarty"
+                }
             },
             "evu2": {
-                "name": "EVU2"
+                "name": "EVU2",
+                "state": {
+                    "on": "Zwarty",
+                    "off": "Rozwarty"
+                }
             },
             "compressor": {
                 "name": "Sprężarka"

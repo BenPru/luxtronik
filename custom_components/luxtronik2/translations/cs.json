@@ -7,10 +7,25 @@
     "entity": {
         "binary_sensor": {
             "evu_unlocked": {
-                "name": "HDO"
+                "name": "HDO",
+                "state": {
+                    "on": "Povoleno",
+                    "off": "Blokováno"
+                }
+            },
+            "evu1_smart_grid": {
+                "name": "EVU1",
+                "state": {
+                    "on": "Sepnuto",
+                    "off": "Rozepnuto"
+                }
             },
             "evu2": {
-                "name": "EVU2"
+                "name": "EVU2",
+                "state": {
+                    "on": "Sepnuto",
+                    "off": "Rozepnuto"
+                }
             },
             "compressor": {
                 "name": "Kompresor"
