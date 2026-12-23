@@ -79,7 +79,10 @@ def discover(
 
     If you omit ``broadcast_addresses``, fallback to the OS-selected
     default route. Runs one search at a time: a search binds fixed ports, so
-    of several heat pumps discovered at once all but one failed to bind.
+    parallel searches, for heat pumps discovered at once, would fail to bind.
+
+    Raises the OSError of a port that can't be searched only if the other port
+    found nothing either.
     """
     with _DISCOVERY_LOCK:
         return _discover(broadcast_addresses)
@@ -92,11 +95,27 @@ def _discover(
         list(broadcast_addresses) if broadcast_addresses else ["255.255.255.255"]
     )
     results: list[tuple[str, int | None]] = []
-
-    # pylint: disable=too-many-nested-blocks
+    error: OSError | None = None
     for port in LUXTRONIK_DISCOVERY_PORTS:
-        LOGGER.info("Send discovery packets to port %s on %s", port, targets)
-        server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        try:
+            _search_port(port, targets, results)
+        except OSError as err:
+            LOGGER.debug("Could not search on port %s: %s", port, err)
+            error = err
+    if error is not None and not results:
+        raise error
+    return results
+
+
+def _search_port(
+    port: int, targets: list[str], results: list[tuple[str, int | None]]
+) -> None:
+    """Add the heat pumps that answer on one discovery port to `results`."""
+    # pylint: disable=too-many-nested-blocks
+    LOGGER.info("Send discovery packets to port %s on %s", port, targets)
+    with contextlib.closing(
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    ) as server:
         server.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         server.bind(("", port))
         server.settimeout(LUXTRONIK_DISCOVERY_TIMEOUT)
@@ -146,8 +165,6 @@ def _discover(
             # if the timeout triggers, go on and use the other broadcast port
             except TimeoutError:
                 break
-        server.close()
-    return results
 
 
 def is_buderus_firmware(firmware: str | None) -> bool:
