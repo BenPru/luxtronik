@@ -210,3 +210,18 @@ async def test_confirming_a_pump_configured_meanwhile_aborts(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert hass.config_entries.async_entries(DOMAIN) == [entry]
+
+
+@pytest.mark.usefixtures("client")
+async def test_discovery_survives_a_failing_network_search(
+    hass: HomeAssistant, broadcast: AsyncMock
+) -> None:
+    """The search only finds the port; another program can hold its UDP port."""
+    broadcast.side_effect = OSError("address already in use")
+
+    result = await _discover(hass)
+
+    assert result["type"] is FlowResultType.FORM
+    assert (
+        f"{DISCOVERED_IP}:{DEFAULT_PORT}" in result["description_placeholders"]["name"]
+    )

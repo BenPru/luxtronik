@@ -33,6 +33,8 @@ LUXTRONIK_DISCOVERY_PORTS = [4444, 47808]
 # Time (in seconds) to wait for response after sending discovery broadcast
 LUXTRONIK_DISCOVERY_TIMEOUT = 2
 
+_DISCOVERY_LOCK = threading.Lock()
+
 # Content of packet that will be sent for discovering heat pumps
 LUXTRONIK_DISCOVERY_MAGIC_PACKET = "2000;111;1;\x00"
 
@@ -76,9 +78,16 @@ def discover(
     """Broadcast discovery for Luxtronik heat pumps.
 
     If you omit ``broadcast_addresses``, fallback to the OS-selected
-    default route.
+    default route. Runs one search at a time: a search binds fixed ports, so
+    of several heat pumps discovered at once all but one failed to bind.
     """
+    with _DISCOVERY_LOCK:
+        return _discover(broadcast_addresses)
 
+
+def _discover(
+    broadcast_addresses: list[str] | None,
+) -> list[tuple[str, int | None]]:
     targets: list[str] = (
         list(broadcast_addresses) if broadcast_addresses else ["255.255.255.255"]
     )

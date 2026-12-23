@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import struct
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -253,7 +255,51 @@ class TestLuxtronikClient:
 # ===========================================================================
 
 
+class _ExclusivePortSocket:
+    """A UDP socket stand-in whose port, as in the OS, has one owner at a time."""
+
+    _bound: set[int] = set()
+
+    def __init__(self, *_args: object) -> None:
+        self._port: int | None = None
+
+    def setsockopt(self, *_args: object) -> None:
+        pass
+
+    def settimeout(self, _timeout: float) -> None:
+        pass
+
+    def bind(self, address: tuple[str, int]) -> None:
+        if address[1] in self._bound:
+            raise OSError("address already in use")
+        self._port = address[1]
+        self._bound.add(self._port)
+
+    def sendto(self, *_args: object) -> None:
+        pass
+
+    def recvfrom(self, _size: int) -> tuple[bytes, tuple[str, int]]:
+        time.sleep(0.02)
+        raise TimeoutError
+
+    def close(self) -> None:
+        assert self._port is not None
+        self._bound.remove(self._port)
+
+
 class TestDiscover:
+    def test_simultaneous_searches_take_turns(self):
+        """Every discovered heat pump starts its own search on the same ports."""
+        with (
+            patch(
+                "custom_components.luxtronik2.lux_helper.socket.socket",
+                _ExclusivePortSocket,
+            ),
+            ThreadPoolExecutor(3) as executor,
+        ):
+            searches = [executor.submit(discover) for _ in range(3)]
+            assert [search.result() for search in searches] == [[], [], []]
+
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_discover_finds_heatpump(self, mock_socket_class):
         mock_sock = MagicMock()
