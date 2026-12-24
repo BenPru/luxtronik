@@ -33,6 +33,8 @@ LUXTRONIK_DISCOVERY_PORTS = [4444, 47808]
 # Time (in seconds) to wait for response after sending discovery broadcast
 LUXTRONIK_DISCOVERY_TIMEOUT = 2
 
+_DISCOVERY_LOCK = threading.Lock()
+
 # Content of packet that will be sent for discovering heat pumps
 LUXTRONIK_DISCOVERY_MAGIC_PACKET = "2000;111;1;\x00"
 
@@ -76,18 +78,44 @@ def discover(
     """Broadcast discovery for Luxtronik heat pumps.
 
     If you omit ``broadcast_addresses``, fallback to the OS-selected
-    default route.
-    """
+    default route. Runs one search at a time: a search binds fixed ports, so
+    parallel searches, for heat pumps discovered at once, would fail to bind.
 
+    Raises the OSError of a port that can't be searched only if the other port
+    found nothing either.
+    """
+    with _DISCOVERY_LOCK:
+        return _discover(broadcast_addresses)
+
+
+def _discover(
+    broadcast_addresses: list[str] | None,
+) -> list[tuple[str, int | None]]:
     targets: list[str] = (
         list(broadcast_addresses) if broadcast_addresses else ["255.255.255.255"]
     )
     results: list[tuple[str, int | None]] = []
-
-    # pylint: disable=too-many-nested-blocks
+    error: OSError | None = None
     for port in LUXTRONIK_DISCOVERY_PORTS:
-        LOGGER.info("Send discovery packets to port %s on %s", port, targets)
-        server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        try:
+            _search_port(port, targets, results)
+        except OSError as err:
+            LOGGER.debug("Could not search on port %s: %s", port, err)
+            error = err
+    if error is not None and not results:
+        raise error
+    return results
+
+
+def _search_port(
+    port: int, targets: list[str], results: list[tuple[str, int | None]]
+) -> None:
+    """Add the heat pumps that answer on one discovery port to `results`."""
+    # pylint: disable=too-many-nested-blocks
+    LOGGER.info("Send discovery packets to port %s on %s", port, targets)
+    with contextlib.closing(
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    ) as server:
         server.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         server.bind(("", port))
         server.settimeout(LUXTRONIK_DISCOVERY_TIMEOUT)
@@ -137,8 +165,6 @@ def discover(
             # if the timeout triggers, go on and use the other broadcast port
             except TimeoutError:
                 break
-        server.close()
-    return results
 
 
 def is_buderus_firmware(firmware: str | None) -> bool:

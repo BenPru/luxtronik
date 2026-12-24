@@ -415,7 +415,13 @@ class LuxtronikFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 return self.async_abort(reason="already_configured")
 
-            heatpump_list = await self._discover_devices()
+            try:
+                heatpump_list = await self._discover_devices()
+            except OSError as err:
+                # The search only finds the port, so go on with the default
+                # one. Another program (BACnet) can hold a port it binds.
+                LOGGER.debug("Network search failed during discovery: %s", err)
+                heatpump_list = []
 
             # Check if DHCP device was also discovered as Luxtronik device
             matched = next(

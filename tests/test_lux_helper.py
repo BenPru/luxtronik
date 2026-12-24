@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import logging
 import struct
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -11,6 +13,7 @@ import pytest
 from custom_components.luxtronik2.const import DEFAULT_MAX_DATA_LENGTH, DEFAULT_PORT
 from custom_components.luxtronik2.lux_helper import (
     LUXTRONIK_DISCOVERY_MAGIC_PACKET,
+    LUXTRONIK_DISCOVERY_PORTS,
     LUXTRONIK_DISCOVERY_RESPONSE_PREFIX,
     LUXTRONIK_WRITE_ACK_TIMEOUT,
     Luxtronik,
@@ -253,7 +256,90 @@ class TestLuxtronikClient:
 # ===========================================================================
 
 
+class _ExclusivePortSocket:
+    """A UDP socket stand-in whose port, as in the OS, has one owner at a time."""
+
+    _bound: set[int] = set()
+
+    def __init__(self, *_args: object) -> None:
+        self._port: int | None = None
+
+    def setsockopt(self, *_args: object) -> None:
+        pass
+
+    def settimeout(self, _timeout: float) -> None:
+        pass
+
+    def bind(self, address: tuple[str, int]) -> None:
+        if address[1] in self._bound:
+            raise OSError("address already in use")
+        self._port = address[1]
+        self._bound.add(self._port)
+
+    def sendto(self, *_args: object) -> None:
+        pass
+
+    def recvfrom(self, _size: int) -> tuple[bytes, tuple[str, int]]:
+        time.sleep(0.02)
+        raise TimeoutError
+
+    def close(self) -> None:
+        if self._port is not None:
+            self._bound.remove(self._port)
+
+
 class TestDiscover:
+    def test_simultaneous_searches_take_turns(self):
+        """Every discovered heat pump starts its own search on the same ports."""
+        with (
+            patch(
+                "custom_components.luxtronik2.lux_helper.socket.socket",
+                _ExclusivePortSocket,
+            ),
+            ThreadPoolExecutor(3) as executor,
+        ):
+            searches = [executor.submit(discover) for _ in range(3)]
+            assert [search.result() for search in searches] == [[], [], []]
+
+    @pytest.mark.parametrize("held_port", LUXTRONIK_DISCOVERY_PORTS)
+    def test_a_port_in_use_does_not_hide_a_heat_pump_on_the_other(self, held_port):
+        """A BACnet program holds 47808; only the search knows about port 8888."""
+
+        class AnsweringSocket(_ExclusivePortSocket):
+            _bound = {held_port}
+            _answered = False
+
+            def recvfrom(self, size: int) -> tuple[bytes, tuple[str, int]]:
+                if self._answered:
+                    return super().recvfrom(size)
+                self._answered = True
+                answer = f"{LUXTRONIK_DISCOVERY_RESPONSE_PREFIX}8888;"
+                return answer.encode(), ("192.168.1.100", 4444)
+
+        with patch(
+            "custom_components.luxtronik2.lux_helper.socket.socket", AnsweringSocket
+        ):
+            assert discover() == [("192.168.1.100", 8888)]
+
+    def test_a_failed_search_frees_its_port_and_reports_the_error(self):
+        """The next search in line binds the same port right away."""
+
+        class UnreachableSocket(_ExclusivePortSocket):
+            _bound: set[int] = set()
+
+            def sendto(self, *_args: object) -> None:
+                raise OSError("network is unreachable")
+
+        with (
+            patch(
+                "custom_components.luxtronik2.lux_helper.socket.socket",
+                UnreachableSocket,
+            ),
+            pytest.raises(OSError, match="network is unreachable"),
+        ):
+            discover()
+        assert not UnreachableSocket._bound
+
     @patch("custom_components.luxtronik2.lux_helper.socket.socket")
     def test_discover_finds_heatpump(self, mock_socket_class):
         mock_sock = MagicMock()
