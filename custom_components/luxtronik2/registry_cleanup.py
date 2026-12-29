@@ -473,6 +473,8 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # joined for series 1 and 2, which never write it.
 # The compressor 2 state joined after 2026.12.22, and the compressor heater's
 # gate now also wants its temperature sensor.
+# The external return temperature joined after 2026.12.22 too: without a sensor
+# it reads a constant 5.0.
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2,
     SK.COMPRESSOR2_OPERATION_HOURS,
@@ -488,6 +490,7 @@ _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR_HEATER,
     SK.HEAT_SOURCE_INPUT_TEMPERATURE,
     SK.HEAT_ENERGY_INPUT,
+    SK.FLOW_OUT_TEMPERATURE_EXTERNAL,
     SK.DHW_ENERGY_INPUT,
     SK.PUMP_FLOW_DELTA_TARGET,
     SK.PUMP_FLOW_DELTA,

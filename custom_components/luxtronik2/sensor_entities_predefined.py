@@ -1184,6 +1184,9 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        # 5.0 is the reading with no sensor connected (26 of 43 corpus units;
+        # the other 17 read a real temperature). 0.0 was never seen here.
+        exists_when=((LC.C0013_FLOW_OUT_TEMPERATURE_EXTERNAL, "!= 5.0"),),
     ),
     descr(
         key=SensorKey.ROOM_THERMOSTAT_TEMPERATURE,
