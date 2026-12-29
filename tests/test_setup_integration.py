@@ -336,6 +336,45 @@ async def test_setup_enables_a_sought_sensor_the_integration_had_disabled(
     )
 
 
+async def test_external_return_connected_later_comes_back_enabled(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Before 2026.12.11 the entry started disabled without a sensor. HA keeps
+    `disabled_by` of a removed entry and restores it, so the entry must be
+    enabled before the cleanup removes it."""
+    client = FakeLuxtronikClient(
+        host="192.168.1.100",
+        port=DEFAULT_PORT,
+        socket_timeout=10,
+        max_data_length=1024,
+        calculations={**DEFAULT_CALCULATIONS, "ID_WEB_Temperatur_TRL_ext": 5.0},
+    )
+    _patch_client(monkeypatch, client)
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    ent_reg = er.async_get(hass)
+    entity_id = ent_reg.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"sensor.{DOMAIN}_{SensorKey.FLOW_OUT_TEMPERATURE_EXTERNAL}",
+        config_entry=entry,
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    ).entity_id
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert ent_reg.async_get(entity_id) is None
+
+    client.calculations = FakeSensorGroup(
+        {**DEFAULT_CALCULATIONS, "ID_WEB_Temperatur_TRL_ext": 27.6}
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert ent_reg.async_get(entity_id).disabled_by is None
+    assert hass.states.get(entity_id).state == "27.6"
+
+
 async def test_failed_refresh_makes_entities_unavailable(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:

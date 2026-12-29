@@ -559,6 +559,7 @@ def _sought_entities(ctx: CleanupContext) -> Iterator[Enable]:
         SK.HEAT_SOURCE_OUTPUT_TEMPERATURE,
         SK.CURRENT_POWER_CONSUMPTION,
         SK.CURRENT_HEAT_OUTPUT,
+        SK.FLOW_OUT_TEMPERATURE_EXTERNAL,
     ):
         yield Enable(
             Platform.SENSOR, key, "Enabled %s - it now starts enabled, see #895"
@@ -582,6 +583,8 @@ def _sought_entities(ctx: CleanupContext) -> Iterator[Enable]:
 # Users went looking for these and found them disabled (#76, #504, #528,
 # #895, #965). They now start enabled, but a new default only reaches new
 # registrations, so existing installs get them enabled once.
+# The external return temperature joined with its gate: a visibility flag had
+# it start disabled without a sensor until 2026.12.11.
 SOUGHT_ENTITIES_ENABLED = CleanupRule(
     name="sought_entities_enabled",
     issue="#895",
@@ -624,8 +627,10 @@ CLEANUP_RULES: tuple[CleanupRule, ...] = (
     UNSUPPORTED_ENTITIES,
     DISABLED_ENTITY_GROUPS,
     REPLACED_COMPRESSOR_FREQUENCY,
-    NEWLY_GATED_ENTITIES,
+    # Before NEWLY_GATED_ENTITIES: HA restores `disabled_by` when a removed
+    # entity returns, so enable first or it comes back disabled.
     SOUGHT_ENTITIES_ENABLED,
+    NEWLY_GATED_ENTITIES,
     AIR_SOURCE_FLOW_RATE,
 )
 

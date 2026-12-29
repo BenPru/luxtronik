@@ -599,6 +599,7 @@ _NEWLY_GATED_UNIQUE_IDS = (
     | _ENERGY_INPUT_UNIQUE_IDS
     | _MAX_IO_UNIQUE_IDS
     | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID, _PUMP_PWM_UNIQUE_ID}
+    | {_EXTERNAL_RETURN_UNIQUE_ID}
 )
 
 
@@ -800,6 +801,7 @@ _SOUGHT_UNIQUE_IDS = {
     "sensor.luxtronik2_heat_source_output_temperature",
     "sensor.luxtronik2_current_power_consumption",
     "sensor.luxtronik2_current_heat_output",
+    _EXTERNAL_RETURN_UNIQUE_ID,
 }
 
 
