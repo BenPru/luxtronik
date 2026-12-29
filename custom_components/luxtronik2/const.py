@@ -846,6 +846,7 @@ class LuxCalculation(StrEnum):
     C0025_FLOW_IN_CIRCUIT2_TARGET_TEMPERATURE = "calculations.ID_WEB_Sollwert_TVL_MK2"
     C0026_SOLAR_COLLECTOR_TEMPERATURE = "calculations.ID_WEB_Temperatur_TSK"
     C0027_SOLAR_BUFFER_TEMPERATURE = "calculations.ID_WEB_Temperatur_TSS"
+    C0028_EXTERNAL_ENERGY_SOURCE_TEMPERATURE = "calculations.ID_WEB_Temperatur_TEE"
     C0029_DEFROST_END_FLOW_OKAY = "calculations.ID_WEB_ASDin"
     # The raw EVU contact. With Smart Grid off, True means released (manual:
     # "Off = Off-time"; units heat with it True). With Smart Grid on it is the
@@ -1081,6 +1082,7 @@ class SensorKey(StrEnum):
     FLOW_OUT_TEMPERATURE = "flow_out_temperature"
     FLOW_OUT_TEMPERATURE_TARGET = "flow_out_temperature_target"
     FLOW_OUT_TEMPERATURE_EXTERNAL = "flow_out_temperature_external"
+    EXTERNAL_ENERGY_SOURCE_TEMPERATURE = "external_energy_source_temperature"
     OPERATION_HOURS_HEATING = "operation_hours_heating"
     OPERATION_HOURS_COOLING = "operation_hours_cooling"
     HEAT_AMOUNT_HEATING = "heat_amount_heating"

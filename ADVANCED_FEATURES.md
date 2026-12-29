@@ -421,6 +421,12 @@ If your system has an integrated **solar thermal collector** feeding the DHW tan
 
 The **PV Mode** select entity (disabled by default) controls how the heat pump reacts to a PV (solar electricity) surplus signal, with options `Automatic`, `PV Off`, `Pool Off`, `Pool Party`, and `Pool Holidays`. This is separate from the Heating/DHW *Mode* selects already documented in README, and separate from the Solar Thermal Collector entities above — it specifically governs pool behavior tied to a PV surplus input, not the heat pump's general operating mode.
 
+## External Energy Source
+
+If another heat source (such as a wood stove with a buffer tank) is connected to the controller's external energy source sensor input (TEE), the Heating device gets an **External energy source temperature** sensor. It shows the controller's *Externe Energ.Quelle* reading.
+
+The sensor is only created when a temperature sensor is connected: without one the controller reports a constant 0 °C or 5 °C. If you connect it later, reload the integration to make the entity appear.
+
 ## Smart Grid & Power Limitation
 
 - **Smart Grid mode** (select, config category): picks the SG-ready variant, mirroring the controller's own *Service → Einstellungen → System Einstellung → Smart Grid* menu — `Off` (Nein), `+/-`, `SG 1.0` or `SG 1.1`. With anything but `Off`, the **Smart Grid Status** sensor (see [EVU / Grid-Lock Status](#evu--grid-lock-status)) becomes available.
