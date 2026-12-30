@@ -180,12 +180,14 @@ class TestSensorPredefined:
 
     def test_unique_keys(self):
         """A key is the entity's unique_id. Only fan_speed and pump_pwm (three
-        descriptions each), compressor_speed, circulation_pump_pwm and
-        heat_amount_flow_rate (two each) are shared, by descriptions whose gates exclude each other
+        descriptions each), compressor_speed, circulation_pump_pwm,
+        heat_amount_flow_rate and the three heat amounts (two each) are
+        shared, by descriptions whose gates exclude each other
         (test_every_model_gets_at_most_one_fan_sensor,
         test_compressor_speed_gates_are_exclusive,
         test_pump_sensors_follow_the_board,
-        test_one_sensor_per_unit_from_the_filled_register)."""
+        test_one_sensor_per_unit_from_the_filled_register,
+        TestHeatAmountOnSeries1)."""
         keys = [s.key for s in SENSORS]
         counts = {key: keys.count(key) for key in keys if keys.count(key) > 1}
         assert counts == {
@@ -194,6 +196,9 @@ class TestSensorPredefined:
             SensorKey.PUMP_PWM: 3,
             SensorKey.CIRCULATION_PUMP_PWM: 2,
             SensorKey.HEAT_AMOUNT_FLOW_RATE: 2,
+            SensorKey.HEAT_AMOUNT_COUNTER: 2,
+            SensorKey.HEAT_AMOUNT_HEATING: 2,
+            SensorKey.DHW_HEAT_AMOUNT: 2,
         }
 
 

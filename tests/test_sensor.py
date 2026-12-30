@@ -2083,4 +2083,4 @@ def test_only_resettable_counters_are_total_increasing():
         SensorKey.HEAT_AMOUNT_COUNTER_COMPRESSOR_2,
     }
     totals = [d for d in every if d.state_class == SensorStateClass.TOTAL]
-    assert len(totals) == 25
+    assert len(totals) == 27

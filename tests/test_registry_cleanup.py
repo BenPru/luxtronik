@@ -584,6 +584,11 @@ _ENERGY_INPUT_UNIQUE_IDS = {
     "sensor.luxtronik2_heat_energy_input",
     "sensor.luxtronik2_dhw_energy_input",
 }
+_HEAT_AMOUNT_UNIQUE_IDS = {
+    "sensor.luxtronik2_heat_amount_heating",
+    "sensor.luxtronik2_dhw_heat_amount",
+    "sensor.luxtronik2_heat_amount_counter",
+}
 _MAX_IO_UNIQUE_IDS = {
     "sensor.luxtronik2_pump_flow_delta_target",
     "sensor.luxtronik2_pump_flow_delta",
@@ -597,6 +602,7 @@ _NEWLY_GATED_UNIQUE_IDS = (
     _LIN_UNIQUE_IDS
     | _COMPRESSOR2_UNIQUE_IDS
     | _ENERGY_INPUT_UNIQUE_IDS
+    | _HEAT_AMOUNT_UNIQUE_IDS
     | _MAX_IO_UNIQUE_IDS
     | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID, _PUMP_PWM_UNIQUE_ID}
     | {_EXTERNAL_RETURN_UNIQUE_ID}
@@ -755,6 +761,32 @@ class TestNewlyGatedEntities:
         )
         assert (
             _removed_by(coord, NEWLY_GATED_ENTITIES, _ENERGY_INPUT_UNIQUE_IDS) == set()
+        )
+
+    @pytest.mark.parametrize(
+        ("firmware", "heating", "dhw", "removed"),
+        [
+            pytest.param("V1.90.0", 0.0, 0.0, _HEAT_AMOUNT_UNIQUE_IDS, id="no_meter"),
+            pytest.param("V1.90.0", 145456.1, 0.0, set(), id="meter"),
+            # The hot water count proves the meter.
+            pytest.param("V1.90.0", 0.0, 213.3, set(), id="meter_only_dhw_yet"),
+            pytest.param("V3.92.1", 0.0, 0.0, set(), id="new_series_3"),
+            pytest.param("invalid", 0.0, 0.0, set(), id="unreadable_firmware"),
+        ],
+    )
+    def test_removes_the_heat_amounts_of_series_1_without_a_meter(
+        self, firmware, heating, dhw, removed
+    ):
+        coord = _rule_coordinator(
+            calculations={
+                "ID_WEB_SoftStand": firmware,
+                "ID_WEB_WMZ_Heizung": heating,
+                "ID_WEB_WMZ_Brauchwasser": dhw,
+                "ID_WEB_WMZ_Seit": 0.0,
+            }
+        )
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, _HEAT_AMOUNT_UNIQUE_IDS) == removed
         )
 
     @pytest.mark.parametrize(

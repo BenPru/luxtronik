@@ -470,6 +470,7 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # counter still at 0.0 is one the controller never fills (V4, series 1).
 # The compressor 2 counters are gated that way since #957; their P1010 gate
 # of 2026.12.11 removed them on units with two compressors that are no twin.
+# The heat amounts joined after 2026.12.22, for series 1 without a heat meter.
 # The pump spreads and the HUP PWM joined with #965: only the MAX-IO board
 # fills them, so they read 0 on every unit without one. The pump PWM (C0183)
 # joined for series 1 and 2, which never write it.
@@ -500,6 +501,9 @@ _NEWLY_GATED_KEYS: Final = (
     SK.CIRCULATION_PUMP_DELTA_TARGET,
     SK.CIRCULATION_PUMP_DELTA,
     SK.PUMP_PWM,
+    SK.HEAT_AMOUNT_HEATING,
+    SK.DHW_HEAT_AMOUNT,
+    SK.HEAT_AMOUNT_COUNTER,
 )
 
 # The LIN gate reads a live pressure, which a sensor fault can drop to 0.0.
@@ -510,6 +514,8 @@ _REMOVAL_CONFIRMED_BY: Final[dict[LP | LC, tuple[EntityActiveCondition, ...]]] =
     LC.C0180_HIGH_PRESSURE: ((LC.C0181_LOW_PRESSURE, "!= 0.0"),),
     # A compressor really at 0.0 degrees has its heater running.
     LC.C0177_COMPRESSOR_HEATING_TEMPERATURE: ((LC.C0182_COMPRESSOR_HEATER, "== True"),),
+    # A unit that has only made hot water yet does have a heat meter.
+    LC.C0151_HEAT_AMOUNT_HEATING: ((LC.C0152_DHW_HEAT_AMOUNT, "!= 0.0"),),
 }
 
 
