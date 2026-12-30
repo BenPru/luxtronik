@@ -20,6 +20,7 @@ from custom_components.luxtronik2.binary_sensor_entities_predefined import (
 )
 from custom_components.luxtronik2.const import (
     CONF_DISABLED_ENTITY_GROUPS,
+    HPGEN2_BRINE_MODELS,
     HPGEN2_MODELS,
     HZIO_INVERTER_MODELS,
     MSW_INVERTER_MODELS,
@@ -1228,6 +1229,7 @@ class TestInverterControlGates:
         [
             MSW_INVERTER_MODELS,
             HPGEN2_MODELS,
+            HPGEN2_BRINE_MODELS,
             HZIO_INVERTER_MODELS,
             NON_REVERSING_BRINE_MODELS,
         ],
@@ -1398,8 +1400,8 @@ class TestHeatSourceAndEfficiencyPumpByModel:
     switch (P0869).
 
     The source monitoring stops a brine or water unit below P0093 and skips
-    every air model (V1.88.3, V2.88.3, V3.89.3, V4.81.3). The pump control
-    reads P0869 only without an expansion board, which every inverter has
+    every air model (V1.88.3, V2.88.3, V3.89.3, V3.92.3, V4.81.3). The pump
+    control reads P0869 only without an expansion board, which every inverter has
     (V3.89.3, V3.92.3, V4.81.3).
     """
 

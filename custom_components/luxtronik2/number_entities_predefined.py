@@ -134,8 +134,8 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         # The source monitoring skips every air model (V1.88.3, V2.88.3,
-        # V3.89.3, V4.81.3). By model, because P0975 reads "air" on some
-        # brine units.
+        # V3.89.3, V3.92.3, V4.81.3). By model, because P0975 reads "air" on
+        # some brine units.
         exists_when=(
             (
                 LC.C0078_MODEL_CODE,

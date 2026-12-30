@@ -32,7 +32,8 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         entity_registry_enabled_default=False,
         # Series 3 and 4 read it only without an expansion board (V3.89.3,
         # V3.92.3, V4.81.3), and every inverter has one. Fixed-speed units
-        # can run on the base board alone, so they keep it.
+        # can run on the base board alone, so they keep it. Series 1 and 2
+        # always read it, but no inverter is known to run them.
         exists_when=(
             (
                 LC.C0078_MODEL_CODE,
