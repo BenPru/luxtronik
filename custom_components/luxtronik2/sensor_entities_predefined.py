@@ -219,11 +219,11 @@ _COMPRESSOR_HEATER_GATE = (
 )
 
 # Series 1 counts no heat without a heat meter: four such units in the
-# diagnostics read 0.0 in every heat amount. The heating counter decides for all of them, since
-# the "since" total can be reset and a unit may never make hot water. The heat
-# meter setting (P0870) can't decide: V1.88.3 also counts on some models with
-# it off. The later series (and an unreadable version, series 0) stay ungated,
-# so a new unit has the sensors before it has heated.
+# diagnostics read 0.0 in every heat amount. The heating counter decides for
+# all of them, since the "since" total can be reset and a unit may never make
+# hot water. The heat meter setting (P0870) can't decide: V1.88.3 also counts
+# on some models with it off. The later series (and an unreadable version,
+# series 0) stay ungated, so a new unit has the sensors before it has heated.
 _HEAT_AMOUNT_GATES: tuple[tuple[tuple[int, ...], tuple[tuple[LC, str], ...]], ...] = (
     ((0, 2, 3, 4), ()),
     ((1,), ((LC.C0151_HEAT_AMOUNT_HEATING, "!= 0.0"),)),
