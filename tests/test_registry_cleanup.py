@@ -748,22 +748,24 @@ class TestNewlyGatedEntities:
         )
 
     @pytest.mark.parametrize(
-        ("firmware", "heating", "removed"),
+        ("firmware", "heating", "dhw", "removed"),
         [
-            pytest.param("V1.90.0", 0.0, _HEAT_AMOUNT_UNIQUE_IDS, id="no_meter"),
-            pytest.param("V1.90.0", 145456.1, set(), id="meter"),
-            pytest.param("V3.92.1", 0.0, set(), id="new_series_3"),
-            pytest.param("invalid", 0.0, set(), id="unreadable_firmware"),
+            pytest.param("V1.90.0", 0.0, 0.0, _HEAT_AMOUNT_UNIQUE_IDS, id="no_meter"),
+            pytest.param("V1.90.0", 145456.1, 0.0, set(), id="meter"),
+            # The hot water count proves the meter.
+            pytest.param("V1.90.0", 0.0, 213.3, set(), id="meter_only_dhw_yet"),
+            pytest.param("V3.92.1", 0.0, 0.0, set(), id="new_series_3"),
+            pytest.param("invalid", 0.0, 0.0, set(), id="unreadable_firmware"),
         ],
     )
     def test_removes_the_heat_amounts_of_series_1_without_a_meter(
-        self, firmware, heating, removed
+        self, firmware, heating, dhw, removed
     ):
         coord = _rule_coordinator(
             calculations={
                 "ID_WEB_SoftStand": firmware,
                 "ID_WEB_WMZ_Heizung": heating,
-                "ID_WEB_WMZ_Brauchwasser": 0.0,
+                "ID_WEB_WMZ_Brauchwasser": dhw,
                 "ID_WEB_WMZ_Seit": 0.0,
             }
         )

@@ -218,8 +218,8 @@ _COMPRESSOR_HEATER_GATE = (
     (LC.C0177_COMPRESSOR_HEATING_TEMPERATURE, "!= 0.0"),
 )
 
-# Series 1 counts no heat without a heat meter: four of nine such units read
-# 0.0 in every heat amount. The heating counter decides for all of them, since
+# Series 1 counts no heat without a heat meter: four such units in the
+# diagnostics read 0.0 in every heat amount. The heating counter decides for all of them, since
 # the "since" total can be reset and a unit may never make hot water. The heat
 # meter setting (P0870) can't decide: V1.88.3 also counts on some models with
 # it off. The later series (and an unreadable version, series 0) stay ungated,
