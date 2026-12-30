@@ -375,8 +375,8 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # parameter block never sends; on those they sit on "unavailable" for good.
 # The model-gated ones (Silent Mode outside SILENT_MODE_MODELS; the DHW
 # frequency and thermal power limits outside their inverter control, #941;
-# and the defrost valve and suction (evaporator) sensor on models without
-# them) are the same once the model rules them out, and so are the entities a
+# the heating pump maximum on inverters other than the MSW; and the defrost
+# valve and suction (evaporator) sensor on models without them) are the same once the model rules them out, and so are the entities a
 # controller generation never uses (the power limit and the pump settings on
 # series 1 and 2, the extra hot water settings on series 1 and 4, the Smart
 # Grid offsets on series 4). None of these can change while the integration
