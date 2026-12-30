@@ -218,6 +218,17 @@ _COMPRESSOR_HEATER_GATE = (
     (LC.C0177_COMPRESSOR_HEATING_TEMPERATURE, "!= 0.0"),
 )
 
+# Series 1 counts no heat without a heat meter: four of nine such units read
+# 0.0 in every heat amount. The heating counter decides for all of them, since
+# the "since" total can be reset and a unit may never make hot water. The heat
+# meter setting (P0870) can't decide: V1.88.3 also counts on some models with
+# it off. The later series (and an unreadable version, series 0) stay ungated,
+# so a new unit has the sensors before it has heated.
+_HEAT_AMOUNT_GATES: tuple[tuple[tuple[int, ...], tuple[tuple[LC, str], ...]], ...] = (
+    ((0, 2, 3, 4), ()),
+    ((1,), ((LC.C0151_HEAT_AMOUNT_HEATING, "!= 0.0"),)),
+)
+
 SENSORS: list[descr] = [
     # region Main heatpump
     descr(
@@ -341,21 +352,26 @@ SENSORS: list[descr] = [
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
-    descr(
-        key=SensorKey.HEAT_AMOUNT_COUNTER,
-        luxtronik_key=LC.C0154_HEAT_AMOUNT_COUNTER,
-        # One of the two counters the user can zero (P1018 is its twin copy):
-        # the controller's "since" line
-        # resets it and stamps the date (HMD2 manual 83055600, "Wärmemenge
-        # abrufen"). TOTAL_INCREASING books that reset as a new meter cycle;
-        # the lifetime counters are TOTAL, where a drop is counted as a drop
-        # and a brief false reading cancels out instead of re-adding the
-        # whole meter to the statistics (#862).
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.ENERGY,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        native_precision=1,
+    *(
+        descr(
+            key=SensorKey.HEAT_AMOUNT_COUNTER,
+            luxtronik_key=LC.C0154_HEAT_AMOUNT_COUNTER,
+            # One of the two counters the user can zero (P1018 is its twin copy):
+            # the controller's "since" line
+            # resets it and stamps the date (HMD2 manual 83055600, "Wärmemenge
+            # abrufen"). TOTAL_INCREASING books that reset as a new meter cycle;
+            # the lifetime counters are TOTAL, where a drop is counted as a drop
+            # and a brief false reading cancels out instead of re-adding the
+            # whole meter to the statistics (#862).
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            device_class=SensorDeviceClass.ENERGY,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+            native_precision=1,
+            firmware_series=series,
+            exists_when=gate,
+        )
+        for series, gate in _HEAT_AMOUNT_GATES
     ),
     # The firmware copies the heating flow into both C0155 and C0173 (#954).
     # Older series 3 firmware (V3.79, V3.86.1) leaves C0155 at 0, so C0173 is
@@ -1149,15 +1165,20 @@ SENSORS: list[descr] = [
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
-    descr(
-        key=SensorKey.HEAT_AMOUNT_HEATING,
-        luxtronik_key=LC.C0151_HEAT_AMOUNT_HEATING,
-        device_key=DeviceKey.heating,
-        state_class=SensorStateClass.TOTAL,
-        device_class=SensorDeviceClass.ENERGY,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        native_precision=1,
+    *(
+        descr(
+            key=SensorKey.HEAT_AMOUNT_HEATING,
+            luxtronik_key=LC.C0151_HEAT_AMOUNT_HEATING,
+            device_key=DeviceKey.heating,
+            state_class=SensorStateClass.TOTAL,
+            device_class=SensorDeviceClass.ENERGY,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+            native_precision=1,
+            firmware_series=series,
+            exists_when=gate,
+        )
+        for series, gate in _HEAT_AMOUNT_GATES
     ),
     descr(
         key=SensorKey.HEAT_ENERGY_INPUT,
@@ -1253,15 +1274,20 @@ SENSORS: list[descr] = [
         factor=SECOND_TO_HOUR_FACTOR,
         native_precision=2,
     ),
-    descr(
-        key=SensorKey.DHW_HEAT_AMOUNT,
-        luxtronik_key=LC.C0152_DHW_HEAT_AMOUNT,
-        device_key=DeviceKey.domestic_water,
-        state_class=SensorStateClass.TOTAL,
-        device_class=SensorDeviceClass.ENERGY,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        native_precision=1,
+    *(
+        descr(
+            key=SensorKey.DHW_HEAT_AMOUNT,
+            luxtronik_key=LC.C0152_DHW_HEAT_AMOUNT,
+            device_key=DeviceKey.domestic_water,
+            state_class=SensorStateClass.TOTAL,
+            device_class=SensorDeviceClass.ENERGY,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+            native_precision=1,
+            firmware_series=series,
+            exists_when=gate,
+        )
+        for series, gate in _HEAT_AMOUNT_GATES
     ),
     descr(
         key=SensorKey.DHW_ENERGY_INPUT,

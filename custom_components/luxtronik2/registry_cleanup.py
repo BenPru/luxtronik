@@ -472,7 +472,8 @@ REPLACED_COMPRESSOR_FREQUENCY = CleanupRule(
 # fills them, so they read 0 on every unit without one. The pump PWM (C0183)
 # joined for series 1 and 2, which never write it.
 # The compressor 2 state joined after 2026.12.22, and the compressor heater's
-# gate now also wants its temperature sensor.
+# gate now also wants its temperature sensor. So did the heat amounts, for
+# series 1 without a heat meter.
 _NEWLY_GATED_KEYS: Final = (
     SK.COMPRESSOR2,
     SK.COMPRESSOR2_OPERATION_HOURS,
@@ -489,6 +490,9 @@ _NEWLY_GATED_KEYS: Final = (
     SK.HEAT_SOURCE_INPUT_TEMPERATURE,
     SK.HEAT_ENERGY_INPUT,
     SK.DHW_ENERGY_INPUT,
+    SK.HEAT_AMOUNT_HEATING,
+    SK.DHW_HEAT_AMOUNT,
+    SK.HEAT_AMOUNT_COUNTER,
     SK.PUMP_FLOW_DELTA_TARGET,
     SK.PUMP_FLOW_DELTA,
     SK.CIRCULATION_PUMP_PWM,

@@ -1443,6 +1443,44 @@ class TestEnergyInputOnlyOnceItCounts:
         assert self._active(key, value) is active
 
 
+class TestHeatAmountOnSeries1:
+    """The heat amounts (C0151, C0152, C0154): series 1 leaves them at 0
+    without a heat meter. The later series count on every unit, so a new one
+    keeps the sensors before it has heated."""
+
+    @pytest.mark.parametrize(
+        ("firmware", "heating", "exists"),
+        [
+            pytest.param("V1.90.0", 0.0, False, id="series_1_no_meter"),
+            pytest.param("V1.90.0", 145456.1, True, id="series_1_with_meter"),
+            pytest.param("B1.52", 7423.5, True, id="buderus_with_meter"),
+            pytest.param("V2.89.0", 0.0, True, id="series_2_new"),
+            pytest.param("V3.92.1", 0.0, True, id="series_3_new"),
+            pytest.param("V4.81.3", 0.0, True, id="series_4_new"),
+            pytest.param("invalid", 0.0, True, id="unreadable_firmware"),
+        ],
+    )
+    def test_exists_once(self, firmware, heating, exists):
+        coord = make_coordinator(
+            calculations={
+                "ID_WEB_SoftStand": firmware,
+                "ID_WEB_WMZ_Heizung": heating,
+                # Hot water never made, "since" total just reset: neither
+                # says the meter is missing.
+                "ID_WEB_WMZ_Brauchwasser": 0.0,
+                "ID_WEB_WMZ_Seit": 0.0,
+            }
+        )
+        with patch.object(gating, "has_domestic_water", return_value=True):
+            for key in (
+                SensorKey.HEAT_AMOUNT_HEATING,
+                SensorKey.DHW_HEAT_AMOUNT,
+                SensorKey.HEAT_AMOUNT_COUNTER,
+            ):
+                active = [d for d in SENSORS if d.key == key and coord.entity_active(d)]
+                assert len(active) == exists, key
+
+
 class TestGateOnUnsetKey:
     """A derived entity (no register of its own) may declare a gate."""
 
