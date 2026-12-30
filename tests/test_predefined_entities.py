@@ -432,6 +432,16 @@ class TestVisibilityReplacementGates:
             SensorKey.DHW_CHARGING_PUMP
         ).exists_when
 
+    def test_external_return_needs_a_connected_sensor(self):
+        """An unconnected sensor reads exactly 5.0 on 26 of 43 corpus units,
+        the same ones whose controller hides it (V0024 = 0)."""
+        descr = _descr(SensorKey.FLOW_OUT_TEMPERATURE_EXTERNAL)
+        for reading, active in ((5.0, False), (20.6, True), (36.5, True)):
+            coord = make_coordinator(
+                calculations={"ID_WEB_Temperatur_TRL_ext": reading}
+            )
+            assert gating.entity_active(coord, descr) is active, reading
+
     def test_lin_group_needs_a_high_pressure_reading(self):
         for key in _LIN_KEYS:
             assert (LuxCalculation.C0180_HIGH_PRESSURE, "!= 0.0") in _descr(

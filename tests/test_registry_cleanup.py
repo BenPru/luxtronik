@@ -579,6 +579,7 @@ _COMPRESSOR2_UNIQUE_IDS = {
 }
 _CHARGING_PUMP_UNIQUE_ID = "binary_sensor.luxtronik2_dhw_charging_pump"
 _HEAT_SOURCE_INPUT_UNIQUE_ID = "sensor.luxtronik2_heat_source_input_temperature"
+_EXTERNAL_RETURN_UNIQUE_ID = "sensor.luxtronik2_flow_out_temperature_external"
 _ENERGY_INPUT_UNIQUE_IDS = {
     "sensor.luxtronik2_heat_energy_input",
     "sensor.luxtronik2_dhw_energy_input",
@@ -598,6 +599,7 @@ _NEWLY_GATED_UNIQUE_IDS = (
     | _ENERGY_INPUT_UNIQUE_IDS
     | _MAX_IO_UNIQUE_IDS
     | {_CHARGING_PUMP_UNIQUE_ID, _HEAT_SOURCE_INPUT_UNIQUE_ID, _PUMP_PWM_UNIQUE_ID}
+    | {_EXTERNAL_RETURN_UNIQUE_ID}
 )
 
 
@@ -724,6 +726,20 @@ class TestNewlyGatedEntities:
             coord, NEWLY_GATED_ENTITIES, {_HEAT_SOURCE_INPUT_UNIQUE_ID}
         ) == {_HEAT_SOURCE_INPUT_UNIQUE_ID}
 
+    @pytest.mark.parametrize(
+        ("reading", "removed"),
+        [
+            pytest.param(5.0, {_EXTERNAL_RETURN_UNIQUE_ID}, id="no_sensor"),
+            pytest.param(27.6, set(), id="connected"),
+        ],
+    )
+    def test_removes_the_external_return_without_a_sensor(self, reading, removed):
+        coord = _rule_coordinator(calculations={"ID_WEB_Temperatur_TRL_ext": reading})
+        assert (
+            _removed_by(coord, NEWLY_GATED_ENTITIES, {_EXTERNAL_RETURN_UNIQUE_ID})
+            == removed
+        )
+
     def test_removes_the_energy_input_that_never_counted(self):
         coord = _rule_coordinator(
             parameters={"HEAT_ENERGY_INPUT": 0.0, "DHW_ENERGY_INPUT": 0.0}
@@ -785,6 +801,7 @@ _SOUGHT_UNIQUE_IDS = {
     "sensor.luxtronik2_heat_source_output_temperature",
     "sensor.luxtronik2_current_power_consumption",
     "sensor.luxtronik2_current_heat_output",
+    _EXTERNAL_RETURN_UNIQUE_ID,
 }
 
 
