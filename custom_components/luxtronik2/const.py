@@ -530,6 +530,10 @@ HPGEN2_MODELS: Final = (
 # The brine models of that generation. They run on the HZIO board like the air
 # units, not on the MAX-IO board of the MSW brine inverters (#965).
 HPGEN2_BRINE_MODELS: Final = "97,98,99,100,SP4V,SP6V,SP12V,SP16V"
+# The inverters whose heating pump the MAX-IO board does not run: every model
+# the firmware marks as inverter (V3.89.3, V3.92.3: `setIsInverter`) except
+# the MSW. Their pump control replaces the pump maximum (P1032) by 100 %.
+HZIO_INVERTER_MODELS: Final = f"55,77,85,LW SEC,LD9V,LW SEC 2,{HPGEN2_MODELS}"
 # Brine and water source models whose refrigerant cycle never reverses: every
 # such model in the firmware's type table (V3.92.3) except the SP...V. They
 # don't defrost, and firmware V3.89.3 switches the reversing valve for active

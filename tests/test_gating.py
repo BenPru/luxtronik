@@ -21,6 +21,7 @@ from custom_components.luxtronik2.binary_sensor_entities_predefined import (
 from custom_components.luxtronik2.const import (
     CONF_DISABLED_ENTITY_GROUPS,
     HPGEN2_MODELS,
+    HZIO_INVERTER_MODELS,
     MSW_INVERTER_MODELS,
     NON_REVERSING_BRINE_MODELS,
     DeviceKey,
@@ -1223,7 +1224,13 @@ class TestInverterControlGates:
             assert self._active(model, key) is thermal_limit, key
 
     @pytest.mark.parametrize(
-        "models", [MSW_INVERTER_MODELS, HPGEN2_MODELS, NON_REVERSING_BRINE_MODELS]
+        "models",
+        [
+            MSW_INVERTER_MODELS,
+            HPGEN2_MODELS,
+            HZIO_INVERTER_MODELS,
+            NON_REVERSING_BRINE_MODELS,
+        ],
     )
     def test_lists_pair_each_code_with_its_name(self, models):
         """A gate matches the raw code or the decoded name, so each list
@@ -1288,7 +1295,10 @@ class TestSeries3And4OnlySettings:
     @staticmethod
     def _active(firmware: str, key: SensorKey) -> bool:
         coord = make_coordinator(
-            calculations={"ID_WEB_SoftStand": firmware},
+            calculations={
+                "ID_WEB_SoftStand": firmware,
+                "ID_WEB_Code_WP_akt": "MSW 10",
+            },
             parameters={
                 "POWER_LIMIT_SWITCH": False,
                 "ELECTRICAL_POWER_LIMIT_VALUE": 0.0,
@@ -1328,6 +1338,59 @@ class TestSeries3And4OnlySettings:
     )
     def test_series_decides(self, key, firmware, active):
         assert self._active(firmware, key) is active
+
+
+class TestHeatingPumpMaximumByModel:
+    """The heating pump's maximum speed (P1032). The HZ-IO pump control
+    (V3.89.3, V3.92.3, V4.81.3) uses a fixed 100 % on an inverter unit; the
+    MAX-IO control of the MSW applies the setting, inverter or not."""
+
+    @pytest.mark.parametrize(
+        ("model", "maximum"),
+        [
+            ("LD9V", False),
+            ("LW SEC", False),
+            ("LW SEC 2", False),
+            ("LW 8", False),
+            ("LW V4", False),
+            ("LP8V", False),
+            ("SP6V", False),
+            ("MSW4-16", True),
+            ("MSW 10", True),
+            ("LD7", True),
+        ],
+    )
+    def test_model_decides(self, model, maximum):
+        coord = make_coordinator(
+            calculations={
+                "ID_WEB_SoftStand": "V3.92.3",
+                "ID_WEB_Code_WP_akt": model,
+            },
+            parameters={
+                "ID_Einst_P155_PumpHeat_Max": 100,
+                "ID_Einst_P155_PumpHeatCtrl": 1,
+            },
+        )
+
+        def active(key: SensorKey) -> bool:
+            return any(
+                gating.entity_active(coord, d)
+                for d in (*NUMBER_SENSORS, *SWITCHES)
+                if d.key == key
+            )
+
+        assert active(SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED) is maximum
+        # Every board reads automatic / manual.
+        assert active(SensorKey.PUMP_HEAT_CONTROL)
+
+    def test_range_is_the_controllers_own(self):
+        """The controller's menu offers 50-100 % (V3.89.3)."""
+        (descr,) = (
+            d
+            for d in NUMBER_SENSORS
+            if d.key == SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED
+        )
+        assert (descr.native_min_value, descr.native_max_value) == (50, 100)
 
 
 class TestExtraDhwOnSeries2And3:
