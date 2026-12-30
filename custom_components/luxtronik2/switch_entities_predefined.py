@@ -5,6 +5,8 @@ from homeassistant.const import EntityCategory
 from .const import (
     FIRMWARE_SERIES_3_AND_4,
     HPGEN2_MODELS,
+    HZIO_INVERTER_MODELS,
+    MSW_INVERTER_MODELS,
     SILENT_MODE_MODELS,
     DeviceKey,
     LuxCalculation as LC,
@@ -28,6 +30,15 @@ SWITCHES: list[LuxtronikSwitchDescription] = [
         key=SensorKey.EFFICIENCY_PUMP,
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
+        # Series 3 and 4 read it only without an expansion board (V3.89.3,
+        # V3.92.3, V4.81.3), and every inverter has one. Fixed-speed units
+        # can run on the base board alone, so they keep it.
+        exists_when=(
+            (
+                LC.C0078_MODEL_CODE,
+                f"not_in {HZIO_INVERTER_MODELS},{MSW_INVERTER_MODELS}",
+            ),
+        ),
     ),
     LuxtronikSwitchDescription(
         luxtronik_key=LP.P1033_PUMP_HEAT_CONTROL,
