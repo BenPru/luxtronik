@@ -20,6 +20,7 @@ from custom_components.luxtronik2.binary_sensor_entities_predefined import (
 )
 from custom_components.luxtronik2.const import (
     CONF_DISABLED_ENTITY_GROUPS,
+    HPGEN2_BRINE_MODELS,
     HPGEN2_MODELS,
     HZIO_INVERTER_MODELS,
     MSW_INVERTER_MODELS,
@@ -1228,6 +1229,7 @@ class TestInverterControlGates:
         [
             MSW_INVERTER_MODELS,
             HPGEN2_MODELS,
+            HPGEN2_BRINE_MODELS,
             HZIO_INVERTER_MODELS,
             NON_REVERSING_BRINE_MODELS,
         ],
@@ -1391,6 +1393,51 @@ class TestHeatingPumpMaximumByModel:
             if d.key == SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED
         )
         assert (descr.native_min_value, descr.native_max_value) == (50, 100)
+
+
+class TestHeatSourceAndEfficiencyPumpByModel:
+    """The minimum heat source temperature (P0093) and the efficiency pump
+    switch (P0869).
+
+    The source monitoring stops a brine or water unit below P0093 and skips
+    every air model (V1.88.3, V2.88.3, V3.89.3, V3.92.3, V4.81.3). The pump
+    control reads P0869 only without an expansion board, which every inverter has
+    (V3.89.3, V3.92.3, V4.81.3).
+    """
+
+    @pytest.mark.parametrize(
+        ("model", "source_minimum", "efficiency_pump"),
+        [
+            pytest.param("MSW4-16", True, False, id="msw_inverter"),
+            pytest.param("SP6V", True, False, id="newer_brine_inverter"),
+            pytest.param("LP8V", False, False, id="newer_air_inverter"),
+            pytest.param("LD9V", False, False, id="air_inverter"),
+            pytest.param("MSW 10", True, True, id="brine_fixed_speed"),
+            pytest.param("WZS", True, True, id="brine_that_reads_air"),
+            pytest.param("WW1", True, True, id="water"),
+            pytest.param("LD7", False, True, id="air_fixed_speed"),
+            pytest.param("LWC407", False, True, id="air_that_reads_brine"),
+        ],
+    )
+    def test_model_decides(self, model, source_minimum, efficiency_pump):
+        coord = make_coordinator(
+            calculations={
+                "ID_WEB_SoftStand": "V3.92.3",
+                "ID_WEB_Code_WP_akt": model,
+            },
+            parameters={
+                "ID_Einst_TWQmin_akt": -9.0,
+                "ID_Einst_Effizienzpumpe_akt": True,
+            },
+        )
+        (minimum,) = (
+            d
+            for d in NUMBER_SENSORS
+            if d.key == SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE_MIN
+        )
+        (pump,) = (d for d in SWITCHES if d.key == SensorKey.EFFICIENCY_PUMP)
+        assert gating.entity_active(coord, minimum) is source_minimum
+        assert gating.entity_active(coord, pump) is efficiency_pump
 
 
 class TestExtraDhwOnSeries2And3:
