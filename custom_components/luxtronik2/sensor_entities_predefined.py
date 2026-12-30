@@ -1186,6 +1186,19 @@ SENSORS: list[descr] = [
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
     ),
     descr(
+        key=SensorKey.EXTERNAL_ENERGY_SOURCE_TEMPERATURE,
+        luxtronik_key=LC.C0028_EXTERNAL_ENERGY_SOURCE_TEMPERATURE,
+        device_key=DeviceKey.heating,
+        entity_category=None,
+        state_class=SensorStateClass.MEASUREMENT,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        # 0.0 and 5.0 are what every corpus unit reads with no sensor
+        # connected. 75.0, a placeholder on other channels, was never seen here
+        # and is a plausible buffer tank temperature (#977).
+        exists_when=((LC.C0028_EXTERNAL_ENERGY_SOURCE_TEMPERATURE, "not_in 0.0,5.0"),),
+    ),
+    descr(
         key=SensorKey.ROOM_THERMOSTAT_TEMPERATURE,
         luxtronik_key=LC.C0227_ROOM_THERMOSTAT_TEMPERATURE,
         device_key=DeviceKey.heating,

@@ -1077,6 +1077,9 @@
             "flow_out_temperature_external": {
                 "name": "External return temperature"
             },
+            "external_energy_source_temperature": {
+                "name": "External energy source temperature"
+            },
             "solar_collector_temperature": {
                 "name": "Collector"
             },

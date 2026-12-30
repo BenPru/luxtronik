@@ -91,6 +91,7 @@
       "heat_amount_heating": { "default": "mdi:lightning-bolt-circle" },
       "heat_energy_input": { "default": "mdi:lightning-bolt" },
       "flow_out_temperature_external": { "default": "mdi:waves-arrow-left" },
+      "external_energy_source_temperature": { "default": "mdi:thermometer" },
       "room_thermostat_temperature": { "default": "mdi:thermometer" },
       "room_thermostat_temperature_target": { "default": "mdi:thermometer" },
       "dhw_temperature": { "default": "mdi:water-pump" },

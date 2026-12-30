@@ -455,6 +455,20 @@ class TestVisibilityReplacementGates:
             "!= -50.0",
         ) in _descr(SensorKey.HEAT_SOURCE_INPUT_TEMPERATURE).exists_when
 
+    def test_external_energy_source_needs_a_connected_sensor(self):
+        """Every corpus unit reads 0.0 or 5.0 with nothing connected (#977).
+        75.0, the placeholder on other channels, is a real temperature for a
+        stove-fed buffer tank, so it must not hide the sensor."""
+        descr = _descr(SensorKey.EXTERNAL_ENERGY_SOURCE_TEMPERATURE)
+        for reading, active in (
+            (0.0, False),
+            (5.0, False),
+            (28.1, True),
+            (75.0, True),
+        ):
+            coord = make_coordinator(calculations={"ID_WEB_Temperatur_TEE": reading})
+            assert gating.entity_active(coord, descr) is active, reading
+
     def test_sought_entities_start_enabled(self):
         """Users went looking for these (#76, #504, #528, #895)."""
         for key in (

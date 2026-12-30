@@ -1077,6 +1077,9 @@
             "flow_out_temperature_external": {
                 "name": "Teplota externí zpátečky"
             },
+            "external_energy_source_temperature": {
+                "name": "Teplota externího zdroje energie"
+            },
             "solar_collector_temperature": {
                 "name": "Teplota kolektoru"
             },
