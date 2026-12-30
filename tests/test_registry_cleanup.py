@@ -1010,14 +1010,23 @@ class TestRemoveUnsupportedEntities:
         assert await self._removed(coord, registered) == set()
 
     @pytest.mark.parametrize(
-        ("model", "firmware"),
-        [("LP8V", "V3.92.3"), ("LD7", "V4.81.3")],
+        ("model", "firmware", "removed"),
+        [
+            ("MSW4-16", "V3.92.3", set()),
+            ("LD7", "V4.81.3", set()),
+            # Its pump control uses a fixed 100 % instead of the setting.
+            (
+                "LP8V",
+                "V3.92.3",
+                {"number.luxtronik2_heating_maximum_circulation_pump_speed"},
+            ),
+        ],
     )
     @pytest.mark.asyncio
-    async def test_keeps_the_settings_on_series_3_and_4(self, model, firmware):
+    async def test_settings_on_series_3_and_4(self, model, firmware, removed):
         coord = self._coordinator(model, short_block=False, firmware=firmware)
         registered = self._SERIES_3_AND_4_ONLY | {_KEPT_UNIQUE_ID}
-        assert await self._removed(coord, registered) == set()
+        assert await self._removed(coord, registered) == removed
 
     @pytest.mark.asyncio
     async def test_keeps_everything_without_evidence(self):

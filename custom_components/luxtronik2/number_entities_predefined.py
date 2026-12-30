@@ -20,6 +20,7 @@ from .const import (
     FIRMWARE_SERIES_2_AND_3,
     FIRMWARE_SERIES_3_AND_4,
     HPGEN2_MODELS,
+    HZIO_INVERTER_MODELS,
     MK_HEATING_TYPES,
     MSW_INVERTER_MODELS,
     DeviceKey,
@@ -444,13 +445,17 @@ NUMBER_SENSORS: list[LuxtronikNumberDescription] = [
     LuxtronikNumberDescription(
         key=SensorKey.HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
         luxtronik_key=LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED,
-        exists_when=((LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED, "exists"),),
+        exists_when=(
+            (LP.P1032_HEATING_MAXIMUM_CIRCULATION_PUMP_SPEED, "exists"),
+            (LC.C0078_MODEL_CODE, f"not_in {HZIO_INVERTER_MODELS}"),
+        ),
         # Series 1 and 2 firmware only shows the pump settings in a menu; no
         # control code reads them (V1.88.3, V1.90.1, V2.88.3, V2.90.1).
         firmware_series=FIRMWARE_SERIES_3_AND_4,
         device_key=DeviceKey.heating,
         native_unit_of_measurement=PERCENTAGE,
-        native_min_value=0,
+        # The range of the controller's own menu (V3.89.3).
+        native_min_value=50,
         native_max_value=100,
         native_step=10,
         entity_category=EntityCategory.CONFIG,
