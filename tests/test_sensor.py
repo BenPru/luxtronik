@@ -32,6 +32,7 @@ from custom_components.luxtronik2.const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT,
     DOMAIN,
+    OTHER_AIR_INVERTER_MODELS,
     DeviceKey,
     LuxCalculation as LC,
     LuxOperationMode,
@@ -1788,7 +1789,7 @@ class TestCompressorSpeed:
 
     def test_exists_and_is_enabled_on_air_inverters_only(self):
         """Known air inverter models by model code, so an idle start still
-        creates it (#881); any other model when C0238 marks an inverter and
+        creates it (#881); the LW SEC and LW V4 when C0238 marks an inverter and
         P0975 reads 2, as on every air inverter. A pump gets either this
         sensor or the frequency one, never both, so it is enabled by default."""
         by_model, fallback = (d for d in SENSORS if d.key == SensorKey.COMPRESSOR_SPEED)
@@ -1802,7 +1803,7 @@ class TestCompressorSpeed:
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         )
         assert fallback.exists_when == (
-            (LC.C0078_MODEL_CODE, f"not_in {models}"),
+            (LC.C0078_MODEL_CODE, f"in {OTHER_AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         )
@@ -1932,10 +1933,10 @@ class TestFanSpeed:
 
     def test_other_air_inverters_start_disabled(self):
         """Listed air inverters by model alone, so an idle start (C0238 = 0)
-        still creates it (#913); unlisted ones when C0238 marks an inverter
-        and P0975 an air source."""
-        listed, unlisted = _fan_rpm_descriptions(enabled=False)
-        for description in (listed, unlisted):
+        still creates it (#913); the LW SEC and LW V4 when C0238 marks an
+        inverter and P0975 an air source."""
+        listed, other = _fan_rpm_descriptions(enabled=False)
+        for description in (listed, other):
             assert description.entity_registry_enabled_default is False
         assert listed.exists_when == (
             (LC.C0078_MODEL_CODE, f"in {AIR_INVERTER_MODELS}"),
@@ -1944,8 +1945,8 @@ class TestFanSpeed:
                 "not_in 81,82,85,87,88,89,90,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V,77,LD9V",
             ),
         )
-        assert unlisted.exists_when == (
-            (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
+        assert other.exists_when == (
+            (LC.C0078_MODEL_CODE, f"in {OTHER_AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         )

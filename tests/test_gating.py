@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import product
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -20,12 +21,14 @@ from custom_components.luxtronik2.binary_sensor_entities_predefined import (
     BINARY_SENSORS,
 )
 from custom_components.luxtronik2.const import (
+    AIR_INVERTER_MODELS,
     CONF_DISABLED_ENTITY_GROUPS,
     HPGEN2_BRINE_MODELS,
     HPGEN2_MODELS,
     HZIO_INVERTER_MODELS,
     MSW_INVERTER_MODELS,
     NON_REVERSING_BRINE_MODELS,
+    OTHER_AIR_INVERTER_MODELS,
     DeviceKey,
     EntityGroup,
     LuxCalculation as LC,
@@ -572,28 +575,38 @@ class TestEntityActive:
                 is active
             ), key
 
-    def test_compressor_speed_gates_are_exclusive(self):
-        """The two rpm descriptions share the `compressor_speed` key, so their
-        gates must never both hold - one unique_id, one entity."""
+    def test_descriptions_sharing_a_key_are_exclusive(self):
+        """One key is one unique_id, so for a known model at most one of its
+        descriptions may apply. `active_descriptions` would hide an overlap."""
         with patch.object(HeatpumpCode, "codes", dict(HeatpumpCode.codes)):
             update_Luxtronik_HeatpumpCodes()
-            models = [*HeatpumpCode.codes, *HeatpumpCode.codes.values()]
-        speed_descriptions = [d for d in SENSORS if d.key == SensorKey.COMPRESSOR_SPEED]
-        assert len(speed_descriptions) == 2
-        for model in models:
-            for max_frequency in (0, 105):
-                coord = make_coordinator(
-                    calculations={
-                        "ID_WEB_Freq_VD": 0,
-                        "ID_WEB_Code_WP_akt": model,
-                        "ID_WEB_Freq_VD_Max": max_frequency,
-                    },
-                    parameters={"ID_Einst_Medium_Waermequelle": 2},
-                )
-                active = [
-                    d for d in speed_descriptions if gating.entity_active(coord, d)
-                ]
-                assert len(active) <= 1, (model, max_frequency)
+            models = set(HeatpumpCode.codes.values())
+        by_key: dict[str, list] = {}
+        for description in SENSORS:
+            by_key.setdefault(description.key, []).append(description)
+        shared = {key: group for key, group in by_key.items() if len(group) > 1}
+        assert {
+            SensorKey.COMPRESSOR_SPEED,
+            SensorKey.FAN_SPEED,
+            SensorKey.PUMP_PWM,
+            SensorKey.CIRCULATION_PUMP_PWM,
+        } <= set(shared)
+        for model, medium, max_frequency in product(models, (0, 1, 2), (0, 105)):
+            coord = make_coordinator(
+                calculations={
+                    "ID_WEB_SoftStand": "V3.92.3",
+                    "ID_WEB_Code_WP_akt": model,
+                    "ID_WEB_Freq_VD": 0,
+                    "ID_WEB_Freq_VD_Max": max_frequency,
+                    "ID_WEB_HZIO_VEN": 59,
+                    "ID_WEB_HZIO_PWM": 60,
+                    "HUP_PWM": 60,
+                },
+                parameters={"ID_Einst_Medium_Waermequelle": medium},
+            )
+            for key, group in shared.items():
+                active = [d for d in group if gating.entity_active(coord, d)]
+                assert len(active) <= 1, (key, model, medium, max_frequency)
 
     @pytest.mark.parametrize(
         ("model", "max_frequency", "medium", "expected"),
@@ -1232,6 +1245,7 @@ class TestInverterControlGates:
             HPGEN2_BRINE_MODELS,
             HZIO_INVERTER_MODELS,
             NON_REVERSING_BRINE_MODELS,
+            OTHER_AIR_INVERTER_MODELS,
         ],
     )
     def test_lists_pair_each_code_with_its_name(self, models):
@@ -1244,6 +1258,17 @@ class TestInverterControlGates:
         listed_codes = {int(item) for item in items if item.isdigit()}
         listed_names = {item for item in items if not item.isdigit()}
         assert {codes[code] for code in listed_codes} == listed_names
+
+
+def test_every_hzio_inverter_is_listed_as_air_or_brine():
+    """A model missing here gets no compressor or fan speed. By name: the
+    newest air inverters are listed without their code."""
+
+    def names(*lists: str) -> list[str]:
+        return [m for m in ",".join(lists).split(",") if not m.isdigit()]
+
+    listed = names(AIR_INVERTER_MODELS, OTHER_AIR_INVERTER_MODELS, HPGEN2_BRINE_MODELS)
+    assert sorted(listed) == sorted(names(HZIO_INVERTER_MODELS))
 
 
 class TestRefrigerantCircuitByModel:

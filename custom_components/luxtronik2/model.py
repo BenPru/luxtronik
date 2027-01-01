@@ -161,6 +161,8 @@ class LuxtronikEntityDescription(EntityDescription, frozen_or_thawed=True):
     # On the entity's own register the own-register check in
     # `coordinator.entity_supported` does that work, and `exists` is what
     # switches it on: a description without any gate skips that check.
+    # The model code (C0078) is the exception: an unknown code skips its
+    # conditions (#983).
     exists_when: tuple[EntityActiveCondition, ...] = ()
     # Both are compared against a Version with `<` / `>`, so they must be
     # Version instances - a bare int or an Enum member raises TypeError at

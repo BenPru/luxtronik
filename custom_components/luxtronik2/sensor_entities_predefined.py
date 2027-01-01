@@ -29,6 +29,7 @@ from .const import (
     MK_CONFIGURED_TYPES,
     MSW_INVERTER_MODELS,
     NON_REVERSING_BRINE_MODELS,
+    OTHER_AIR_INVERTER_MODELS,
     SECOND_TO_HOUR_FACTOR,
     DeviceKey,
     LuxCalculation as LC,
@@ -732,11 +733,12 @@ SENSORS: list[descr] = [
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         native_precision=0,
-        # Any other air inverter - the counterpart of the frequency gate
-        # above. Shares the key with the model-gated one, so the gates must
-        # exclude each other for every known model.
+        # The air inverters not confirmed yet. Listed rather than "any other
+        # model", so the cleanup can remove the sensor from a brine or
+        # fixed-speed unit that had it while its model code was unknown. Shares
+        # the key with the one above: a known model must match only one.
         exists_when=(
-            (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
+            (LC.C0078_MODEL_CODE, f"in {OTHER_AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         ),
@@ -829,7 +831,7 @@ SENSORS: list[descr] = [
     #   the confirmed one - the gates exclude each other - so confirming a model
     #   only adds its code and name to _FAN_RPM_MODELS and keeps the entity ID.
     #   Listed air inverters get it by model alone, as an idle LW 8 reads
-    #   C0238 = 0 (#913); only unlisted ones fall back to C0238.
+    #   C0238 = 0 (#913); only OTHER_AIR_INVERTER_MODELS need C0238 as well.
     # An unknown code (C0078 None) matches them all: it gets the first rpm one
     # (`active_descriptions` keeps one per key) next to the control signal.
     descr(
@@ -862,7 +864,7 @@ SENSORS: list[descr] = [
         native_precision=0,
         entity_registry_enabled_default=False,
         exists_when=(
-            (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
+            (LC.C0078_MODEL_CODE, f"in {OTHER_AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
             (LP.P0975_HEAT_SOURCE_MEDIUM, "== 2"),
         ),
