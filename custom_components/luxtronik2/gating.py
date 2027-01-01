@@ -182,6 +182,11 @@ def entity_supported(
         return False
     for key, formula in description.exists_when:
         value = coordinator.get_value(key)
+        if value is None and key == LC.C0078_MODEL_CODE:
+            # A model code missing from `lux_overrides` rules nothing out.
+            # An entity too many is removed once the code is added; a missing
+            # one breaks a dashboard until then (#983).
+            continue
         if value is None:
             # The controller did not return this register, so the formula
             # has nothing to decide on. Creating the entity anyway leaves

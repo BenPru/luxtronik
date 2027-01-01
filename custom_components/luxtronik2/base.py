@@ -94,13 +94,21 @@ def active_descriptions[D: LuxtronikEntityDescription](
     Nothing before the first successful read. Active descriptions whose
     registers this unit lacks are debug-logged: not every model and firmware
     has every register, so that is expected rather than an error.
+
+    One per key, the first that applies. Descriptions sharing a key tell
+    models apart, so an unknown model matches several: list the one for the
+    recent models first, as a new code most likely is one.
     """
     if not coordinator.last_update_success:
         return []
     present: list[D] = []
     missing: list[str] = []
+    seen: set[str] = set()
     for description in descriptions:
+        if description.key in seen:
+            continue
         if entity_exists(coordinator, description):
+            seen.add(description.key)
             present.append(description)
         elif coordinator.entity_active(description):
             # Active, so the registers are what failed: worth the log line.

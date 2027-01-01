@@ -962,13 +962,13 @@ class TestActiveDescriptions:
             calculations={_name(LC.C0031_EVU_UNLOCKED): 1},
         )
         first = LuxtronikSensorDescription(
-            key=SensorKey.STATUS, luxtronik_key=LC.C0031_EVU_UNLOCKED
+            key=SensorKey.EVU_UNLOCKED, luxtronik_key=LC.C0031_EVU_UNLOCKED
         )
         missing = LuxtronikSensorDescription(
-            key=SensorKey.STATUS, luxtronik_key=LC.C0185_EVU2
+            key=SensorKey.EVU2, luxtronik_key=LC.C0185_EVU2
         )
         last = LuxtronikSensorDescription(
-            key=SensorKey.STATUS, luxtronik_key=LP.P1030_SMART_GRID_SWITCH
+            key=SensorKey.SMART_GRID_STATUS, luxtronik_key=LP.P1030_SMART_GRID_SWITCH
         )
         with caplog.at_level("DEBUG", logger="custom_components.luxtronik2"):
             result = active_descriptions(coord, [first, missing, last])

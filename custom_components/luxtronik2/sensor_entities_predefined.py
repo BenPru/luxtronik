@@ -734,8 +734,7 @@ SENSORS: list[descr] = [
         native_precision=0,
         # Any other air inverter - the counterpart of the frequency gate
         # above. Shares the key with the model-gated one, so the gates must
-        # exclude each other. A model code the table cannot decode reads None,
-        # which fails `not_in` too: such a unit gets no rpm sensor.
+        # exclude each other for every known model.
         exists_when=(
             (LC.C0078_MODEL_CODE, f"not_in {AIR_INVERTER_MODELS}"),
             (LC.C0238_COMPRESSOR_FREQUENCY_MAX, "> 0"),
@@ -831,7 +830,8 @@ SENSORS: list[descr] = [
     #   only adds its code and name to _FAN_RPM_MODELS and keeps the entity ID.
     #   Listed air inverters get it by model alone, as an idle LW 8 reads
     #   C0238 = 0 (#913); only unlisted ones fall back to C0238.
-    # The unknown-code case (C0078 None) gets none of them.
+    # An unknown code (C0078 None) matches them all: it gets the first rpm one
+    # (`active_descriptions` keeps one per key) next to the control signal.
     descr(
         key=SensorKey.FAN_SPEED,
         luxtronik_key=LC.C0184_FAN_SPEED,

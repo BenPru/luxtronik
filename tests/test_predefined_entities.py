@@ -560,9 +560,10 @@ class TestSilentMode:
             ("SP12V", True),
             # The MSW brine inverter control never reads it.
             ("MSW4-16", False),
-            # Fixed speed, and an unknown model code.
+            # Fixed speed.
             ("LD5", False),
-            (None, False),
+            # An unknown model code rules nothing out (#983).
+            (None, True),
         ],
     )
     def test_models(self, model, expected):
