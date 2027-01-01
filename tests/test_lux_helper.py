@@ -38,6 +38,8 @@ class TestGetManufacturerByModel:
         assert get_manufacturer_by_model("BW something") == "Novelan"
         assert get_manufacturer_by_model("LA 12") == "Novelan"
         assert get_manufacturer_by_model("LD5") == "Novelan"
+        # A Novelan LAD 9 (#983)
+        assert get_manufacturer_by_model("E-LD9") == "Novelan"
         assert get_manufacturer_by_model("LI test") == "Novelan"
         assert get_manufacturer_by_model("SI model") == "Novelan"
         assert get_manufacturer_by_model("ZLW x") == "Novelan"

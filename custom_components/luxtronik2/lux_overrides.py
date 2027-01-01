@@ -1010,4 +1010,9 @@ def update_Luxtronik_HeatpumpCodes():
         100: "SP16V",
         101: "LP5V_SE",
         102: "LP8V_SE",
+        # 103-105 from firmware V1.90.1 and V2.90.1, which list them after
+        # LP8V_SE; V3.92.3 ends at 102. A Novelan LAD 9 reports 105 (#983).
+        103: "E-LD5",
+        104: "E-LD7",
+        105: "E-LD9",
     }

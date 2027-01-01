@@ -123,7 +123,7 @@ class TestUpdateLuxtronikHeatpumpCodes:
         assert HeatpumpCode.codes[89] == "LP11V"
         # alpha innotec Hybrox 16, read off the controller display (#819)
         assert HeatpumpCode.codes[90] == "LP16V"
-        assert len(HeatpumpCode.codes) == 103
+        assert len(HeatpumpCode.codes) == 106
 
     def test_codes_from_the_firmware_type_table(self):
         """Codes 91-102 as the V3.92.3 firmware's heat pump type table names
@@ -147,6 +147,20 @@ class TestUpdateLuxtronikHeatpumpCodes:
             100: "SP16V",
             101: "LP5V_SE",
             102: "LP8V_SE",
+        }
+
+    def test_codes_only_series_1_and_2_firmware_knows(self):
+        """Codes 103-105 follow LP8V_SE in V1.90.1 and V2.90.1; a Novelan
+        LAD 9 on V2.89.0 reports 105 (#983)."""
+        from custom_components.luxtronik2.lux_overrides import (
+            update_Luxtronik_HeatpumpCodes,
+        )
+
+        update_Luxtronik_HeatpumpCodes()
+        assert {code: HeatpumpCode.codes[code] for code in range(103, 106)} == {
+            103: "E-LD5",
+            104: "E-LD7",
+            105: "E-LD9",
         }
 
 

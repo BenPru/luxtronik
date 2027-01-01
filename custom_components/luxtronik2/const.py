@@ -473,7 +473,7 @@ LUX_STATE_ICON_MAP_COOL: Final[dict[StateType | date | datetime | Decimal, str]]
 }
 
 LUX_MODELS_ALPHA_INNOTEC = ["LP", "LWC", "LWP", "LWV", "MSW", "SWC", "SWP", "WZS"]
-LUX_MODELS_NOVELAN = ["BW", "LA", "LD", "LI", "SI", "ZLW"]
+LUX_MODELS_NOVELAN = ["BW", "E-LD", "LA", "LD", "LI", "SI", "ZLW"]
 LUX_MODELS_OTHER = ["CB", "CI", "CN", "CS"]
 # Air-source inverters by model code (C0078), each raw code next to its
 # decoded name, for an `exists_when` "in" gate. Items are separated by
