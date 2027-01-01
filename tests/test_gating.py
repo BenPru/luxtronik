@@ -730,7 +730,7 @@ class TestEntityActive:
             pytest.param("V3.92.3", 0, "MSW4-16", [None], id="brine"),
             pytest.param("V3.92.3", 1, "MSW4-16", [None], id="ground_water"),
             pytest.param("V1.90.0", 2, "WZS", [], id="series_1_air"),
-            pytest.param("V2.89.0", 2, "LD5", [], id="series_2_air"),
+            pytest.param("V2.89.0", 2, "LD5", [], id="fixed_speed_air"),
             pytest.param("V4.81.3", 2, "LD7", ["heating_pump_pwm"], id="series_4_air"),
             pytest.param("V1.90.0", 0, "SWC", [], id="series_1_brine"),
             pytest.param("V2.90.1", 0, "SWC", [], id="series_2_brine"),
@@ -1259,6 +1259,7 @@ class TestRefrigerantCircuitByModel:
             pytest.param("SP6V", True, False, id="newer_brine"),
             pytest.param("LP8V", True, False, id="newer_air"),
             pytest.param("LD9V", True, True, id="air"),
+            pytest.param("E-LD9", True, True, id="fixed_speed_air"),
             pytest.param("LWC407", True, True, id="series_1_air"),
             # A code the integration can't decode fails every model gate.
             pytest.param(None, False, False, id="unknown_code"),
