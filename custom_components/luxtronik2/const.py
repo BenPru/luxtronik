@@ -488,6 +488,10 @@ AIR_INVERTER_MODELS: Final = (
     "77,81,82,85,87,88,89,90,LD9V,LW 8,LW 12,LW SEC 2,LP5V,LP8V,LP11V,LP16V,"
     "LP21V,LP24V,LP31V,LPI4V,LPI7V,LPI10V,LP5V_SE,LP8V_SE"
 )
+# The other air inverters: marked as inverter in the firmware (see
+# HZIO_INVERTER_MODELS), but no rpm reading confirmed yet. They get the speed
+# sensors once C0238 is read above 0.
+OTHER_AIR_INVERTER_MODELS: Final = "55,84,LW SEC,LW V4"
 # Models whose compressor control applies the silent mode (P1087). Firmware
 # V3.92.3 checks it in a helper shared by the LD9V control and both variants
 # of the second inverter generation (air and brine), so on top of the air

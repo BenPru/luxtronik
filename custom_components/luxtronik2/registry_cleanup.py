@@ -49,6 +49,7 @@ from .number_entities_predefined import NUMBER_SENSORS
 from .select_entities_predefined import SELECT_ENTITIES
 from .sensor_entities_predefined import SENSORS
 from .switch_entities_predefined import SWITCHES
+from .timer_schedule_entities_predefined import TIMER_SCHEDULE_ENTITIES
 
 if TYPE_CHECKING:
     from .coordinator import LuxtronikCoordinator
@@ -355,6 +356,7 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
         (Platform.SELECT, SELECT_ENTITIES),
         (Platform.SENSOR, SENSORS),
         (Platform.SWITCH, SWITCHES),
+        (Platform.TEXT, TIMER_SCHEDULE_ENTITIES),
     )
     for platform, descriptions in platforms:
         # A key can have several descriptions with exclusive model gates
@@ -385,7 +387,8 @@ def _unsupported_entities(ctx: CleanupContext) -> Iterator[Removal]:
 # runs - the block length and the series are the controller's and the model
 # is the hardware's - so unlike a configuration gate there is nothing to come
 # back to.
-# Permanent: a new model gate applies it again.
+# Permanent: a new model gate applies it again, and so does adding a model
+# code - until then such a unit has every model-gated entity (#983).
 #
 # Only acts on positive evidence: a recorded block that ends before the
 # register, a model code that was read and rules the entity out, or a

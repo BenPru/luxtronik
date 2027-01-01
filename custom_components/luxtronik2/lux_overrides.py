@@ -754,7 +754,9 @@ def warn_on_unknown_selection_codes():
                 LOGGER.warning(
                     "Heat pump reported code %s for register '%s' (%s), which "
                     "this integration cannot decode - the matching entity will "
-                    "have no state. Please report it at "
+                    "have no state, and for an unknown heat pump model "
+                    "(ID_WEB_Code_WP_akt) entities it does not support may "
+                    "appear. Please report it at "
                     "https://github.com/BenPru/luxtronik/issues so the code "
                     "table can be extended, attaching the integration "
                     "diagnostics download",

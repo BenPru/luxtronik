@@ -1349,7 +1349,7 @@ class TestRemoveUnsupportedFanSpeed:
             # rpm, enabled (LP11V) or disabled (LW SEC): the entity stays.
             ("LP11V", False),
             ("LW SEC", False),
-            # Unknown model code: nothing is created, so nothing is touched.
+            # Unknown model code: no evidence, so nothing is touched.
             (None, False),
         ],
     )
@@ -1381,6 +1381,74 @@ class TestRemoveUnsupportedFanSpeed:
             ent_reg.async_remove.assert_called_once_with("sensor.heat_pump_fan_speed")
         else:
             ent_reg.async_remove.assert_not_called()
+
+
+class TestRemoveSurplusSpeedSensors:
+    """The air inverters' speed sensors on a unit that had them while its
+    model code was unknown."""
+
+    @pytest.mark.parametrize(
+        ("model", "medium", "removed"),
+        [
+            pytest.param("E-LD9", 2, True, id="air_fixed_speed"),
+            pytest.param("MSW2-9S", 0, True, id="brine_inverter"),
+            pytest.param("MSW 10", 0, True, id="brine_fixed_speed"),
+            # Idle, C0238 reads 0: no evidence that it is no inverter.
+            pytest.param("LW SEC", 2, False, id="idle_air_inverter"),
+            pytest.param(None, 2, False, id="still_unknown"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_removed_once_the_model_is_known(self, model, medium, removed):
+        from conftest import make_coordinator
+
+        coord = make_coordinator(
+            calculations={"ID_WEB_Code_WP_akt": model, "ID_WEB_Freq_VD_Max": 0},
+            parameters={"ID_Einst_Medium_Waermequelle": medium},
+        )
+        speeds = {
+            f"sensor.luxtronik2_{key}" for key in ("fan_speed", "compressor_speed")
+        }
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid in speeds else None
+        )
+
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (UNSUPPORTED_ENTITIES,)
+            )
+
+        gone = {c.args[0] for c in ent_reg.async_remove.call_args_list}
+        assert gone == (speeds if removed else set())
+
+
+class TestRemoveUnsupportedSchedules:
+    """A unit gets the silent mode schedules while its model code is unknown;
+    once the code is added and rules them out, their entries go too (#983)."""
+
+    @pytest.mark.parametrize(
+        ("model", "removed"),
+        [("E-LD9", True), ("LP8V", False), (None, False)],
+    )
+    @pytest.mark.asyncio
+    async def test_removes_once_the_model_rules_them_out(self, model, removed):
+        from conftest import make_coordinator
+
+        coord = make_coordinator(calculations={"ID_WEB_Code_WP_akt": model})
+        ent_reg = MagicMock()
+        ent_reg.async_get_entity_id.side_effect = lambda _p, _d, uid: (
+            uid if uid.startswith("text.") else None
+        )
+
+        with patch(_ENTITY_REGISTRY, return_value=ent_reg):
+            async_remove_stale_entities(
+                MagicMock(), _mock_entry(), coord, (UNSUPPORTED_ENTITIES,)
+            )
+
+        gone = {c.args[0] for c in ent_reg.async_remove.call_args_list}
+        assert len(gone) == (10 if removed else 0)
+        assert all("timer_silent_mode_schedule_" in uid for uid in gone)
 
 
 # ===========================================================================
